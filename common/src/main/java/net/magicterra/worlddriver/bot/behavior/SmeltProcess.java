@@ -25,7 +25,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
+import net.minecraft.world.level.block.entity.FuelValues;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -35,7 +35,7 @@ import net.minecraft.world.phys.Vec3;
  *
  * <p>Reuses the same input-synthesis primitives as {@link CraftProcess} ({@code handleInventoryMouseClick} QUICK_MOVE)
  * and the live container slot picture, so it works against the integrated or a real server. Fuel is the caller-supplied
- * item or auto-picked from the inventory via the vanilla {@link AbstractFurnaceBlockEntity#isFuel} table.
+ * item or auto-picked from the inventory via the level's vanilla {@link FuelValues} table.
  */
 public final class SmeltProcess implements BotProcess {
     /** Between a count and the item it counts in the error texts: {@code 3 x iron_ingot}. */
@@ -81,6 +81,9 @@ public final class SmeltProcess implements BotProcess {
     private BlockInteraction blocks;
 
     private Menus menus;
+
+    /** The level's burn-time table, bound with the hands: a client level holds the copy the server synced to it. */
+    private FuelValues fuels;
 
     private final String input;
 
@@ -187,6 +190,7 @@ public final class SmeltProcess implements BotProcess {
         equipment = a.equipment().orElse(null);
         blocks = a.blockInteraction().orElse(null);
         menus = a.menus().orElse(null);
+        fuels = lvl.fuelValues();
         // Not a player: no inventory to smelt from. Both refusals publish their own error, because they
         // return before the FAIL branch below, which is what publishes a failure's.
         if (equipment == null || blocks == null || menus == null || p == null) {
@@ -389,7 +393,7 @@ public final class SmeltProcess implements BotProcess {
                 fuelChosen,
                 burn,
                 COOK_TICKS_PER_ITEM * targetOut,
-                pickFuelMenuSlot(menu, fuelId) >= 0 ? "some" : "none",
+                pickFuelMenuSlot(menu, fuelId, fuels) >= 0 ? "some" : "none",
                 targetOut,
                 smeltWaitBudget);
         waited = 0;
@@ -408,7 +412,7 @@ public final class SmeltProcess implements BotProcess {
      *     indistinguishable from having none.
      */
     private int loadFuel(AbstractContainerMenu menu) {
-        int fuelSlot = pickFuelMenuSlot(menu, fuelId);
+        int fuelSlot = pickFuelMenuSlot(menu, fuelId, fuels);
         if (fuelSlot < 0) {
             return -1;
         }
@@ -419,7 +423,7 @@ public final class SmeltProcess implements BotProcess {
         // is empty and the source slot was fully moved.
         menus.containerClick(menu.containerId, fuelSlot, 0, ContainerInput.PICKUP);
         ItemStack landed = menu.getSlot(AbstractFurnaceMenu.FUEL_SLOT).getItem();
-        fuelBurnLoaded = landed.getCount() * burnOf(landed);
+        fuelBurnLoaded = landed.getCount() * burnOf(fuels, landed);
         return fuelBurnLoaded;
     }
 
@@ -527,7 +531,7 @@ public final class SmeltProcess implements BotProcess {
 
     /** The fire died with input still to cook: put fuel back in, a bounded number of tries. */
     private void reloadFuel(AbstractContainerMenu menu, AbstractFurnaceMenu fm, ItemStack in, ItemStack out) {
-        if (pickFuelMenuSlot(menu, fuelId) < 0) {
+        if (pickFuelMenuSlot(menu, fuelId, fuels) < 0) {
             if (out.isEmpty()) {
                 fail("fuel ran out and the inventory has no fuel to reload");
             } else {
@@ -628,7 +632,7 @@ public final class SmeltProcess implements BotProcess {
      * #57), and among the rest prefer the highest vanilla burn value per item, so a dedicated fuel (coal 1600t) beats
      * scaffolding wood (planks 300t). Package-private static so the gametest can assert the policy directly.
      */
-    static int pickFuelMenuSlot(AbstractContainerMenu menu, String fuelId) {
+    static int pickFuelMenuSlot(AbstractContainerMenu menu, String fuelId, FuelValues fuels) {
         int best = -1;
         int bestBurn = -1;
         for (int i = 3; i < menu.slots.size(); i++) {
@@ -642,13 +646,13 @@ public final class SmeltProcess implements BotProcess {
                 }
                 continue;
             }
-            if (!AbstractFurnaceBlockEntity.isFuel(stk)) {
+            if (!fuels.isFuel(stk)) {
                 continue;
             }
             if (stk.getItem() instanceof BlockItem bi && BuildBlocks.isInteractiveBlock(bi.getBlock())) {
                 continue;
             }
-            int burn = AbstractFurnaceBlockEntity.getFuel().getOrDefault(stk.getItem(), 0);
+            int burn = fuels.burnDuration(stk);
             if (burn > bestBurn) {
                 bestBurn = burn;
                 best = i;
@@ -722,8 +726,8 @@ public final class SmeltProcess implements BotProcess {
      * Vanilla burn ticks of one of these, through the same table {@link #pickFuelMenuSlot} ranks with — so the number a
      * diagnostic prints is the number the chooser used.
      */
-    private static int burnOf(ItemStack s) {
-        return s.isEmpty() ? 0 : AbstractFurnaceBlockEntity.getFuel().getOrDefault(s.getItem(), 0);
+    private static int burnOf(FuelValues fuels, ItemStack s) {
+        return s.isEmpty() ? 0 : fuels.burnDuration(s);
     }
 
     private BlockPos placeFurnace(Body a, Player p, Level lvl) {
@@ -742,7 +746,7 @@ public final class SmeltProcess implements BotProcess {
      * range plus 4). A menu kept open from farther away is one no player could be using.
      */
     private boolean atTheFurnace(Player p) {
-        return furnacePos == null || p.canInteractWithBlock(furnacePos, 4.0);
+        return furnacePos == null || p.isWithinBlockInteractionRange(furnacePos, 4.0);
     }
 
     /** Fails the smelt when the bot is beyond {@link #atTheFurnace} reach; whatever is in the furnace stays there. */

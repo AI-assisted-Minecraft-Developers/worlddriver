@@ -15,6 +15,7 @@ import net.magicterra.worlddriver.game.body.Attack;
 import net.magicterra.worlddriver.game.body.Body;
 import net.magicterra.worlddriver.game.body.Equipment;
 import net.minecraft.core.BlockPos;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
@@ -32,7 +33,6 @@ import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -703,7 +703,10 @@ public final class CombatProcess implements BotProcess, Navigating {
             return nearestOfType(p);
         }
         Entity next = pickFrom(scanFor(p));
-        if (next == null && mode == Mode.ENGAGE && BehaviorConfig.combatEngageFullRange && p.level().isClientSide) {
+        if (next == null
+                && mode == Mode.ENGAGE
+                && BehaviorConfig.combatEngageFullRange
+                && p.level().isClientSide()) {
             // On a client the shared scan is the threat watch's, which reaches only as far as the reflexes
             // look, while a server engage scans out to SCAN_RADIUS: a client engage called the area clear with
             // a creeper or spider 25 to 32 blocks off, and the mob was still there when the order ended. Look
@@ -813,7 +816,7 @@ public final class CombatProcess implements BotProcess, Navigating {
      * both ClientLevel and ServerLevel.
      */
     private ThreatScanner.Scan scanFor(Player p) {
-        if (p.level().isClientSide) {
+        if (p.level().isClientSide()) {
             return threats.current();
         }
         // One server scan a tick: the fight asks for it from several places, and nothing moves between them.
@@ -901,7 +904,7 @@ public final class CombatProcess implements BotProcess, Navigating {
         // A client's swing reaches the server, which still has it sprinting, so it would land a sprint hit and knock
         // the archer past reach. Once per swing: at the edge of reach every other tick arrives sprinting again.
         if (BehaviorConfig.combatPlainArrival
-                && p.level().isClientSide
+                && p.level().isClientSide()
                 && cameSprinting
                 && !heldForSprintStop
                 && target instanceof RangedAttackMob
@@ -977,7 +980,7 @@ public final class CombatProcess implements BotProcess, Navigating {
     }
 
     private static boolean isWeapon(ItemStack stack) {
-        return stack.getItem() instanceof SwordItem
+        return stack.is(ItemTags.SWORDS)
                 || stack.getItem() instanceof AxeItem
                 || stack.getItem() instanceof TridentItem;
     }

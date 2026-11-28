@@ -151,7 +151,7 @@ public final class CellRules {
                 if (MobEffectUtil.hasDigSpeed(pl)) {
                     mul *= 1f + (MobEffectUtil.getDigSpeedAmplification(pl) + 1) * 0.2f;
                 }
-                MobEffectInstance slow = pl.getEffect(MobEffects.DIG_SLOWDOWN);
+                MobEffectInstance slow = pl.getEffect(MobEffects.MINING_FATIGUE);
                 if (slow != null) {
                     mul *= switch (slow.getAmplifier()) {
                         case 0 -> 0.3f;

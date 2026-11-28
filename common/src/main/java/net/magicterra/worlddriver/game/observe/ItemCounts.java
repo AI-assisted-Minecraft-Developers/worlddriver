@@ -26,9 +26,7 @@ public final class ItemCounts {
             }
             have.merge(itemId(s), s.getCount(), Integer::sum);
         }
-        ItemStack off = p.getInventory().offhand.isEmpty()
-                ? ItemStack.EMPTY
-                : p.getInventory().offhand.get(0);
+        ItemStack off = p.getOffhandItem();
         if (!off.isEmpty()) {
             have.merge(itemId(off), off.getCount(), Integer::sum);
         }

@@ -61,7 +61,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ElytraItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -140,8 +139,8 @@ public final class VerbOrders {
         }
         int feetY = self.blockPosition().getY();
         int targetY = p.targetY().orElse(feetY + 32);
-        int min = self.level().getMinBuildHeight();
-        int max = self.level().getMaxBuildHeight() - 1;
+        int min = self.level().getMinY();
+        int max = self.level().getMaxY();
         if (targetY < min || targetY > max) {
             return new Refuse<>(
                     RefusalReason.INVALID_WORLD_TARGET,
@@ -211,8 +210,8 @@ public final class VerbOrders {
         if (!hasHands(self)) {
             return handless("farm");
         }
-        int min = self.level().getMinBuildHeight();
-        int max = self.level().getMaxBuildHeight() - 1;
+        int min = self.level().getMinY();
+        int max = self.level().getMaxY();
         for (BlockPosition end : new BlockPosition[] {p.from(), p.to()}) {
             if (end.y() < min || end.y() > max) {
                 return new Refuse<>(
@@ -246,7 +245,7 @@ public final class VerbOrders {
                             "a tower rises at most 256; targetY " + targetY + " is " + (targetY - startY)
                                     + " above the feet");
                 }
-                if (targetY >= self.level().getMaxBuildHeight()) {
+                if (targetY > self.level().getMaxY()) {
                     return new Refuse<>(
                             RefusalReason.INVALID_WORLD_TARGET,
                             "targetY " + targetY + " is above this world's build height");
@@ -378,6 +377,6 @@ public final class VerbOrders {
     public static boolean wearsElytra(LivingEntity self) {
         ItemStack chest = self.getItemBySlot(EquipmentSlot.CHEST);
         return chest.is(Items.ELYTRA)
-                && ElytraItem.isFlyEnabled(chest); // vanilla's own test before it lets a player glide
+                && LivingEntity.canGlideUsing(chest, EquipmentSlot.CHEST); // vanilla's own test before a glide
     }
 }

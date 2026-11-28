@@ -3,8 +3,10 @@ package net.magicterra.worlddriver.game.edit;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.TagValueInput;
 
 /** Writes straight into the level, as an operator would: no body places anything. Server thread only. */
 public final class BlockEdits {
@@ -38,7 +40,8 @@ public final class BlockEdits {
             BlockEntity be = level.getBlockEntity(pos);
             if (be != null) {
                 try {
-                    be.loadWithComponents(tag, level.registryAccess());
+                    be.loadWithComponents(
+                            TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag));
                     be.setChanged();
                 } catch (RuntimeException ignored) {
                     // Malformed/foreign BE data — block state is still

@@ -174,7 +174,7 @@ public final class MineProcess implements BotProcess, Navigating {
     /**
      * Eye-to-block-CENTRE budget for a reach-across stand — not the vanilla 4.5.
      *
-     * <p>Vanilla measures to the block's nearest SURFACE: {@code canInteractWithBlock} tests {@code new
+     * <p>Vanilla measures to the block's nearest SURFACE: {@code isWithinBlockInteractionRange} tests {@code new
      * AABB(pos).distanceToSqr(eye)} against {@code blockInteractionRange() + padding}. This scan measures to {@code pos
      * + 0.5} (see {@code findReachStand}), which is up to ~0.87 further for the same block, so 4.4-to-centre is roughly
      * 3.9-to-face: about 0.6 TIGHTER than vanilla, not "a hair inside" it. Kept deliberately conservative — a stand
@@ -1548,7 +1548,7 @@ public final class MineProcess implements BotProcess, Navigating {
     private static boolean isExposed(Level lvl, BlockPos pos) {
         for (Direction d : Direction.values()) {
             BlockPos n = pos.relative(d);
-            if (!lvl.getBlockState(n).isSolidRender(lvl, n)) {
+            if (!lvl.getBlockState(n).isSolidRender()) {
                 return true;
             }
         }

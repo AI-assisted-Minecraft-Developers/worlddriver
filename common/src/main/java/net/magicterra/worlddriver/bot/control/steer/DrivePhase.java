@@ -2547,7 +2547,8 @@ public final class DrivePhase {
         }
         return rise.getBlock() instanceof StairBlock
                 && rise.getValue(StairBlock.HALF) == Half.BOTTOM
-                && rise.getValue(StairBlock.FACING) == Direction.fromDelta(Integer.signum(dx), 0, Integer.signum(dz));
+                && rise.getValue(StairBlock.FACING)
+                        == Direction.getNearest(Integer.signum(dx), 0, Integer.signum(dz), null);
     }
 
     /**

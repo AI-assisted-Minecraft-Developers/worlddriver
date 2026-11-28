@@ -299,10 +299,9 @@ final class BotTaskService implements BotTaskApi {
             if (cells == null || !cells.fitsInt()) {
                 return BodyTaskStarter.invalidTarget("the area lies outside the world's coordinates");
             }
-            if (cells.y0() < level.getMinBuildHeight() || cells.y1() >= level.getMaxBuildHeight()) {
-                return BodyTaskStarter.invalidTarget(
-                        "y " + cells.y0() + ".." + cells.y1() + " is outside this world's build height "
-                                + level.getMinBuildHeight() + ".." + (level.getMaxBuildHeight() - 1));
+            if (cells.y0() < level.getMinY() || cells.y1() > level.getMaxY()) {
+                return BodyTaskStarter.invalidTarget("y " + cells.y0() + ".." + cells.y1()
+                        + " is outside this world's build height " + level.getMinY() + ".." + level.getMaxY());
             }
             BlockPos from = new BlockPos((int) cells.x0(), (int) cells.y0(), (int) cells.z0());
             BlockPos to = new BlockPos((int) cells.x1(), (int) cells.y1(), (int) cells.z1());
@@ -417,7 +416,7 @@ final class BotTaskService implements BotTaskApi {
         Identifier rl = Identifier.tryParse(idOrTag.substring(1));
         if (rl == null
                 || BuiltInRegistries.BLOCK
-                        .getTag(TagKey.create(Registries.BLOCK, rl))
+                        .get(TagKey.create(Registries.BLOCK, rl))
                         .isEmpty()) {
             throw ApiException.invalidParam(
                     path, ApiIssue.Code.INVALID_VALUE, "no block tag " + idOrTag + " in this game");

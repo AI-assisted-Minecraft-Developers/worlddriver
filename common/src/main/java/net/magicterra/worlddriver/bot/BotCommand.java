@@ -52,7 +52,7 @@ public final class BotCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal(Mod.ID)
                 .then(Commands.literal("server")
-                        .requires(s -> s.hasPermission(2))
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(Commands.literal("spawn")
                                 .executes(ctx -> spawn(ctx, null))
                                 .then(Commands.argument(NAME, StringArgumentType.word())
@@ -67,7 +67,7 @@ public final class BotCommand {
                         .then(Commands.literal("clear").executes(BotCommand::clear))));
         dispatcher.register(Commands.literal(Mod.ID)
                 .then(Commands.literal("mob")
-                        .requires(s -> s.hasPermission(2))
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(Commands.literal("release")
                                 .then(Commands.argument("bot", StringArgumentType.greedyString())
                                         .executes(BotCommand::release)))

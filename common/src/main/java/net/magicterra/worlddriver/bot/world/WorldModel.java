@@ -56,7 +56,7 @@ public final class WorldModel {
         }
         boolean cornered = SurvivalFacts.cornered(hazard);
         int lethal = SurvivalFacts.lethalCount(hazard);
-        long timeOfDay = TimeSnap.timeOfDay(level.getDayTime());
+        long timeOfDay = TimeSnap.timeOfDay(level.getOverworldClockTime());
         String phase = dayPhase(timeOfDay);
         boolean skyExposed = level.canSeeSky(foot.above());
         boolean exposedAtNight = ("NIGHT".equals(phase) || "DUSK".equals(phase)) && skyExposed;

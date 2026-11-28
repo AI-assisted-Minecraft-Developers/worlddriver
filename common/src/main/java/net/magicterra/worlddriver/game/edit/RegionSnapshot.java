@@ -6,12 +6,16 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityProcessor;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.AABB;
 
 /**
@@ -102,9 +106,10 @@ public final class RegionSnapshot {
                 if (e.isPassenger()) {
                     continue; // its vehicle saves it
                 }
-                CompoundTag tag = new CompoundTag();
-                if (e.save(tag)) {
-                    snap.entityTags.add(tag);
+                TagValueOutput out =
+                        TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+                if (e.save(out)) {
+                    snap.entityTags.add(out.buildResult());
                 }
             }
         }
@@ -148,7 +153,7 @@ public final class RegionSnapshot {
             removed++;
         }
         for (CompoundTag tag : entityTags) {
-            Entity entity = EntityType.loadEntityRecursive(tag, level, e -> e);
+            Entity entity = EntityType.loadEntityRecursive(tag, level, EntitySpawnReason.LOAD, EntityProcessor.NOP);
             // addFreshEntityWithPassengers answers nothing and drops a duplicate UUID silently, so ask first.
             if (entity == null || level.getEntity(entity.getUUID()) != null) {
                 continue;

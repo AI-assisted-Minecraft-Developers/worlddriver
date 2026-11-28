@@ -181,7 +181,7 @@ public final class ObserveService implements ObserveApi {
         if (!(bot.selfEntity() instanceof Player self)) {
             return new PlayerReading(Optional.empty());
         }
-        if (name.isPresent() && !name.get().equals(self.getGameProfile().getName())) {
+        if (name.isPresent() && !name.get().equals(self.getGameProfile().name())) {
             return new PlayerReading(Optional.empty());
         }
         return new PlayerReading(Optional.of(PlayerSnapshots.of(self, c.clientView())));

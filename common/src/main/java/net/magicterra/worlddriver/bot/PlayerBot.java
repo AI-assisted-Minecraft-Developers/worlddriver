@@ -125,7 +125,7 @@ public class PlayerBot extends ServerBot {
     /** {@code player:<name>}, or the player's own name when nothing has named it. */
     @Override
     public String id() {
-        return KIND + ":" + (name != null ? name : fakePlayer().getGameProfile().getName());
+        return KIND + ":" + (name != null ? name : fakePlayer().getGameProfile().name());
     }
 
     @Override

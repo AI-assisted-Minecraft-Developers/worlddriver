@@ -64,7 +64,8 @@ public final class PlayerSnapshots {
                 p.getFoodData().getFoodLevel(),
                 p.getFoodData().getSaturationLevel(),
                 p.experienceLevel);
-        long dayTime = p.level().getDayTime();
+        // The overworld's clock in every dimension: the nether and the end have no day of their own to report.
+        long dayTime = p.level().getOverworldClockTime();
         TimeOfDay time = new TimeOfDay(
                 dayTime,
                 dayTime / TimeSnap.DAY_TICKS,
@@ -96,9 +97,9 @@ public final class PlayerSnapshots {
                     opt(row, "durability")));
         }
         return new PlayerState(
-                p.getGameProfile().getName(),
+                p.getGameProfile().name(),
                 p.getUUID().toString(),
-                p.level().dimension().location().toString(),
+                p.level().dimension().identifier().toString(),
                 gameMode(p),
                 new Point(p.getX(), p.getY(), p.getZ()),
                 position(cell),

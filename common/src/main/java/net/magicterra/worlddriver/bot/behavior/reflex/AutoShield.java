@@ -62,7 +62,7 @@ public final class AutoShield {
             faceTowards(p, at);
         }
         // Shield in offhand raises regardless of main hand; otherwise hold one.
-        if (!p.getInventory().offhand.get(0).is(Items.SHIELD)) {
+        if (!p.getOffhandItem().is(Items.SHIELD)) {
             hands.holdItem(Items.SHIELD);
         }
         hands.commandUseItem(true);
@@ -78,7 +78,7 @@ public final class AutoShield {
     }
 
     private boolean hasShield(Player p) {
-        return p.getInventory().offhand.get(0).is(Items.SHIELD) || Hotbar.slotOf(p, Items.SHIELD) >= 0;
+        return p.getOffhandItem().is(Items.SHIELD) || Hotbar.slotOf(p, Items.SHIELD) >= 0;
     }
 
     private void faceTowards(Player p, Vec3 at) {
