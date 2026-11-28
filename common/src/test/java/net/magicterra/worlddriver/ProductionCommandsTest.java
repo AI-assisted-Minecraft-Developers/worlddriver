@@ -16,8 +16,11 @@ import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
+import net.minecraft.server.permissions.PermissionLevel;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -26,6 +29,13 @@ import org.junit.jupiter.api.Test;
  */
 class ProductionCommandsTest {
     private static final String ROOT = WorldDriverCommon.MOD_ID;
+
+    @BeforeAll
+    static void boot() {
+        // Commands' permission checks initialise the registries as the class loads; unbooted, that fails every
+        // later test in this JVM that touches a registry.
+        VanillaBoot.boot();
+    }
 
     private static CommandDispatcher<CommandSourceStack> production() {
         CommandDispatcher<CommandSourceStack> d = new CommandDispatcher<>();
@@ -40,7 +50,7 @@ class ProductionCommandsTest {
                 Vec3.ZERO,
                 Vec2.ZERO,
                 null,
-                permission,
+                LevelBasedPermissionSet.forLevel(PermissionLevel.byId(permission)),
                 "test",
                 Component.literal("test"),
                 null,

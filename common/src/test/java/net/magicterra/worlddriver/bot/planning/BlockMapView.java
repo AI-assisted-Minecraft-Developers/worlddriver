@@ -171,7 +171,7 @@ final class BlockMapView implements StateWorldView, BlockGetter {
     }
 
     @Override
-    public int getMinBuildHeight() {
+    public int getMinY() {
         return -64;
     }
 }

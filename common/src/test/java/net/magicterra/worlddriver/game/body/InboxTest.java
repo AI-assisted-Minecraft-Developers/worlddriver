@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import java.util.Map;
 import net.magicterra.worlddriver.VanillaBoot;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
@@ -42,7 +43,7 @@ class InboxTest {
     @Test
     void readsIntoBundlesAndIgnoresWhatIsNoLine() {
         Inbox inbox = new Inbox();
-        inbox.receive(new ClientboundSetTimePacket(1, 1, true));
+        inbox.receive(new ClientboundSetTimePacket(1, Map.of()));
         inbox.receive(
                 new ClientboundBundlePacket(List.of(new ClientboundSystemChatPacket(Component.literal("in"), false))));
         assertEquals(List.of(new Inbox.Message(Component.literal("in"), Inbox.Kind.SYSTEM)), inbox.messages());

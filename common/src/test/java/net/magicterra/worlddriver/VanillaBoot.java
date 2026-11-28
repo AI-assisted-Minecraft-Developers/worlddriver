@@ -1,15 +1,14 @@
 package net.magicterra.worlddriver;
 
-import java.util.Collection;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponentInitializers;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.data.registries.VanillaRegistries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.server.packs.PackType;
@@ -53,16 +52,17 @@ public final class VanillaBoot {
                         .is(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE)) {
             throw new IllegalStateException("vanilla tags did not bind: every tag test below would read an empty tag");
         }
+        // An item's default components are built against the registries once they are loaded, so until then no
+        // ItemStack can be made; the data generator binds them from the same built-in lookup.
+        BuiltInRegistries.DATA_COMPONENT_INITIALIZERS
+                .build(VanillaRegistries.createLookup())
+                .forEach(DataComponentInitializers.PendingComponents::apply);
         done = true;
     }
 
     private static <T> void bind(Registry<T> registry, ResourceKey<? extends Registry<T>> key, ResourceManager rm) {
-        TagLoader<Holder<T>> loader = new TagLoader<>(id -> registry.getHolder(id), Registries.tagsDirPath(key));
-        Map<TagKey<T>, List<Holder<T>>> tags = new HashMap<>();
-        for (Map.Entry<Identifier, Collection<Holder<T>>> e :
-                loader.loadAndBuild(rm).entrySet()) {
-            tags.put(TagKey.create(key, e.getKey()), List.copyOf(e.getValue()));
-        }
-        registry.bindTags(tags);
+        TagLoader.ElementLookup<Holder<T>> lookup = (id, required) -> registry.get(id);
+        Map<TagKey<T>, List<Holder<T>>> tags = TagLoader.loadTagsForRegistry(rm, key, lookup);
+        registry.prepareTagReload(new TagLoader.LoadResult<>(key, tags)).apply();
     }
 }
