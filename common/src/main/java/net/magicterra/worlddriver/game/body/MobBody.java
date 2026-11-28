@@ -2,6 +2,7 @@ package net.magicterra.worlddriver.game.body;
 
 import java.util.ArrayList;
 import java.util.List;
+import net.magicterra.worlddriver.mixin.SquidAccessor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -392,7 +393,7 @@ public final class MobBody implements Body {
     }
 
     private void driveSquid(Squid squid, boolean water) {
-        squid.setMovementVector(0, 0, 0);
+        ((SquidAccessor) squid).worlddriver$setMovementVector(Vec3.ZERO);
         if (!water) {
             return;
         }
@@ -500,7 +501,7 @@ public final class MobBody implements Body {
         }
         held.clear();
         if (mob instanceof Squid squid) {
-            squid.setMovementVector(0, 0, 0);
+            ((SquidAccessor) squid).worlddriver$setMovementVector(Vec3.ZERO);
         }
         mob.stopInPlace();
         mob.setSpeed(0);

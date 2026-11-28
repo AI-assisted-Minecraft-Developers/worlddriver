@@ -4,11 +4,13 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.client.player.KeyboardInput;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.entity.player.Input;
+import net.minecraft.world.phys.Vec2;
 
 /**
  * The {@link net.magicterra.worlddriver.bot.control.Navigator}'s movement actuator. Replaces the bot's
  * {@code LocalPlayer.input} so locomotion is driven DIRECTLY at the impulse level (the values vanilla feeds into
- * {@code travel()} via {@code serverAiStep}'s {@code xxa}/{@code zza}), instead of by simulating key presses that the
+ * {@code travel()} via {@code applyInput}'s {@code xxa}/{@code zza}), instead of by simulating key presses that the
  * camera then steers.
  *
  * <p><b>Why.</b> With key-based control the bot moves along the CAMERA yaw ({@code LocalPlayer.travel} rotates the
@@ -54,7 +56,7 @@ public final class AvatarInput extends KeyboardInput {
      * {@code commandForward(1)} ≡ keyUp held, {@code commandForward(0)} ≡ keyUp released. Unlike {@link #commandMove}
      * (which pre-rotates for camera-decoupled walking) this just drives the bot along the camera, exactly as the
      * keyboard's W key did, for the Navigator's pillar/parkour/ swim/vine branches and the processes' flee/approach
-     * loops. Per-tick; the sneak speed multiplier is applied in {@link #tick} just as super.tick() does for keys.
+     * loops. Per-tick; the player applies the sneak speed multiplier to it as it does to the keys' vector.
      */
     public void commandForward(float forward) {
         this.rawForward = forward;
@@ -62,9 +64,9 @@ public final class AvatarInput extends KeyboardInput {
     }
 
     /**
-     * Set this tick's jump intent, replacing {@code mc.options.keyJump.setDown(v)}. Drives {@code Input.jumping} (read
-     * by {@code LocalPlayer.aiStep}) DIRECTLY on the player's own input object — so the bot never touches the SHARED
-     * global keybind a human's keyboard maps to. Per-tick: consumed and cleared by the next {@link #tick}; an
+     * Set this tick's jump intent, replacing {@code mc.options.keyJump.setDown(v)}. Drives {@code keyPresses.jump()}
+     * (read by {@code LocalPlayer.aiStep}) DIRECTLY on the player's own input object — so the bot never touches the
+     * SHARED global keybind a human's keyboard maps to. Per-tick: consumed and cleared by the next {@link #tick}; an
      * uncommanded tick falls back to the real keyJump, so manual play is untouched the instant the Navigator stops
      * driving (no separate release needed).
      */
@@ -74,7 +76,7 @@ public final class AvatarInput extends KeyboardInput {
     }
 
     /**
-     * Set this tick's sneak intent, replacing {@code mc.options.keyShift.setDown(v)}. Drives {@code Input.shiftKeyDown}
+     * Set this tick's sneak intent, replacing {@code mc.options.keyShift.setDown(v)}. Drives {@code keyPresses.shift()}
      * directly (see {@link #commandJump}).
      */
     public void commandSneak(boolean v) {
@@ -97,46 +99,38 @@ public final class AvatarInput extends KeyboardInput {
     }
 
     @Override
-    public void tick(boolean movingSlowly, float sneakSpeed) {
-        // Vanilla pass first: maps keys → impulse/jump/sneak. Keeps manual control and
-        // the Navigator's key-driven special branches working, and leaves up/down/left/right
-        // (used by auto-jump / isMoving) consistent with the pressed keys.
-        super.tick(movingSlowly, sneakSpeed);
+    public void tick() {
+        // Vanilla pass first: maps keys → move vector and key presses. Keeps manual control and
+        // the Navigator's key-driven special branches working, and leaves the forward/back/left/right
+        // presses (used by auto-jump / sprint) consistent with the pressed keys.
+        super.tick();
+        // Full-scale, as the keyboard's vector is: LocalPlayer.applyInput applies the sneak and
+        // item-use slow-downs to whatever vector this leaves, so scaling here would apply them twice.
         if (moveCommanded) {
-            float f = cmdForward;
-            float l = cmdLeft;
-            // super applied the sneak multiplier to its keyed values; our command is
-            // full-scale, so apply the same slow-down when crouching/crawling.
-            if (movingSlowly) {
-                f *= sneakSpeed;
-                l *= sneakSpeed;
-            }
-            this.forwardImpulse = f;
-            this.leftImpulse = l;
+            this.moveVector = new Vec2(cmdLeft, cmdForward);
             moveCommanded = false;
         } else if (rawMoveCommanded) {
             // Raw camera-frame forward (keyUp equivalent): straight along the bot, no
-            // decoupling. leftImpulse forced to 0 — the bot never strafes, so this also
+            // decoupling. Left forced to 0 — the bot never strafes, so this also
             // subsumes the old keyLeft/keyRight clears.
-            float f = rawForward;
-            if (movingSlowly) {
-                f *= sneakSpeed;
-            }
-            this.forwardImpulse = f;
-            this.leftImpulse = 0f;
+            this.moveVector = new Vec2(0f, rawForward);
         }
         rawMoveCommanded = false;
-        // Jump / sneak overrides — set the Input fields aiStep reads, directly on the
+        // Jump / sneak overrides — set the key presses aiStep reads, directly on the
         // player's own input, never the shared global keybind. Per-tick: an uncommanded
         // tick leaves super.tick()'s keyboard-derived value in place (manual play intact). A
         // commanded jump goes through JumpRelease, which lifts a key vanilla's delay is sitting on.
         LocalPlayer p = Minecraft.getInstance().player;
         boolean grounded = p != null && p.input == this && p.onGround() && !p.isInWater() && !p.isInLava();
-        this.jumping = jumpRelease.apply(jumpCommanded ? cmdJump : this.jumping, grounded, jumpCommanded);
+        Input keys = this.keyPresses;
+        boolean jump = jumpRelease.apply(jumpCommanded ? cmdJump : keys.jump(), grounded, jumpCommanded);
         jumpCommanded = false;
+        boolean shift = keys.shift();
         if (sneakCommanded) {
-            this.shiftKeyDown = cmdSneak;
+            shift = cmdSneak;
             sneakCommanded = false;
         }
+        this.keyPresses =
+                new Input(keys.forward(), keys.backward(), keys.left(), keys.right(), jump, shift, keys.sprint());
     }
 }

@@ -8,6 +8,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.entity.player.Input;
+import net.minecraft.world.item.crafting.display.RecipeDisplayEntry;
 
 /**
  * {@link Body} over the client {@code LocalPlayer}. Every method maps 1:1 to the behaviour the Navigator used inline
@@ -119,7 +121,9 @@ public final class ClientPlayerBody implements Body, Equipment, Attack, BlockInt
         if (a != null) {
             a.commandJump(v);
         } else if (player != null) {
-            player.input.jumping = v;
+            Input k = player.input.keyPresses;
+            player.input.keyPresses =
+                    new Input(k.forward(), k.backward(), k.left(), k.right(), v, k.shift(), k.sprint());
         }
     }
 
@@ -129,7 +133,9 @@ public final class ClientPlayerBody implements Body, Equipment, Attack, BlockInt
         if (a != null) {
             a.commandSneak(v);
         } else if (player != null) {
-            player.input.shiftKeyDown = v;
+            Input k = player.input.keyPresses;
+            player.input.keyPresses =
+                    new Input(k.forward(), k.backward(), k.left(), k.right(), k.jump(), v, k.sprint());
         }
     }
 
@@ -341,7 +347,9 @@ public final class ClientPlayerBody implements Body, Equipment, Attack, BlockInt
 
     @Override
     public net.minecraft.world.item.crafting.RecipeManager recipeManager() {
-        return player != null && player.connection != null ? player.connection.getRecipeManager() : null;
+        // A client is sent recipe displays, not recipes; only a server running in this client holds them.
+        var server = mc.getSingleplayerServer();
+        return player != null && server != null ? server.getRecipeManager() : null;
     }
 
     @Override
@@ -352,8 +360,19 @@ public final class ClientPlayerBody implements Body, Equipment, Attack, BlockInt
     @Override
     public void placeRecipe(
             int containerId, net.minecraft.world.item.crafting.RecipeHolder<?> recipe, boolean placeAll) {
-        if (mc.gameMode != null) {
-            mc.gameMode.handlePlaceRecipe(containerId, recipe, placeAll);
+        var server = mc.getSingleplayerServer();
+        if (mc.gameMode == null || server == null) {
+            return;
+        }
+        // The packet names a recipe by the display id its server assigned, the one the client's recipe book shows.
+        RecipeDisplayEntry[] first = new RecipeDisplayEntry[1];
+        server.getRecipeManager().listDisplaysForRecipe(recipe.id(), entry -> {
+            if (first[0] == null) {
+                first[0] = entry;
+            }
+        });
+        if (first[0] != null) {
+            mc.gameMode.handlePlaceRecipe(containerId, first[0].id(), placeAll);
         }
     }
 
@@ -361,7 +380,7 @@ public final class ClientPlayerBody implements Body, Equipment, Attack, BlockInt
     public void containerClick(
             int containerId, int slot, int button, net.minecraft.world.inventory.ContainerInput type) {
         if (mc.gameMode != null && player != null) {
-            mc.gameMode.handleInventoryMouseClick(containerId, slot, button, type, player);
+            mc.gameMode.handleContainerInput(containerId, slot, button, type, player);
         }
     }
 
@@ -405,16 +424,16 @@ public final class ClientPlayerBody implements Body, Equipment, Attack, BlockInt
 
     @Override
     public boolean dbgForwardImpulse() {
-        return player.input.forwardImpulse != 0;
+        return player.input.getMoveVector().y != 0;
     }
 
     @Override
     public boolean dbgJumping() {
-        return player.input.jumping;
+        return player.input.keyPresses.jump();
     }
 
     @Override
     public boolean dbgSneak() {
-        return player.input.shiftKeyDown;
+        return player.input.keyPresses.shift();
     }
 }

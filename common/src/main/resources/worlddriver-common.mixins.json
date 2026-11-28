@@ -18,7 +18,8 @@
     "PlayerMixin",
     "ServerCommonPacketListenerImplMixin",
     "ServerConfigurationPacketListenerImplAccessor",
-    "ServerLevelMixin"
+    "ServerLevelMixin",
+    "SquidAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

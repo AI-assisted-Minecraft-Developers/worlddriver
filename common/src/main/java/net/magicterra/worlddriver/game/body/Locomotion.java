@@ -6,7 +6,6 @@ import java.util.Set;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.FlyingMob;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -18,6 +17,8 @@ import net.minecraft.world.entity.ambient.Bat;
 import net.minecraft.world.entity.animal.FlyingAnimal;
 import net.minecraft.world.entity.animal.fish.WaterAnimal;
 import net.minecraft.world.entity.monster.Blaze;
+import net.minecraft.world.entity.monster.Ghast;
+import net.minecraft.world.entity.monster.Phantom;
 import net.minecraft.world.entity.monster.Vex;
 
 /**
@@ -68,7 +69,7 @@ public record Locomotion(
             if (le.getAttributes().hasAttribute(Attributes.JUMP_STRENGTH)) {
                 v = le.getAttributeValue(Attributes.JUMP_STRENGTH);
             }
-            MobEffectInstance jb = le.getEffect(MobEffects.JUMP);
+            MobEffectInstance jb = le.getEffect(MobEffects.JUMP_BOOST);
             if (jb != null) {
                 v += 0.1 * (jb.getAmplifier() + 1); // Jump Boost raises the apex
             }
@@ -114,7 +115,8 @@ public record Locomotion(
         if (e instanceof WaterAnimal) {
             return EnumSet.of(Mode.SWIM);
         }
-        if (e instanceof FlyingMob || e instanceof Vex || e instanceof Bat) {
+        // Vanilla's two former FlyingMob subclasses, named since that base class is gone.
+        if (e instanceof Ghast || e instanceof Phantom || e instanceof Vex || e instanceof Bat) {
             return EnumSet.of(Mode.FLY);
         }
         if (e instanceof FlyingAnimal || e instanceof Blaze) {

@@ -105,16 +105,16 @@ public final class JoinedPlayers {
         // A player of a server that has stopped (an integrated server's earlier world) is off its list with it; the
         // server check is for one whose removal never ran.
         byName.values()
-                .removeIf(b -> b.getServer() != level.getServer()
-                        || b.getServer().getPlayerList().getPlayer(b.getUUID()) != b);
-        BotBody cached = byName.get(profile.getName());
+                .removeIf(b -> b.level().getServer() != level.getServer()
+                        || b.level().getServer().getPlayerList().getPlayer(b.getUUID()) != b);
+        BotBody cached = byName.get(profile.name());
         if (cached != null) {
             return cached;
         }
         BotBody fresh = join(level, profile);
-        byName.put(profile.getName(), fresh);
+        byName.put(profile.name(), fresh);
         // A respawn replaces the player; the name now means the one that replaced it.
-        fresh.onReplaced(next -> byName.put(profile.getName(), next));
+        fresh.onReplaced(next -> byName.put(profile.name(), next));
         return fresh;
     }
 
@@ -149,7 +149,7 @@ public final class JoinedPlayers {
             // The join path runs a lot of code that assumes a socket. Log the frame that wanted
             // one — the harness only surfaces an exception's message, and "channel is null" names
             // netty rather than the caller that reached for it.
-            Mod.LOG.error("[realbody] joining failed for {}", profile.getName(), e);
+            Mod.LOG.error("[realbody] joining failed for {}", profile.name(), e);
             throw e;
         }
         // `players=` is half of a matched pair — see BotBody.remove() for the other half and for
@@ -160,8 +160,8 @@ public final class JoinedPlayers {
         // dimension it was saved in, so the level asked for is only where a new player starts.
         Mod.LOG.info(
                 "[realbody] {} joined {} at {} (players={})",
-                profile.getName(),
-                body.level().dimension().location(),
+                profile.name(),
+                body.level().dimension().identifier(),
                 CellText.of(body.blockPosition()),
                 level.getServer().getPlayerList().getPlayerCount());
         return body;

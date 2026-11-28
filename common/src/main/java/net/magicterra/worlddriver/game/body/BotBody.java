@@ -9,6 +9,7 @@ import net.magicterra.worlddriver.config.Mod;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.protocol.game.ServerboundClientCommandPacket;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
@@ -21,7 +22,7 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.portal.DimensionTransition;
+import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -80,7 +81,7 @@ public final class BotBody extends ServerPlayer {
 
     private long lastJumpGameTime = -1;
 
-    /** Whether a {@link #hurt} call is under way, and what it has done so far; see {@link #knockback}. */
+    /** Whether a {@link #hurtServer} call is under way, and what it has done so far; see {@link #knockback}. */
     private boolean inHurt;
 
     private boolean shieldTookHit;
@@ -148,8 +149,7 @@ public final class BotBody extends ServerPlayer {
      */
     public BotBody respawnFromDeath() {
         if (!isDeadOrDying()) {
-            throw new IllegalStateException(
-                    getGameProfile().getName() + " is alive, so there is nothing to respawn from");
+            throw new IllegalStateException(getGameProfile().name() + " is alive, so there is nothing to respawn from");
         }
         connection.handleClientCommand(
                 new ServerboundClientCommandPacket(ServerboundClientCommandPacket.Action.PERFORM_RESPAWN));
@@ -184,15 +184,15 @@ public final class BotBody extends ServerPlayer {
      */
     @Override
     public void remove(RemovalReason reason) {
-        if (reason == RemovalReason.DISCARDED && getServer() != null && claimLeaving()) {
+        if (reason == RemovalReason.DISCARDED && claimLeaving()) {
             try {
-                getServer().getPlayerList().remove(this);
+                level().getServer().getPlayerList().remove(this);
                 logLeft();
                 return;
             } catch (RuntimeException e) {
                 Mod.LOG.warn(
                         "[realbody] {} could not leave the player list: {}",
-                        getGameProfile().getName(),
+                        getGameProfile().name(),
                         e.toString());
             }
         }
@@ -216,9 +216,9 @@ public final class BotBody extends ServerPlayer {
     void logLeft() {
         Mod.LOG.info(
                 "[realbody] {} left {} (players={})",
-                getGameProfile().getName(),
-                level().dimension().location(),
-                getServer().getPlayerList().getPlayerCount());
+                getGameProfile().name(),
+                level().dimension().identifier(),
+                level().getServer().getPlayerList().getPlayerCount());
     }
 
     /** The level's entity loop. Records that it came and does nothing else; see the class javadoc for who updates. */
@@ -241,7 +241,7 @@ public final class BotBody extends ServerPlayer {
                 updateFailed = true;
                 Mod.LOG.error(
                         "[realbody] {}'s update failed; the server no longer updates it",
-                        getGameProfile().getName(),
+                        getGameProfile().name(),
                         t);
             }
         }
@@ -308,8 +308,8 @@ public final class BotBody extends ServerPlayer {
         // Load-bearing guard: ChunkMap.move ends in DistanceManager.removePlayer, which
         // dereferences this player's playersPerChunk entry without a null check, and a player
         // that has left the player list has none. Membership of players() is exactly that question.
-        if (!isRemoved() && serverLevel().players().contains(this)) {
-            serverLevel().getChunkSource().move(this);
+        if (!isRemoved() && level().players().contains(this)) {
+            level().getChunkSource().move(this);
         }
     }
 
@@ -369,7 +369,7 @@ public final class BotBody extends ServerPlayer {
         if (isInWater() && isShiftKeyDown() && isAffectedByFluids()) {
             goDownInWater();
         }
-        // LocalPlayer.serverAiStep writes these from inside super.aiStep(); nothing between here
+        // LocalPlayer.applyInput writes these from inside super.aiStep(); nothing between here
         // and there reads them, so writing them first is the same thing.
         xxa = left;
         zza = forward;
@@ -436,11 +436,11 @@ public final class BotBody extends ServerPlayer {
     }
 
     /**
-     * Brackets one hit for {@link #knockback}: vanilla's {@code hurt} knocks back a player whose shield took the whole
-     * hit, but skips {@code markHurt}, so a connected player's client is never sent that push and stays put.
+     * Brackets one hit for {@link #knockback}: vanilla's {@code hurtServer} knocks back a player whose shield took the
+     * whole hit, but skips {@code markHurt}, so a connected player's client is never sent that push and stays put.
      */
     @Override
-    public boolean hurt(DamageSource source, float amount) {
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         final boolean outerHurt = inHurt;
         final boolean outerShield = shieldTookHit;
         final boolean outerMarked = markedInHurt;
@@ -448,7 +448,7 @@ public final class BotBody extends ServerPlayer {
         shieldTookHit = false;
         markedInHurt = false;
         try {
-            return super.hurt(source, amount);
+            return super.hurtServer(level, source, amount);
         } finally {
             inHurt = outerHurt;
             shieldTookHit = outerShield;
@@ -456,24 +456,14 @@ public final class BotBody extends ServerPlayer {
         }
     }
 
-    /**
-     * The block as {@code hurt} asks it on both loaders; NeoForge wears the shield only for a block that damages it, so
-     * the wear alone misses a block a mod made free.
-     */
+    /** The block as {@code hurtServer} asks it; the shield wears inside it, so a block a mod made free is seen too. */
     @Override
-    public boolean isDamageSourceBlocked(DamageSource source) {
-        boolean blocked = super.isDamageSourceBlocked(source);
-        if (inHurt && blocked) {
+    public float applyItemBlocking(ServerLevel level, DamageSource source, float damage) {
+        float blocked = super.applyItemBlocking(level, source, damage);
+        if (inHurt && blocked > 0.0F) {
             shieldTookHit = true;
         }
         return blocked;
-    }
-
-    /** Public because a loader's access widening makes vanilla's public too, and an override cannot narrow it. */
-    @Override
-    public void hurtCurrentlyUsedShield(float damage) {
-        shieldTookHit = true;
-        super.hurtCurrentlyUsedShield(damage);
     }
 
     @Override
@@ -490,11 +480,11 @@ public final class BotBody extends ServerPlayer {
     public void knockback(double strength, double x, double z) {
         boolean unsent = inHurt && shieldTookHit && !markedInHurt && GameConfig.serverShieldStopsKnockback;
         Vec3 motion = getDeltaMovement();
-        boolean impulse = hasImpulse;
+        boolean impulse = needsSync;
         super.knockback(strength, x, z);
         if (unsent) {
             setDeltaMovement(motion);
-            hasImpulse = impulse;
+            needsSync = impulse;
         }
     }
 
@@ -529,8 +519,8 @@ public final class BotBody extends ServerPlayer {
      * has no client to. Null is a move that did not happen (removed, or a loader's travel event cancelled it).
      */
     @Override
-    public Entity changeDimension(DimensionTransition transition) {
-        Entity moved = super.changeDimension(transition);
+    public ServerPlayer teleport(TeleportTransition transition) {
+        ServerPlayer moved = super.teleport(transition);
         if (moved != null && isChangingDimension()) {
             hasChangedDimension();
         }
@@ -547,7 +537,8 @@ public final class BotBody extends ServerPlayer {
     @Override
     public void showEndCredits() {
         super.showEndCredits();
-        server.tell(new TickTask(server.getTickCount(), () -> {
+        MinecraftServer server = level().getServer();
+        server.schedule(new TickTask(server.getTickCount(), () -> {
             if (wonGame && connection.player == this) {
                 connection.handleClientCommand(
                         new ServerboundClientCommandPacket(ServerboundClientCommandPacket.Action.PERFORM_RESPAWN));

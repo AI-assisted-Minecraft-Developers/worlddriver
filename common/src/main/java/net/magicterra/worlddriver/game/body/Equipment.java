@@ -76,7 +76,7 @@ public interface Equipment {
             return false;
         }
         Inventory inv = p.getInventory();
-        if (inv.getSelected().isEmpty()) {
+        if (inv.getSelectedItem().isEmpty()) {
             return true;
         }
         for (int s = 0; s < Inventory.getSelectionSize(); s++) {

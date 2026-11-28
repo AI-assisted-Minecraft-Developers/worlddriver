@@ -1,8 +1,8 @@
 package net.magicterra.worlddriver.mixin;
 
+import io.netty.channel.ChannelFutureListener;
 import net.magicterra.worlddriver.game.body.JoinedPlayers;
 import net.minecraft.network.Connection;
-import net.minecraft.network.PacketSendListener;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.server.network.ServerCommonPacketListenerImpl;
@@ -37,11 +37,11 @@ abstract class ServerCommonPacketListenerImplMixin {
     protected Connection connection;
 
     @Inject(
-            method = "send(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketSendListener;)V",
+            method = "send(Lnet/minecraft/network/protocol/Packet;Lio/netty/channel/ChannelFutureListener;)V",
             at = @At("HEAD"),
             cancellable = true)
     @SuppressWarnings("PMD.UnusedPrivateMethod") // Mixin calls it
-    private void worlddriver$payloadToBot(Packet<?> packet, @Nullable PacketSendListener listener, CallbackInfo ci) {
+    private void worlddriver$payloadToBot(Packet<?> packet, @Nullable ChannelFutureListener listener, CallbackInfo ci) {
         if (packet instanceof ClientboundCustomPayloadPacket && JoinedPlayers.isSilent(connection)) {
             connection.send(packet, listener);
             ci.cancel();

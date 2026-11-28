@@ -4,13 +4,14 @@ import com.mojang.authlib.GameProfile;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Predicate;
 import net.magicterra.worlddriver.config.GameConfig;
 import net.magicterra.worlddriver.config.Mod;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.UUIDUtil;
-import net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket;
+import net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -235,7 +236,7 @@ public class ServerPlayerBody implements Body, Equipment, Attack, BlockInteracti
     public void respawn() {
         if (!(fp instanceof BotBody bot)) {
             throw new IllegalStateException(
-                    fp.getGameProfile().getName() + " respawns from its own client, not from a driver");
+                    fp.getGameProfile().name() + " respawns from its own client, not from a driver");
         }
         bot.respawnFromDeath();
     }
@@ -295,26 +296,27 @@ public class ServerPlayerBody implements Body, Equipment, Attack, BlockInteracti
         boolean saved = hasSave(server, profile);
         ServerLevel join = level != null ? level : server.overworld();
         ServerPlayer fp = JoinedPlayers.BOTS.unique(join, profile);
-        if (saved && pos == null && (level == null || level == fp.serverLevel())) {
+        if (saved && pos == null && (level == null || level == fp.level())) {
             fp.setDeltaMovement(Vec3.ZERO);
             return new ServerPlayerBody(fp);
         }
-        Vec3 at = pos != null ? pos : Vec3.atBottomCenterOf(join.getSharedSpawnPos());
+        Vec3 at =
+                pos != null ? pos : Vec3.atBottomCenterOf(join.getRespawnData().pos());
         return init(join, fp, at.x, at.y, at.z);
     }
 
     /** Whether this world holds player data for {@code profile}, in the file vanilla's player storage reads. */
     private static boolean hasSave(MinecraftServer server, GameProfile profile) {
         Path dir = server.getWorldPath(LevelResource.PLAYER_DATA_DIR);
-        String id = profile.getId().toString();
+        String id = profile.id().toString();
         return Files.isRegularFile(dir.resolve(id + ".dat")) || Files.isRegularFile(dir.resolve(id + ".dat_old"));
     }
 
     private static ServerPlayerBody init(ServerLevel level, ServerPlayer fp, double x, double y, double z) {
         // The join puts a player in the dimension its saved data names, and in the overworld when it has none,
         // whatever level it was built for.
-        if (fp.serverLevel() != level) {
-            fp.teleportTo(level, x, y, z, 0f, 0f);
+        if (fp.level() != level) {
+            fp.teleportTo(level, x, y, z, Set.of(), 0f, 0f, true);
         }
         fp.setPos(x, y, z);
         fp.setDeltaMovement(Vec3.ZERO);
@@ -439,9 +441,9 @@ public class ServerPlayerBody implements Body, Equipment, Attack, BlockInteracti
      * of the headless player and <b>false of the adopted one</b> — the integrated-server topology adopts the client's
      * real {@code ServerPlayer} and wraps it in this avatar, and that player's connection reaches a live
      * {@code LocalPlayer}. Nothing on the client can notice the drift on its own: the driver's own
-     * {@code BotInteract.ensureHolding} opens with {@code if (inv.getSelected().getItem() == item) return true;}, and
-     * vanilla's {@code MultiPlayerGameMode.ensureHasSentCarriedItem} compares against {@code carriedIndex}, which is
-     * "what I last sent", not "what the server has". Both look at their OWN copy, so the two hands never reconverge.
+     * {@code BotInteract.ensureHolding} opens with {@code if (inv.getSelectedItem().getItem() == item) return true;},
+     * and vanilla's {@code MultiPlayerGameMode.ensureHasSentCarriedItem} compares against {@code carriedIndex}, which
+     * is "what I last sent", not "what the server has". Both look at their OWN copy, so the two hands never reconverge.
      * Measured: {@code wd.actuatorSplitOnAnAdoptedBody} reports server slot 4 / client slot 0, identical at the same
      * tick and ten ticks later.
      *
@@ -479,7 +481,7 @@ public class ServerPlayerBody implements Body, Equipment, Attack, BlockInteracti
         // Null only for a player nobody installed a listener on; both of today's are covered
         // (placeNewPlayer for the joined player, a real login for the adopted one).
         if (fp.connection != null) {
-            fp.connection.send(new ClientboundSetCarriedItemPacket(slot));
+            fp.connection.send(new ClientboundSetHeldSlotPacket(slot));
         }
     }
 
@@ -504,7 +506,7 @@ public class ServerPlayerBody implements Body, Equipment, Attack, BlockInteracti
      */
     private boolean holdMatching(Predicate<ItemStack> want) {
         var inv = fp.getInventory();
-        if (want.test(inv.getSelected())) {
+        if (want.test(inv.getSelectedItem())) {
             return true;
         }
         for (int slot = 0; slot < 9; slot++) {
@@ -580,7 +582,7 @@ public class ServerPlayerBody implements Body, Equipment, Attack, BlockInteracti
             return;
         }
         var inv = fp.getInventory();
-        ItemStack held = inv.getSelected();
+        ItemStack held = inv.getSelectedItem();
         float bestSpeed = held.getDestroySpeed(state);
         boolean bestCorrect = held.isCorrectToolForDrops(state);
         int bestSlot = -1;
@@ -742,15 +744,15 @@ public class ServerPlayerBody implements Body, Equipment, Attack, BlockInteracti
      * Swing when a connected player's client would have, and tell this player's own client too ({@code updateSelf}),
      * which an adopted player has.
      *
-     * <p>The swing a player's place shows comes from its client: {@code MultiPlayerGameMode.useItemOn} swings on a
-     * {@code shouldSwing()} result and sends the swing packet. Most uses answer {@code sidedSuccess(isClientSide)},
-     * which is {@code SUCCESS} there and {@code CONSUME} here, so {@code shouldSwing()} alone on the server result
-     * never swings for a placed block; {@code CONSUME} is read as the client's {@code SUCCESS}. {@code useItemInHand}
-     * and {@code attackEntityUnchecked} do not swing here: their callers already do, and a second swing in the same
-     * tick would broadcast twice.
+     * <p>The swing a player's place shows comes from its client when the result's swing source is {@code CLIENT} (the
+     * client's own {@code useItemOn} answers the same as the server's) and from the packet handler when it is
+     * {@code SERVER}; a {@code NONE} result swings on neither side. {@code useItemInHand} and
+     * {@code attackEntityUnchecked} do not swing here: their callers already do, and a second swing in the same tick
+     * would broadcast twice.
      */
     private void swingIf(net.minecraft.world.InteractionResult r) {
-        if (r.shouldSwing() || r == net.minecraft.world.InteractionResult.CONSUME) {
+        if (r instanceof net.minecraft.world.InteractionResult.Success success
+                && success.swingSource() != net.minecraft.world.InteractionResult.SwingSource.NONE) {
             fp.swing(InteractionHand.MAIN_HAND, true);
         }
     }
@@ -826,7 +828,7 @@ public class ServerPlayerBody implements Body, Equipment, Attack, BlockInteracti
                     breakProgPos,
                     ServerboundPlayerActionPacket.Action.ABORT_DESTROY_BLOCK,
                     faceToward(breakProgPos),
-                    fp.level().getMaxBuildHeight(),
+                    fp.level().getMaxY(),
                     ++breakSequence);
         }
         breakProgPos = null;
@@ -864,7 +866,7 @@ public class ServerPlayerBody implements Body, Equipment, Attack, BlockInteracti
             return;
         }
         Direction face = faceToward(cell);
-        int top = fp.level().getMaxBuildHeight();
+        int top = fp.level().getMaxY();
         if (!cell.equals(breakProgPos)) {
             abortBreak();
             breakProgPos = cell.immutable();
@@ -901,7 +903,7 @@ public class ServerPlayerBody implements Body, Equipment, Attack, BlockInteracti
     /** The face of {@code cell} turned toward the eyes, which a client's crosshair would be on. */
     private Direction faceToward(BlockPos cell) {
         Vec3 d = fp.getEyePosition().subtract(Vec3.atCenterOf(cell));
-        return Direction.getNearest(d.x, d.y, d.z);
+        return Direction.getApproximateNearest(d.x, d.y, d.z);
     }
 
     /**
@@ -993,7 +995,7 @@ public class ServerPlayerBody implements Body, Equipment, Attack, BlockInteracti
         boolean exposed = false;
         for (Direction d : Direction.values()) {
             BlockPos n = pos.relative(d);
-            if (!fp.level().getBlockState(n).isSolidRender(fp.level(), n)) {
+            if (!fp.level().getBlockState(n).isSolidRender()) {
                 exposed = true;
                 break;
             }
@@ -1013,7 +1015,7 @@ public class ServerPlayerBody implements Body, Equipment, Attack, BlockInteracti
     // --- container / recipe interaction ---
     @Override
     public net.minecraft.world.item.crafting.RecipeManager recipeManager() {
-        return fp.getServer() != null ? fp.getServer().getRecipeManager() : null;
+        return fp.level().getServer().getRecipeManager();
     }
 
     /**
@@ -1042,13 +1044,14 @@ public class ServerPlayerBody implements Body, Equipment, Attack, BlockInteracti
         // Mirror ServerGamePacketListenerImpl.handlePlaceRecipe: fill the open menu's
         // grid from inventory. Works for the always-present 2×2 inventory grid and for whatever
         // table menu the player has open.
-        if (fp.containerMenu instanceof net.minecraft.world.inventory.RecipeBookMenu<?, ?> rbm
-                && fp.containerMenu.containerId == containerId) {
-            // ServerPlaceRecipe.recipeClicked gates on getRecipeBook().contains(recipe);
+        if (fp.containerMenu instanceof net.minecraft.world.inventory.RecipeBookMenu rbm
+                && fp.containerMenu.containerId == containerId
+                && !recipe.value().placementInfo().isImpossibleToPlace()) {
+            // handlePlaceRecipe gates on getRecipeBook().contains(recipe);
             // a newly joined player's recipe book is empty (nothing unlocked), so without this the
             // placement silently no-ops. Unlock the recipe first (a real player has it).
-            fp.getRecipeBook().add(recipe);
-            rbm.handlePlacement(placeAll, recipe, fp);
+            fp.getRecipeBook().add(recipe.id());
+            rbm.handlePlacement(placeAll, fp.isCreative(), recipe, fp.level(), fp.getInventory());
         }
     }
 
@@ -1147,7 +1150,7 @@ public class ServerPlayerBody implements Body, Equipment, Attack, BlockInteracti
     public void step() {
         if (!(fp instanceof BotBody bot)) {
             throw new IllegalStateException("step() pumps a player this server joined; "
-                    + fp.getGameProfile().getName() + " is ticked by its own connection");
+                    + fp.getGameProfile().name() + " is ticked by its own connection");
         }
         // A held attack button digs on every tick it stays held, as the client's continueAttack does; a process that
         // drove the dig itself this tick has already advanced it.

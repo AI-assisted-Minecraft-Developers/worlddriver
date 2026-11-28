@@ -70,7 +70,7 @@ public final class BlockSight {
         Vec3 toEye = eye.subtract(centre);
         Direction[] faces = Arrays.stream(Direction.values())
                 .filter(face -> facesEye(box, face, eye))
-                .sorted(Comparator.comparingDouble(face -> -toEye.dot(Vec3.atLowerCornerOf(face.getNormal()))))
+                .sorted(Comparator.comparingDouble(face -> -toEye.dot(Vec3.atLowerCornerOf(face.getUnitVec3i()))))
                 .toArray(Direction[]::new);
         for (Direction face : faces) {
             for (double[] uv : FACE_POINTS) {

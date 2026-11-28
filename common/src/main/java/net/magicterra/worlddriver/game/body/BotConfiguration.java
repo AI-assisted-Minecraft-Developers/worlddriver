@@ -98,14 +98,14 @@ public final class BotConfiguration {
             Optional<Component> refused = connection.toldToGo();
             if (refused.isPresent()) {
                 throw new IllegalStateException(
-                        "configuration task " + current.type().id() + " refused bot " + profile.getName() + ": "
+                        "configuration task " + current.type().id() + " refused bot " + profile.name() + ": "
                                 + refused.get().getString());
             }
             if (queue.worlddriver$currentTask() == current) {
                 Mod.LOG.warn(
                         "[realbody] configuration task {} did not finish for bot {} in {} s; joining without it",
                         current.type().id(),
-                        profile.getName(),
+                        profile.name(),
                         TASK_SECONDS);
                 queue.worlddriver$setCurrentTask(null);
                 queue.worlddriver$startNextTask();

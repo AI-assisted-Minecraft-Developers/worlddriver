@@ -30,6 +30,7 @@ import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -127,18 +128,17 @@ public final class BotInteract {
      *
      * <p>Vanilla picks at the start of the client tick and the bot runs at its end, so {@code mc.hitResult} is the pick
      * through last tick's rotation. After an exact aim this tick ({@link LookController#exactAimThisTick}) the pick is
-     * taken again here, through the game renderer's own {@code pick}, entities included: that rotation is kept and
-     * drawn as it is, so this is the crosshair the next tick's pick will see, and a drive sent now reaches the server
-     * when a person's click on that crosshair would. Any other turn is still to be clamped and drawn trailing, so the
-     * pick from the start of the tick is the only honest reading. Off the client thread no pick is taken; the frames
-     * keep the last one current.
+     * taken again here, as the client's own {@code pick} takes it, entities included: that rotation is kept and drawn
+     * as it is, so this is the crosshair the next tick's pick will see, and a drive sent now reaches the server when a
+     * person's click on that crosshair would. Any other turn is still to be clamped and drawn trailing, so the pick
+     * from the start of the tick is the only honest reading. Off the client thread no pick is taken; the frames keep
+     * the last one current.
      */
     public static BlockHitResult crosshairBlock(Minecraft mc, LocalPlayer p) {
-        if (LookController.exactAimThisTick()
-                && mc.isSameThread()
-                && mc.gameRenderer != null
-                && mc.getCameraEntity() == p) {
-            mc.gameRenderer.pick(1.0F);
+        if (LookController.exactAimThisTick() && mc.isSameThread() && mc.level != null && mc.getCameraEntity() == p) {
+            // Minecraft.pick(1.0F), which is private: the same raycast, and the same two fields it writes.
+            mc.hitResult = p.raycastHitResult(1.0F, p);
+            mc.crosshairPickEntity = mc.hitResult instanceof EntityHitResult e ? e.getEntity() : null;
         }
         return mc.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK ? hit : null;
     }
@@ -398,7 +398,7 @@ public final class BotInteract {
      * Close any open server-side container (furnace/chest/table) and return to the plain inventory menu. Headless,
      * opening a block container sets {@code player.containerMenu} on both sides but never spawns a client
      * {@code Screen}, so {@code mc.setScreen(null)} is a no-op and the container LEAKS — every later
-     * {@code handleInventoryMouseClick} carries the inventory menu's id (0), which the game silently ignores while a
+     * {@code handleContainerInput} carries the inventory menu's id (0), which the game silently ignores while a
      * different container is "open" (id mismatch). That stranded a furnace from one process and broke the next
      * process's inventory clicks. This sends the real close packet AND resets the local menu, so subsequent
      * inventory-menu clicks land. Safe to call when nothing is open (no-op).
@@ -533,8 +533,8 @@ public final class BotInteract {
         // Baseline = currently held item; a candidate wins if it is correct-for-drops
         // when the current isn't, or an equal-correctness faster one.
         int bestSlot = -1;
-        float bestSpeed = effSpeed(inv.getSelected(), bs, eff);
-        boolean bestCorrect = inv.getSelected().isCorrectToolForDrops(bs);
+        float bestSpeed = effSpeed(inv.getSelectedItem(), bs, eff);
+        boolean bestCorrect = inv.getSelectedItem().isCorrectToolForDrops(bs);
         for (int slot = 0; slot < 9; slot++) {
             ItemStack stk = inv.getNonEquipmentItems().get(slot);
             if (stk.isEmpty()) {
@@ -576,7 +576,7 @@ public final class BotInteract {
                     break;
                 } // prefer empty (keep tools)
             }
-            mc.gameMode.handleInventoryMouseClick(menu.containerId, bestMainMenuSlot, hb, ContainerInput.SWAP, p);
+            mc.gameMode.handleContainerInput(menu.containerId, bestMainMenuSlot, hb, ContainerInput.SWAP, p);
             selectHotbar(p, hb);
             return;
         }
@@ -741,7 +741,7 @@ public final class BotInteract {
             return false;
         }
         return holdFromHotbar(p, want)
-                || (swapFromMainInv(mc, p, want) && want.test(p.getInventory().getSelected()));
+                || (swapFromMainInv(mc, p, want) && want.test(p.getInventory().getSelectedItem()));
     }
 
     /** Select hotbar {@code slot} (0..8) and tell the server; nothing is sent when it is already selected. */
@@ -759,7 +759,7 @@ public final class BotInteract {
     /** True when the held stack is one {@code want} accepts, or a hotbar slot holds one and is now selected. */
     private static boolean holdFromHotbar(LocalPlayer p, Predicate<ItemStack> want) {
         Inventory inv = p.getInventory();
-        if (want.test(inv.getSelected())) {
+        if (want.test(inv.getSelectedItem())) {
             return true;
         }
         for (int s = 0; s < Inventory.getSelectionSize(); s++) {
@@ -782,7 +782,7 @@ public final class BotInteract {
                 s++) {
             if (want.test(inv.getNonEquipmentItems().get(s))) {
                 inv.pickSlot(s);
-                return want.test(inv.getSelected());
+                return want.test(inv.getSelectedItem());
             }
         }
         return false;
@@ -806,10 +806,10 @@ public final class BotInteract {
                     } // prefer empty (keep tools)
                 }
                 if (mc.gameMode != null) {
-                    mc.gameMode.handleInventoryMouseClick(menu.containerId, ms, hb, ContainerInput.SWAP, p);
+                    mc.gameMode.handleContainerInput(menu.containerId, ms, hb, ContainerInput.SWAP, p);
                 }
                 selectHotbar(p, hb);
-                return want.test(inv.getSelected());
+                return want.test(inv.getSelectedItem());
             }
         }
         return false;

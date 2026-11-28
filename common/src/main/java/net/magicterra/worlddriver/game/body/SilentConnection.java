@@ -1,5 +1,6 @@
 package net.magicterra.worlddriver.game.body;
 
+import io.netty.channel.ChannelFutureListener;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelOutboundHandlerAdapter;
 import io.netty.channel.ChannelPromise;
@@ -9,7 +10,6 @@ import java.util.Optional;
 import net.minecraft.network.Connection;
 import net.minecraft.network.DisconnectionDetails;
 import net.minecraft.network.PacketListener;
-import net.minecraft.network.PacketSendListener;
 import net.minecraft.network.ProtocolInfo;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
@@ -87,16 +87,16 @@ final class SilentConnection extends Connection {
 
     @Override
     public void send(Packet<?> packet) {
-        send(packet, null, true);
+        send(packet, (ChannelFutureListener) null, true);
     }
 
     @Override
-    public void send(Packet<?> packet, @Nullable PacketSendListener listener) {
+    public void send(Packet<?> packet, @Nullable ChannelFutureListener listener) {
         send(packet, listener, true);
     }
 
     @Override
-    public void send(Packet<?> packet, @Nullable PacketSendListener listener, boolean flush) {
+    public void send(Packet<?> packet, @Nullable ChannelFutureListener listener, boolean flush) {
         // Swallowed: there is no client. A disconnect's reason is kept for the departure it announces, and a line the
         // client would show for the bot's inbox.
         if (packet instanceof ClientboundDisconnectPacket disconnect) {
@@ -176,8 +176,8 @@ final class SilentConnection extends Connection {
         if (game.player instanceof BotBody bot && !bot.claimLeaving()) {
             return; // discarded already, and off the list with it
         }
-        MinecraftServer server = game.player.server;
-        server.tell(new TickTask(server.getTickCount(), () -> {
+        MinecraftServer server = game.player.level().getServer();
+        server.schedule(new TickTask(server.getTickCount(), () -> {
             // What the loader hooks on a client's way out, which this method replaces.
             Departures.closing(game);
             game.onDisconnect(new DisconnectionDetails(leaving));

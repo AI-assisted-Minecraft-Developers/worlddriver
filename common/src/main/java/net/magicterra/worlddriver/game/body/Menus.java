@@ -34,8 +34,8 @@ public interface Menus {
     void placeRecipe(int containerId, RecipeHolder<?> recipe, boolean placeAll);
 
     /**
-     * A container-slot click — client: {@code gameMode.handleInventoryMouseClick} (→ packet); server:
-     * {@code menu.clicked} directly.
+     * A container-slot click — client: {@code gameMode.handleContainerInput} (→ packet); server: {@code menu.clicked}
+     * directly.
      */
     void containerClick(int containerId, int slot, int button, ContainerInput type);
 
