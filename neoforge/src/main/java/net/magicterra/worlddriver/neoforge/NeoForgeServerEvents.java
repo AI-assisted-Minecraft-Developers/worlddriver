@@ -10,6 +10,7 @@ import net.neoforged.neoforge.event.ServerChatEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
@@ -55,7 +56,7 @@ final class NeoForgeServerEvents {
     }
 
     @SubscribeEvent(priority = EventPriority.HIGH)
-    static void breaking(BlockEvent.BreakEvent e) {
+    static void breaking(BreakBlockEvent e) {
         if (e.getLevel() instanceof Level level) {
             WorldDriverEvents.blockBreaking(level, e.getPos(), e.getState());
         }

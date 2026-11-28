@@ -12,8 +12,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
  * {@code PlayerList.placeNewPlayer}, and its logout event, posted from {@code PlayerList.remove}. Game-bus listeners
  * only; see {@link NeoForgeTestContent}.
  */
-@SuppressWarnings("removal")
-@EventBusSubscriber(modid = TestMod.MOD_ID, bus = EventBusSubscriber.Bus.GAME)
+@EventBusSubscriber(modid = TestMod.MOD_ID)
 public final class NeoForgeTestPlayerEvents {
     private NeoForgeTestPlayerEvents() {}
 

@@ -37,8 +37,9 @@ public final class WorldDriverFabric implements ModInitializer {
         ServerLifecycleEvents.SERVER_STOPPED.register(WorldDriverEvents::serverStopped);
         ServerTickEvents.END_SERVER_TICK.register(WorldDriverEvents::serverTickEnd);
         // Fabric fires it from Connection.handleDisconnection, which a bot's connection does not run.
-        Departures.announceWith(listener ->
-                ServerPlayConnectionEvents.DISCONNECT.invoker().onPlayDisconnect(listener, listener.player.server));
+        Departures.announceWith(listener -> ServerPlayConnectionEvents.DISCONNECT
+                .invoker()
+                .onPlayDisconnect(listener, listener.player.level().getServer()));
         // A bot's configuration tasks: what mods add for a joining player, through the listener into its queue.
         BotConfiguration.gatherWith((listener, server, tasks) -> {
             ServerConfigurationConnectionEvents.BEFORE_CONFIGURE.invoker().onSendConfiguration(listener, server);

@@ -6,12 +6,14 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.magicterra.worlddriver.WorldDriverClientEvents;
+import net.magicterra.worlddriver.WorldDriverCommon;
 import net.magicterra.worlddriver.application.client.ClientChat;
 import net.minecraft.network.chat.ChatType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.PlayerChatMessage;
+import net.minecraft.resources.Identifier;
 
 /**
  * Fabric client entry. Only loaded under Dist.CLIENT — Fabric Loader skips client entrypoints on a dedicated-server
@@ -25,7 +27,10 @@ public final class WorldDriverFabricClient implements ClientModInitializer {
         WorldDriverClientEvents.install();
         ClientTickEvents.END_CLIENT_TICK.register(mc -> WorldDriverClientEvents.clientTickEnd());
         ClientLifecycleEvents.CLIENT_STOPPING.register(WorldDriverClientEvents::clientStopping);
-        HudRenderCallback.EVENT.register((graphics, delta) -> WorldDriverClientEvents.hudRendered(graphics));
+        // Last, so the "Bot is driving" badge draws over every other HUD element.
+        HudElementRegistry.addLast(
+                Identifier.fromNamespaceAndPath(WorldDriverCommon.MOD_ID, "driving_badge"),
+                (graphics, delta) -> WorldDriverClientEvents.hudRendered(graphics));
         // Leaving a server: MinecraftDisconnectMixin. Fabric's disconnect event can come from a
         // network thread, and the hook runs on the render thread.
         // Packet-level chat tap for mc.client.chat.history / awaitReplyMs —
@@ -53,6 +58,6 @@ public final class WorldDriverFabricClient implements ClientModInitializer {
             GameProfile sender,
             ChatType.Bound params,
             Instant receptionTimestamp) {
-        ClientChat.recordReceived(message, sender != null ? sender.getId() : null, false);
+        ClientChat.recordReceived(message, sender != null ? sender.id() : null, false);
     }
 }

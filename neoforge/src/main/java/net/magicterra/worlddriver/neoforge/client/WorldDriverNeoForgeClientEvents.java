@@ -18,8 +18,7 @@ import net.neoforged.neoforge.event.GameShuttingDownEvent;
  * The driver's client hooks on NeoForge's game bus, each forwarding to {@link WorldDriverClientEvents}. Game-bus
  * listeners only; see {@link WorldDriverNeoForgeClient} for why the two buses are two classes.
  */
-@SuppressWarnings("removal")
-@EventBusSubscriber(modid = WorldDriverCommon.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.GAME)
+@EventBusSubscriber(modid = WorldDriverCommon.MOD_ID, value = Dist.CLIENT)
 public final class WorldDriverNeoForgeClientEvents {
     private WorldDriverNeoForgeClientEvents() {}
 

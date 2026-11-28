@@ -18,11 +18,9 @@ import net.neoforged.neoforge.server.ServerLifecycleHooks;
 /**
  * The testmod's content on NeoForge: registers the NPCs of {@link NpcContent} and their attributes, and
  * {@link TestConfiguration}'s task for each joining player, on the mod bus. FML finds this class by its annotation in
- * the testmod folded into the driver's mod. The game-bus half is {@link NeoForgeTestPlayerEvents}; the bus is named on
- * both for the same reason as on the driver's own client entry.
+ * the testmod folded into the driver's mod. The game-bus half is {@link NeoForgeTestPlayerEvents}.
  */
-@SuppressWarnings("removal")
-@EventBusSubscriber(modid = TestMod.MOD_ID, bus = EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(modid = TestMod.MOD_ID)
 public final class NeoForgeTestContent {
     private NeoForgeTestContent() {}
 

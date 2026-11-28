@@ -8,8 +8,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientChatReceivedEvent;
 
 /** Hands {@link TestClientMessages} the system messages the client receives. Game bus, client only. */
-@SuppressWarnings("removal")
-@EventBusSubscriber(modid = TestMod.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.GAME)
+@EventBusSubscriber(modid = TestMod.MOD_ID, value = Dist.CLIENT)
 public final class NeoForgeTestClientEvents {
     private NeoForgeTestClientEvents() {}
 

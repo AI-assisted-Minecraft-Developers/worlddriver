@@ -12,13 +12,10 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
  * is instantiated lazily by the MOD bus, and the first reference to {@link WorldDriverClientEvents} is what triggers
  * class loading of the client API — keeping dedi-server JVMs free of client classes.
  *
- * <p>Mod-bus listeners only; the game-bus hooks are in {@link WorldDriverNeoForgeClientEvents}. The bus is named on
- * both classes because FML before 21.1.80 registers the whole class on the one bus the annotation names (game by
- * default), and a mod-bus event there fails the mod's load. Newer FML routes each listener by its event type and
- * ignores the attribute.
+ * <p>Mod-bus listeners only; the game-bus hooks are in {@link WorldDriverNeoForgeClientEvents}. FML routes each
+ * listener to its bus by the event's type.
  */
-@SuppressWarnings("removal")
-@EventBusSubscriber(modid = WorldDriverCommon.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(modid = WorldDriverCommon.MOD_ID, value = Dist.CLIENT)
 public final class WorldDriverNeoForgeClient {
     private WorldDriverNeoForgeClient() {}
 
