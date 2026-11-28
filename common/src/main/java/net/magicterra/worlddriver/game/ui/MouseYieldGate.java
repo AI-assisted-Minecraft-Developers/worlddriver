@@ -14,7 +14,7 @@ package net.magicterra.worlddriver.game.ui;
  * <p><b>The rule.</b> Any bot drive marks the gate ({@link #markDriving}); the mark lingers {@code lingerTicks} so the
  * brief idle gaps between chain handovers don't flicker the cursor. While the mark is live the gate asks for
  * {@link Action#RELEASE} on every tick the cursor is grabbed — deliberately <em>sticky</em>, because vanilla
- * {@code MouseHandler.onPress} re-grabs the cursor on ANY click in the window (its only call site of
+ * {@code MouseHandler.onButton} re-grabs the cursor on ANY click in the window (its only call site of
  * {@code grabMouse}), so a one-shot release would be silently undone by a stray click and the fight would resume with
  * no indication.
  *

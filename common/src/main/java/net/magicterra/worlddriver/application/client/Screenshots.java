@@ -5,7 +5,9 @@ import com.mojang.blaze3d.platform.NativeImage;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.Base64;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
+import java.util.concurrent.TimeUnit;
 import net.magicterra.worlddriver.api.call.CallContext;
 import net.magicterra.worlddriver.api.methods.client.ClientContracts;
 import net.magicterra.worlddriver.api.methods.client.ClientContracts.ImageFormat;
@@ -24,6 +26,9 @@ public final class Screenshots {
 
     /** How long a capture waits for a frame of its own before reporting that none was drawn. */
     private static final long FRESH_FRAME_MS = 1_000;
+
+    /** How long the GPU read-back of a capture may take before the call fails. */
+    private static final long READ_BACK_MS = 5_000;
 
     /** The PNG format name, as ImageIO and the reply both spell it. */
     private static final String PNG = "png";
@@ -46,7 +51,9 @@ public final class Screenshots {
         long before = FrameClock.drawn();
         return FrameClock.after(before, FRESH_FRAME_MS)
                 .thenComposeAsync(
-                        reached -> ClientHop.hop().submit(() -> capture(reached > before), ctx),
+                        reached -> ClientHop.hop()
+                                .submit(() -> capture(reached > before), ctx)
+                                .thenCompose(read -> read),
                         Util.backgroundExecutor())
                 .thenApplyAsync(cap -> encode(cap, opts), Util.backgroundExecutor());
     }
@@ -54,11 +61,25 @@ public final class Screenshots {
     /** A frame read off the main render target, and what the reply says about it. */
     private record Capture(NativeImage img, long frame, boolean frameWaited, boolean windowActive, int fps) {}
 
-    /** On the client thread. */
-    private static Capture capture(boolean waited) {
+    /**
+     * On the client thread. The read-back completes once the GPU has copied the target out, which the client drains at
+     * a later frame; the facts beside the image are taken now, when the copy is queued, so they describe that frame.
+     */
+    private static CompletableFuture<Capture> capture(boolean waited) {
         Minecraft mc = Minecraft.getInstance();
         RenderTarget rt = mc.getMainRenderTarget();
-        return new Capture(Screenshot.takeScreenshot(rt), FrameClock.drawn(), waited, mc.isWindowActive(), mc.getFps());
+        long frame = FrameClock.drawn();
+        boolean active = mc.isWindowActive();
+        int fps = mc.getFps();
+        CompletableFuture<Capture> read = new CompletableFuture<>();
+        Screenshot.takeScreenshot(rt, img -> {
+            // A read-back that lands after the timeout has nobody to close its native image.
+            if (!read.complete(new Capture(img, frame, waited, active, fps))) {
+                img.close();
+            }
+        });
+        // A client that stops draining its GPU work never completes the copy; the call fails rather than hangs.
+        return read.orTimeout(READ_BACK_MS, TimeUnit.MILLISECONDS);
     }
 
     /** Off the client thread: the image is plain native memory once read back. Closes it. */
@@ -82,13 +103,8 @@ public final class Screenshots {
                 }
             }
 
-            // PNG, no resize → fast path uses NativeImage's own encoder.
-            if (PNG.equals(fmt) && dstW == srcW && dstH == srcH) {
-                return reply(PNG, srcW, srcH, img.asByteArray(), cap);
-            }
-
-            // Resize/transcoding path via AWT: copy ARGB pixels into a
-            // BufferedImage so we can scale with Graphics2D and pass to
+            // Every capture goes through AWT, since NativeImage encodes PNG only to a file: copy
+            // ARGB pixels into a BufferedImage so we can scale with Graphics2D and pass to
             // ImageIO. AWT initialises in headless mode fine — ImageIO PNG
             // and JPEG encoders don't need a display.
             java.awt.image.BufferedImage src = toAwt(img, srcW, srcH);
@@ -137,18 +153,8 @@ public final class Screenshots {
     private static java.awt.image.BufferedImage toAwt(NativeImage img, int srcW, int srcH) {
         java.awt.image.BufferedImage src =
                 new java.awt.image.BufferedImage(srcW, srcH, java.awt.image.BufferedImage.TYPE_INT_ARGB);
-        int[] argb = new int[srcW * srcH];
-        for (int y = 0; y < srcH; y++) {
-            for (int x = 0; x < srcW; x++) {
-                // NativeImage stores ABGR little-endian; convert to AARRGGBB for AWT.
-                int p = img.getPixelRGBA(x, y);
-                int r = p & 0xFF;
-                int g = (p >> 8) & 0xFF;
-                int b = (p >> 16) & 0xFF;
-                int a = (p >> 24) & 0xFF;
-                argb[y * srcW + x] = (a << 24) | (r << 16) | (g << 8) | b;
-            }
-        }
+        // Row-major AARRGGBB, the layout AWT takes.
+        int[] argb = img.getPixels();
         src.setRGB(0, 0, srcW, srcH, argb, 0, srcW);
         return src;
     }

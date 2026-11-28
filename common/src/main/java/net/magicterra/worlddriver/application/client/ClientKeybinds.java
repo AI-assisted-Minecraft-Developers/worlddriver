@@ -229,8 +229,13 @@ public final class ClientKeybinds {
                 km.saveString(),
                 km.getTranslatedKeyMessage().getString(),
                 !km.isUnbound(),
-                km.getCategory(),
+                category(km),
                 km.isDown());
+    }
+
+    /** The category's translation key, the name the controls screen files the mapping under. */
+    private static String category(KeyMapping km) {
+        return km.getCategory().id().toLanguageKey("key.category");
     }
 
     private static KeybindDriven reply(
@@ -247,7 +252,7 @@ public final class ClientKeybinds {
                 title(km),
                 km.saveString(),
                 km.getTranslatedKeyMessage().getString(),
-                km.getCategory(),
+                category(km),
                 km.isDown(),
                 act,
                 clicks,
@@ -295,11 +300,10 @@ public final class ClientKeybinds {
         boolean cleared = !NO_MODIFIER.equals(modName) && setModifier(km, modifierNamed(NO_MODIFIER), k);
         try {
             mc.keyboardHandler.keyPress(
-                    mc.getWindow().getWindow(),
-                    k.getValue(),
-                    org.lwjgl.glfw.GLFW.glfwGetKeyScancode(k.getValue()),
+                    mc.getWindow().handle(),
                     down ? org.lwjgl.glfw.GLFW.GLFW_PRESS : org.lwjgl.glfw.GLFW.GLFW_RELEASE,
-                    0);
+                    new net.minecraft.client.input.KeyEvent(
+                            k.getValue(), org.lwjgl.glfw.GLFW.glfwGetKeyScancode(k.getValue()), 0));
         } finally {
             if (cleared) {
                 setModifier(km, modifier, k);

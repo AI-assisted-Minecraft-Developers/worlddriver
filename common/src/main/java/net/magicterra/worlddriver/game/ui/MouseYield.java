@@ -102,7 +102,7 @@ public final class MouseYield {
 
     /** Rising-edge ESC sampler; true on the second press inside the double-tap window. */
     private static boolean pollEscDoubleTap(Minecraft mc) {
-        boolean down = InputConstants.isKeyDown(mc.getWindow().getWindow(), GLFW.GLFW_KEY_ESCAPE);
+        boolean down = InputConstants.isKeyDown(mc.getWindow(), GLFW.GLFW_KEY_ESCAPE);
         boolean rising = down && !escDown;
         escDown = down;
         if (!rising) {

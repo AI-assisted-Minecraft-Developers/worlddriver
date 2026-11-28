@@ -144,7 +144,7 @@ public final class WorldDriverEvents {
         api.emitExternal(
                 EventCatalog.CHAT_MESSAGE,
                 player.blockPosition(),
-                new EventCatalog.ChatMessage(player.getGameProfile().getName(), message.getString()));
+                new EventCatalog.ChatMessage(player.getGameProfile().name(), message.getString()));
     }
 
     private static void emitPlayer(EventCatalog.Entry<String> type, ServerPlayer player) {
@@ -152,7 +152,7 @@ public final class WorldDriverEvents {
         if (api == null) {
             return;
         }
-        api.emitExternal(type, player.blockPosition(), player.getGameProfile().getName());
+        api.emitExternal(type, player.blockPosition(), player.getGameProfile().name());
     }
 
     private static String blockId(BlockState state) {

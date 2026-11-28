@@ -20,7 +20,7 @@ import net.magicterra.worlddriver.game.ui.ClientThread;
 import net.magicterra.worlddriver.game.ui.FocusPolicy;
 import net.magicterra.worlddriver.game.ui.MouseYieldHud;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /**
  * The driver's client-side bootstrap and event hooks, shared by both loaders' client entries, which subscribe their own
@@ -119,7 +119,7 @@ public final class WorldDriverClientEvents {
      * After the vanilla HUD is drawn: the "Bot is driving" badge, the visible half of the mouse-yield handshake
      * (GameConfig.mouseYield / mouseYieldHud), lands on top.
      */
-    public static void hudRendered(GuiGraphics graphics) {
+    public static void hudRendered(GuiGraphicsExtractor graphics) {
         MouseYieldHud.render(graphics);
     }
 }

@@ -199,8 +199,8 @@ final class ClientEventDetector {
             // NOTE the key: this event's "dayTime" carries the FOLDED time-of-day (0..24000),
             // while observe.player.time.dayTime is the raw absolute one. Preserved as-is —
             // renaming it is an event-payload change for every consumer, not a de-duplication.
-            long tod = TimeSnap.timeOfDay(mc.level.getDayTime());
-            String phase = TimeSnap.phase(mc.level.getDayTime());
+            long tod = TimeSnap.timeOfDay(mc.level.getOverworldClockTime());
+            String phase = TimeSnap.phase(mc.level.getOverworldClockTime());
             if (!phase.equals(evtLastPhase)) {
                 if (evtLastPhase != null) {
                     brain.emit(EventCatalog.TIME_PHASE, at, new EventCatalog.TimePhase(phase, evtLastPhase, tod));

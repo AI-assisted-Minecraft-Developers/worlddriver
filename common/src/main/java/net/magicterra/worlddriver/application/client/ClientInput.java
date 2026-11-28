@@ -52,6 +52,10 @@ import net.minecraft.client.gui.components.events.ContainerEventHandler;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
 import net.minecraft.util.Util;
@@ -194,14 +198,15 @@ public final class ClientInput {
             ScreenTree before = ScreenIntrospection.before(p.returnTree());
             Optional<Boolean> handled;
             if (p.route() == InputRoute.RAW) {
-                // MouseHandler.onPress is what GLFW's button callback calls: it fires the loaders'
+                // MouseHandler.onButton is what GLFW's button callback calls: it fires the loaders'
                 // input and screen events, which overlays such as JEI's listen on instead of being a
                 // widget of the screen, and then hands the click to the screen at xpos/ypos.
                 Minecraft mc = Minecraft.getInstance();
-                long window = mc.getWindow().getWindow();
+                long window = mc.getWindow().handle();
                 parkCursor(mc, x, y);
-                mc.mouseHandler.onPress(window, p.button(), GLFW.GLFW_PRESS, 0);
-                mc.mouseHandler.onPress(window, p.button(), GLFW.GLFW_RELEASE, 0);
+                MouseButtonInfo button = new MouseButtonInfo(p.button(), 0);
+                mc.mouseHandler.onButton(window, button, GLFW.GLFW_PRESS);
+                mc.mouseHandler.onButton(window, button, GLFW.GLFW_RELEASE);
                 handled = Optional.empty();
             } else {
                 // Fire mouseMoved first so HoverButton/Tooltip widgets register the
@@ -210,8 +215,9 @@ public final class ClientInput {
                 // miss the state transition and the click looks like it landed on a
                 // non-active widget.
                 s.mouseMoved(x, y);
-                handled = Optional.of(s.mouseClicked(x, y, p.button()));
-                s.mouseReleased(x, y, p.button());
+                MouseButtonEvent event = new MouseButtonEvent(x, y, new MouseButtonInfo(p.button(), 0));
+                handled = Optional.of(s.mouseClicked(event, false));
+                s.mouseReleased(event);
             }
             ScreenIntrospection.After after = ScreenIntrospection.after(before);
             return new Clicked(handled, after.changed(), after.tree(), ScreenContext.current());
@@ -240,7 +246,7 @@ public final class ClientInput {
             // Same path AbstractContainerScreen.slotClicked takes — routes
             // through MultiPlayerGameMode so the server sees a real
             // ServerboundContainerClickPacket and the menu state stays in sync.
-            mc.gameMode.handleInventoryMouseClick(menu.containerId, p.slot(), p.button(), clickType, mc.player);
+            mc.gameMode.handleContainerInput(menu.containerId, p.slot(), p.button(), clickType, mc.player);
             ScreenIntrospection.After after = ScreenIntrospection.after(before);
             return new SlotClicked(
                     p.slot(),
@@ -265,7 +271,7 @@ public final class ClientInput {
             // the screen under xpos/ypos, else the hotbar or a spectator's speed, after the
             // player's own sensitivity and discrete-scroll options.
             if (p.scroll() != 0 || p.scrollX() != 0) {
-                mh.onScroll(mc.getWindow().getWindow(), p.scrollX(), p.scroll());
+                mh.onScroll(mc.getWindow().handle(), p.scrollX(), p.scroll());
             }
             return new Moved(mh.xpos, mh.ypos, scale);
         });
@@ -347,7 +353,7 @@ public final class ClientInput {
         double wy = y * scale;
         // 1) Move the real GLFW cursor — drives any "cursor visible"
         //    indicator and is what live users would experience.
-        GLFW.glfwSetCursorPos(mc.getWindow().getWindow(), wx, wy);
+        GLFW.glfwSetCursorPos(mc.getWindow().handle(), wx, wy);
         // 2) On Xvfb, glfwSetCursorPos doesn't fire the cursor_pos callback, so
         //    MouseHandler.xpos/ypos stay stale and tooltips render at the *previous*
         //    hover spot. The access widener in :common opens those fields, so this is a
@@ -414,15 +420,10 @@ public final class ClientInput {
                 if (p.route() == InputRoute.RAW) {
                     // What GLFW's char callback calls: the loaders' character events first, so an
                     // overlay's focused search box (JEI's) gets the character, then the screen.
-                    mc.keyboardHandler.charTyped(mc.getWindow().getWindow(), cp, 0);
-                    // Screen.charTyped takes a 16-bit char; non-BMP codepoints are
-                    // delivered as a surrogate pair, which matches GLFW's behaviour
-                    // for IME-composed characters.
-                } else if (Character.isBmpCodePoint(cp)) {
-                    s.charTyped((char) cp, 0);
+                    mc.keyboardHandler.charTyped(mc.getWindow().handle(), new CharacterEvent(cp));
                 } else {
-                    s.charTyped(Character.highSurrogate(cp), 0);
-                    s.charTyped(Character.lowSurrogate(cp), 0);
+                    // A whole codepoint, as GLFW's char callback delivers it, non-BMP ones included.
+                    s.charTyped(new CharacterEvent(cp));
                 }
                 typed++;
             }
@@ -435,8 +436,10 @@ public final class ClientInput {
     private static void focus(Screen s, ScreenIntrospection.Aim aim, Box named) {
         if (aim != null) {
             s.mouseMoved(aim.x(), aim.y());
-            s.mouseClicked(aim.x(), aim.y(), GLFW.GLFW_MOUSE_BUTTON_LEFT);
-            s.mouseReleased(aim.x(), aim.y(), GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            MouseButtonEvent event =
+                    new MouseButtonEvent(aim.x(), aim.y(), new MouseButtonInfo(GLFW.GLFW_MOUSE_BUTTON_LEFT, 0));
+            s.mouseClicked(event, false);
+            s.mouseReleased(event);
         }
         if (named != null) {
             // Focused as a click on it would: the screen's focus moves to the box, and the box
@@ -891,9 +894,10 @@ public final class ClientInput {
     private static Half deliver(int code, int scan, KeyRoute route, boolean down, int mods) {
         Minecraft mc = Minecraft.getInstance();
         Screen s = mc.screen;
+        KeyEvent event = new KeyEvent(code, scan, mods);
         if (route == KeyRoute.RAW) {
             int glfwAction = down ? GLFW.GLFW_PRESS : GLFW.GLFW_RELEASE;
-            mc.keyboardHandler.keyPress(mc.getWindow().getWindow(), code, scan, glfwAction, mods);
+            mc.keyboardHandler.keyPress(mc.getWindow().handle(), glfwAction, event);
             return new Half(KeyVia.RAW, true, null);
         }
         boolean toScreen = switch (route) {
@@ -905,19 +909,18 @@ public final class ClientInput {
             if (s == null) {
                 return new Half(KeyVia.SCREEN, false, null);
             }
-            boolean took = down ? s.keyPressed(code, scan, mods) : s.keyReleased(code, scan, mods);
+            boolean took = down ? s.keyPressed(event) : s.keyReleased(event);
             return new Half(KeyVia.SCREEN, true, took);
         }
         // The keybind routes report no `handled`: neither KeyboardHandler.keyPress nor
         // KeyMapping.set answers, and inventing a `true` would claim a consumption nobody checked.
         if (s == null) {
-            long window = mc.getWindow().getWindow();
+            long window = mc.getWindow().handle();
             int glfwAction = down ? GLFW.GLFW_PRESS : GLFW.GLFW_RELEASE;
-            mc.keyboardHandler.keyPress(window, code, scan, glfwAction, mods);
+            mc.keyboardHandler.keyPress(window, glfwAction, event);
             return new Half(KeyVia.KEYBIND, true, null);
         }
-        com.mojang.blaze3d.platform.InputConstants.Key k =
-                com.mojang.blaze3d.platform.InputConstants.getKey(code, scan);
+        com.mojang.blaze3d.platform.InputConstants.Key k = com.mojang.blaze3d.platform.InputConstants.getKey(event);
         net.minecraft.client.KeyMapping.set(k, down);
         if (down) {
             net.minecraft.client.KeyMapping.click(k);

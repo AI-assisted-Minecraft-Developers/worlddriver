@@ -345,7 +345,7 @@ public final class ClientObserve {
                     p.getFoodData().getSaturationLevel(),
                     p.experienceLevel,
                     fx);
-            long dt = p.level().getDayTime();
+            long dt = p.level().getOverworldClockTime();
             Time time = new Time(dt, dt / TimeSnap.DAY_TICKS, TimeSnap.timeOfDay(dt), TimeSnap.phase(dt));
             // AttackSnap's arithmetic, read straight into the record.
             float scale = p.getAttackStrengthScale(0.0f);
@@ -354,7 +354,8 @@ public final class ClientObserve {
                     new Attack(scale, scale >= 1.0f, (int) Math.ceil(period * (1.0f - scale)), (int) Math.ceil(period));
             List<InventorySlot> slots = new ArrayList<>();
             var inv = p.getInventory();
-            int totalSlots = inv.getNonEquipmentItems().size() + inv.armor.size() + inv.offhand.size();
+            // Bag, armour and offhand: the body-armour and saddle slots after them never hold a player's items.
+            int totalSlots = net.minecraft.world.entity.player.Inventory.SLOT_OFFHAND + 1;
             for (int i = 0; i < totalSlots; i++) {
                 ItemStack st = inv.getItem(i);
                 if (st == null || st.isEmpty()) {
@@ -371,9 +372,9 @@ public final class ClientObserve {
             Inventory inventory = new Inventory(inv.getSelectedSlot(), mainHand, slots, ItemCounts.bag(p));
             return new ClientPlayer(
                     true,
-                    Optional.of(p.getGameProfile().getName()),
+                    Optional.of(p.getGameProfile().name()),
                     Optional.of(p.getUUID().toString()),
-                    Optional.of(p.level().dimension().location().toString()),
+                    Optional.of(p.level().dimension().identifier().toString()),
                     Optional.of(new Point(p.getX(), p.getY(), p.getZ())),
                     Optional.of(new ClientLook(p.getYRot(), p.getXRot())),
                     Optional.of(body),
