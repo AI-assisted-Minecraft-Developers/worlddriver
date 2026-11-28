@@ -2,7 +2,7 @@ import groovy.json.JsonOutput
 
 plugins {
     id 'worlddriver.base'
-    id 'fabric-loom'
+    id 'net.fabricmc.fabric-loom'
     id 'worlddriver.mod'
     id 'com.gradleup.shadow'
     // :api's and :common's sources, the Rhino bundle, the testmod and the sources jar: shared with :neoforge.
@@ -10,10 +10,9 @@ plugins {
 }
 
 dependencies {
-    minecraft "net.minecraft:minecraft:$rootProject.minecraft_version"
-    mappings loom.officialMojangMappings()
-    modImplementation "net.fabricmc:fabric-loader:$rootProject.fabric_loader_version"
-    modImplementation "net.fabricmc.fabric-api:fabric-api:$rootProject.fabric_api_version"
+    minecraft "com.mojang:minecraft:$rootProject.minecraft_version"
+    implementation "net.fabricmc:fabric-loader:$rootProject.fabric_loader_version"
+    implementation "net.fabricmc.fabric-api:fabric-api:$rootProject.fabric_api_version"
 
     // The StageWright mod reaches the runs that start from the testmod source set through the StageWright
     // plugin's own remap configuration, the root's `stagewright { tests { } }` declaring this project a loader.
@@ -22,15 +21,6 @@ dependencies {
     // put the whole test harness inside the shipped worlddriver jar and forced the driver to
     // forward server lifecycle into it. StageWright is its own mod — its fabric module ships a
     // fabric.mod.json — and it depends on worlddriver, not the other way round.
-
-    // netty-codec-http for WebSocket support. Fabric loader doesn't isolate
-    // libraries the way NeoForge does, so plain `implementation` is enough at
-    // runtime; `include` nests it (Jar-in-Jar) inside the prod jar.
-    // transitive=false so we ship only codec-http and reuse MC's netty core.
-    include("io.netty:netty-codec-http:$rootProject.netty_version") {
-        transitive = false
-    }
-    implementation "io.netty:netty-codec-http:$rootProject.netty_version"
 }
 
 // Fabric writes a range as space-joined predicates, not a Maven interval: `[1.21.1,1.22)` is
@@ -70,35 +60,18 @@ processResources {
     }
 }
 
+// The shipped jar is Shadow's, with Rhino relocated, as on NeoForge: nothing is remapped, so it is also `dev`.
+tasks.named('jar', Jar) { archiveClassifier = 'slim' }
 shadowJar {
-    archiveClassifier = 'dev-shadow'
-}
-
-remapJar {
-    inputFile.set shadowJar.archiveFile
-}
-
-// The published artifacts: the remapped jar ships, Loom's named jar is `dev`.
-ext.shippedJar = tasks.named('remapJar')
-ext.devJar = tasks.named('jar')
-ext.sourcesJarTask = tasks.named('remapSourcesJar')
-
-// :api's plain artifact: its Mojang-named jar remapped to intermediary, for a Fabric Loom consumer's modCompileOnly.
-// Registered here because this is the project with Loom's mappings. See docs/dev/api-artifacts.md.
-def api = project(':api')
-def remapApiJar = tasks.register('remapApiJar', net.fabricmc.loom.task.RemapJarTask) {
-    inputFile = api.tasks.named('jar', Jar).flatMap { it.archiveFile }
-    archiveBaseName = api.base.archivesName
     archiveClassifier = ''
-    destinationDirectory = api.layout.buildDirectory.dir('libs')
-    addNestedDependencies = false
 }
-api.tasks.named('assemble') { dependsOn remapApiJar }
-api.publishing.publications.named('mavenJava') { artifact(remapApiJar) }
+ext.shippedJar = tasks.named('shadowJar')
+ext.devJar = tasks.named('shadowJar')
+tasks.named('assemble') { dependsOn 'shadowJar' }
 
 loom {
-    // :common's widener, the file fabric.mod.json names. Loom remaps it into the artifact's namespace during
-    // remapJar, and Fabric Loader applies it at run time. The access transformer beside it is NeoForge's.
+    // :common's class tweaker, the file fabric.mod.json names; Fabric Loader applies it at run time. The access
+    // transformer beside it is NeoForge's.
     accessWidenerPath = project(':common').file('src/main/resources/worlddriver.accesswidener')
 
     mods {
@@ -114,7 +87,7 @@ loom {
         // Explicit client config so we can inject -Dfabric.addMods=run/mods,
         // which makes Fabric Loader pick up Modrinth-distributed jars under
         // fabric/run/mods/ in dev. Without this, the loader only sees mods
-        // declared via modImplementation/modRuntimeOnly.
+        // declared as dependencies.
         client {
             client()
             vmArg '-Dfabric.addMods=run/mods'

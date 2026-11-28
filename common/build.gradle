@@ -29,10 +29,8 @@ neoForge {
 // every in-game run. Anything that touches world state belongs in `testmod` as an
 // in-game test, not here.
 //
-// runtimeClasspath deliberately extends main's COMPILE classpath, not its runtime
-// one: netty-codec-http is `compileOnly` for main (the loader modules shadow-bundle
-// it), so a test inheriting main.runtimeClasspath would compile and then
-// NoClassDefFoundError on the first WebSocket frame.
+// runtimeClasspath extends main's COMPILE classpath, not its runtime one, so a test runs
+// against the libraries main was compiled with, compile-only ones included.
 sourceSets {
     testmod {
         compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
@@ -113,11 +111,6 @@ dependencies {
 
     // Rhino JS engine (KubeJS fork) — common because both platforms use it
     implementation "dev.latvian.mods:rhino:$rootProject.rhino_version"
-
-    // Netty WebSocket — MC ships only the core (transport/codec). We need
-    // codec-http for the WS server/client. Compile-only here; each loader nests it
-    // in its jar and, on NeoForge, puts it on the dev runs' classpath.
-    compileOnly "io.netty:netty-codec-http:$rootProject.netty_version"
 }
 
 // The API artifacts are :api's to generate; this project checks them and ships them in the mod jar.

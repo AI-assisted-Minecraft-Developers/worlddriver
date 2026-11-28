@@ -1,6 +1,6 @@
 // worlddriver-api: the method contracts, schema, runtime and game hooks another mod compiles against.
-// Published like every mod module: the plain jar in intermediary names (:fabric's remapApiJar), `:dev` in
-// Mojang names (NeoForge, plain compiles). See docs/dev/api-artifacts.md.
+// Published like every mod module, the plain jar and `:dev` being the same Mojang-named jar: from 26.1 on nothing
+// is remapped. See docs/dev/api-artifacts.md.
 plugins {
     id 'worlddriver.base'
     id 'net.neoforged.moddev'
@@ -13,8 +13,7 @@ neoForge {
     addModdingDependenciesTo(sourceSets.test)
 }
 
-// This jar is the Mojang-named one; the plain artifact is :fabric's remap of it.
-tasks.named('jar', Jar) { archiveClassifier = 'dev' }
+ext.shippedJar = tasks.named('jar')
 ext.devJar = tasks.named('jar')
 
 dependencies {

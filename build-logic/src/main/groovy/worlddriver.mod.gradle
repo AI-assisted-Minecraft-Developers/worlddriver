@@ -25,12 +25,12 @@ repositories {
 
 java {
     withSourcesJar()
-    // Compiles and runs the game on 21 whatever JDK runs Gradle itself.
-    toolchain.languageVersion = JavaLanguageVersion.of(21)
+    // Compiles and runs the game on 25, the oldest Java Minecraft 26.1 runs on, whatever JDK runs Gradle itself.
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
 }
 
 tasks.withType(JavaCompile).configureEach {
-    it.options.release = 21
+    it.options.release = 25
 }
 
 // The LGPL, through the GPL sections it incorporates, must travel with the object code. Only the
@@ -71,8 +71,8 @@ publishing {
                 }
             }
 
-            // Everything a consumer needs at runtime is in the jar: Rhino shaded and relocated,
-            // netty-codec-http nested via Jar-in-Jar. The published
+            // Everything a consumer needs at runtime is in the jar or the game: Rhino shaded and relocated,
+            // netty-codec-http the game's own. The published
             // POM must not re-declare them: a consumer that naively resolves
             // the POM would put a SECOND copy of Rhino on its classpath
             // (docs/archive/feedback/2026-06-04-first-external-consumer-winefoxs.md).
@@ -88,8 +88,8 @@ publishing {
     // artifactId and the artifacts are read after the module's own script has run, which sets the names
     // this plugin cannot know when it is applied.
     //
-    // Each module's script names its jars: `shippedJar`, the plain artifact (a loader's mod jar; :api's is
-    // attached by :fabric, which remaps it), and `devJar`, the `dev` classifier in Mojang names, which
+    // Each module's script names its jars: `shippedJar`, the plain artifact (a loader's mod jar), and
+    // `devJar`, the `dev` classifier in Mojang names, the same jar now that nothing is remapped, which
     // StageWright compiles against. See docs/dev/api-artifacts.md.
     afterEvaluate {
         publishing.publications.named('mavenJava') {
@@ -135,7 +135,7 @@ providers.gradleProperty('worlddriverVmArgs').orNull?.with {
     gameJvmArgs.addAll(it.trim().split(/\s+/))
 }
 // One hook per loader plugin, as each names its runs and their JVM flags differently.
-plugins.withId('fabric-loom') {
+plugins.withId('net.fabricmc.fabric-loom') {
     loom.runs.configureEach { run -> gameJvmArgs.each { run.vmArg it } }
 }
 plugins.withId('net.neoforged.moddev') {

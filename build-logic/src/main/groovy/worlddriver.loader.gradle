@@ -98,8 +98,7 @@ tasks.named('processTestmodResources', ProcessResources) {
 }
 
 shadowJar {
-    // Rhino is shaded and relocated so KubeJS's copy cannot change WorldDriver's scripts;
-    // netty-codec-http stays nested (Jar-in-Jar).
+    // Rhino is shaded and relocated so KubeJS's copy cannot change WorldDriver's scripts.
     relocate 'dev.latvian.mods.rhino', 'net.magicterra.worlddriver.shadow.rhino'
     configurations = [
         project.configurations.shadowBundle

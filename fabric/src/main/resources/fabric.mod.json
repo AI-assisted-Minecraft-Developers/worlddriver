@@ -30,6 +30,6 @@
     "fabricloader": "${fabric_loader_range}",
     "fabric-api": "*",
     "minecraft": "${minecraft_range}",
-    "java": ">=21"
+    "java": ">=25"
   }
 }
