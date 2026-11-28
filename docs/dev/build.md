@@ -37,11 +37,9 @@ plugin a project applies with `id '<id>'` in its `plugins` block:
 
 ### Why Loom 1.13
 
-Fabric Loom 1.14 and later need Gradle 9, and StageWright's Gradle plugin cannot run the test suites
-there yet: its launch-spec task reads each loader project's run classpath from the root project,
-which Gradle 9 refuses, and under Loom 1.19 it also misreads the run tasks' dependency on
-`configureLaunch`. Loom 1.13.6 is the newest release that runs on Gradle 8.14. Moving on means a
-newer Loom here, Gradle 9 in the wrapper and a Gradle daemon on JDK 25, once StageWright can follow.
+The build runs on Gradle 9.9.2, and so do StageWright's test suites, but no suite has run on a
+newer Loom yet. Minecraft 26.1 needs Loom 1.15 or later; moving to a newer Loom comes with a suite
+run on it.
 
 ## Each loader compiles the shared sources
 

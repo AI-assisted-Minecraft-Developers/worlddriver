@@ -1,6 +1,5 @@
 plugins {
-    // :fabric builds with Fabric Loom; :api, :common and :neoforge with ModDevGradle. Loom is the newest on Gradle 8,
-    // as StageWright's plugin cannot run the suites on Gradle 9 yet. See docs/dev/build.md.
+    // :fabric builds with Fabric Loom; :api, :common and :neoforge with ModDevGradle. Why this Loom: docs/dev/build.md.
     id 'fabric-loom' version '1.13.6' apply false
     id 'net.neoforged.moddev' version '2.0.141' apply false
     // Shadow 9: 8.x unpacks the nested jars ModDevGradle's jarJar adds to the NeoForge jar.
