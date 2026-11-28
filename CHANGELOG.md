@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## 2026-11-29
 
+- **Minecraft 26.1.2.** The mod now runs on Minecraft 26.1.2 and Java 25, and no longer nests netty's WebSocket
+  codec, which the game ships itself. Where 26.1 changed what the driver can see or do:
+  - A client body crafts only in a single-player world: 26.1's client receives recipe displays, not recipes, so the
+    body borrows the integrated server's recipes and, connected to a remote server, fails with "no recipe manager".
+  - A key binding's category is reported by its translation key (`key.category.minecraft.movement`), not the old
+    `key.categories.*` string.
+  - An interaction result reports `consume` for a success that swings no hand and `pass` for one handed to the empty
+    hand; `success_no_item_used` and `consume_partial` no longer occur.
+  - A screenshot waits for the game's asynchronous read-back, up to five seconds, and its PNG is encoded by the JDK,
+    so the bytes differ from the game's encoder's for the same pixels.
+  - Flying mobs are the ghast and the phantom by name: 26.1 removed the class mods' flying mobs extended.
+  - A sword is an item in the `minecraft:swords` tag, so a mod's sword counts only if its mod tags it.
+  - Diagonal walking on a client body is about 1.0 of full speed instead of 0.98: 26.1's client scales a diagonal
+    input out to the square's edge. A server body keeps 1.21.1's movement.
 - **A click by a walker's ref waits for a frame that draws the screen, not for any frame.** Dynamic FPS draws an
   unfocused window once a second and lets the other frames return from the renderer having drawn nothing; the click
   took the first of those as the frame that put the cursor on the element, so LDLib2's ModularUI, which picks the
