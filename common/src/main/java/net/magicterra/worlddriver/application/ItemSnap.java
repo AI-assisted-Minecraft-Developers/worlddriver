@@ -82,13 +82,13 @@ public final class ItemSnap {
      * one-sided edit. It is the same field, so it has one writer.
      *
      * <p>Slot INDEXING is vanilla's and is the load-bearing part: {@code getItem(i)} maps the flat index onto
-     * items/armor/offhand itself, so the total is the three list sizes summed rather than a hardcoded 41 — a modded
-     * inventory size follows automatically.
+     * items/armor/offhand itself, so the rows stop at vanilla's own offhand index; the body-armor and saddle slots past
+     * it are a mount's and never a player's.
      */
     public static List<Map<String, Object>> inventoryRows(Player p) {
         List<Map<String, Object>> inv = new ArrayList<>();
         Inventory bag = p.getInventory();
-        int totalSlots = bag.getNonEquipmentItems().size() + bag.armor.size() + bag.offhand.size();
+        int totalSlots = Inventory.SLOT_OFFHAND + 1;
         for (int i = 0; i < totalSlots; i++) {
             ItemStack st = bag.getItem(i);
             if (st == null || st.isEmpty()) {

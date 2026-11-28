@@ -41,7 +41,7 @@ final class ReplayInstaller {
                 if (player == null) {
                     throw new IllegalStateException("no player: open or join a world first");
                 }
-                player.moveTo(start.getX() + 0.5, start.getY(), start.getZ() + 0.5, player.getYRot(), player.getXRot());
+                player.snapTo(start.getX() + 0.5, start.getY(), start.getZ() + 0.5, player.getYRot(), player.getXRot());
                 return player;
             }
 

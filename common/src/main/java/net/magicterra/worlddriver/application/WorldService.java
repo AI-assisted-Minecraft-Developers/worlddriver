@@ -185,7 +185,7 @@ public final class WorldService implements WorldApi {
             throw ApiException.invalidParam("/id", ApiIssue.Code.INVALID_VALUE, "unknown snapshot id: " + id);
         }
 
-        ServerLevel level = levelOf(snap.dimension().location().toString());
+        ServerLevel level = levelOf(snap.dimension().identifier().toString());
         long cursor = api.eventCursor();
         return api.requireServerHop()
                 .submit(

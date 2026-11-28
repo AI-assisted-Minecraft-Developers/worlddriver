@@ -356,7 +356,7 @@ public final class WorldDriverCommon {
 
     /** The endpoints locate an unauthenticated control socket, and reload re-runs the operator's scripts. */
     private static boolean isOperator(CommandSourceStack source) {
-        return source.hasPermission(2);
+        return source.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER);
     }
 
     private static int cmdPort(CommandContext<CommandSourceStack> ctx) {

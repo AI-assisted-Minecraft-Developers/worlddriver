@@ -86,7 +86,7 @@ public final class AutoHeal {
             return false;
         }
         for (MobEffectInstance e : pc.getAllEffects()) {
-            if (e.getEffect().value() == MobEffects.HEAL.value()
+            if (e.getEffect().value() == MobEffects.INSTANT_HEALTH.value()
                     || e.getEffect().value() == MobEffects.REGENERATION.value()) {
                 return true;
             }

@@ -236,7 +236,7 @@ public final class ClientChat {
             }
             if (p.toasts()) {
                 try {
-                    mc.getToasts().clear();
+                    mc.getToastManager().clear();
                     toasts = true;
                 } catch (Throwable t) {
                     toastsError = Optional.of(t.getClass().getSimpleName() + ": " + t.getMessage());

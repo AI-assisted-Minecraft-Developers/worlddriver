@@ -32,10 +32,10 @@ import net.minecraft.world.level.block.Blocks;
 /**
  * Phase E — execute a {@link RecipeResolver} plan as real client-side crafting.
  *
- * <p>Planning reuses the very resolver the {@code mc.recipe.resolve} verb exposes (client {@link RecipeManager}, so
- * this works in multiplayer too — no integrated server needed): "I want N×item" → a dependency-first list of crafting
- * jobs. If any leaf material is missing, the process fails up front reporting "missing N x X" so the caller (T2) can go
- * gather it.
+ * <p>Planning reuses the very resolver the {@code mc.recipe.resolve} verb exposes, over the body's
+ * {@link Menus#recipeManager}: "I want N×item" → a dependency-first list of crafting jobs. Only a server holds a full
+ * {@link RecipeManager}, so a body that cannot reach one refuses to plan rather than guess. If any leaf material is
+ * missing, the process fails up front reporting "missing N x X" so the caller (T2) can go gather it.
  *
  * <p>Each job is run through the game's recipe-book placement ({@code MultiPlayerGameMode.handlePlaceRecipe} →
  * {@code ServerboundPlaceRecipePacket}): the server fills the crafting grid from inventory, then we shift-click

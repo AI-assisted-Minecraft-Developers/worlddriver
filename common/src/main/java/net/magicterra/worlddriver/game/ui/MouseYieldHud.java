@@ -3,12 +3,13 @@ package net.magicterra.worlddriver.game.ui;
 import net.magicterra.worlddriver.config.GameConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 
 /**
  * The on-screen "the bot is driving" badge. Rendered from each loader's HUD hook (Fabric {@code HudRenderCallback},
- * NeoForge {@code RenderGuiEvent.Post}) — both hand us a {@link GuiGraphics}, so the drawing itself lives here once.
+ * NeoForge {@code RenderGuiEvent.Post}) — both hand us a {@link GuiGraphicsExtractor}, so the drawing itself lives here
+ * once.
  *
  * <p>Two lines, top-right: WHAT is driving, and WHO owns the mouse. Top-right because the F3 debug overlay owns the
  * top-left and boss bars the top-centre. It answers the question a released cursor otherwise leaves open — "is the game
@@ -31,7 +32,7 @@ public final class MouseYieldHud {
     private MouseYieldHud() {}
 
     /** Draw the badge if the bot is driving. No-op otherwise (and while the HUD is hidden). */
-    public static void render(GuiGraphics gfx) {
+    public static void render(GuiGraphicsExtractor gfx) {
         if (!GameConfig.mouseYieldHud || gfx == null) {
             return;
         }
@@ -68,7 +69,7 @@ public final class MouseYieldHud {
         int y = MARGIN;
 
         gfx.fill(x - 3, y - 2, right + 2, y + LINE_H * 2 + 1, COLOR_BACKDROP);
-        gfx.drawString(font, line1, x, y, COLOR_DRIVING);
-        gfx.drawString(font, line2, x, y + LINE_H, color2);
+        gfx.text(font, line1, x, y, COLOR_DRIVING);
+        gfx.text(font, line2, x, y + LINE_H, color2);
     }
 }

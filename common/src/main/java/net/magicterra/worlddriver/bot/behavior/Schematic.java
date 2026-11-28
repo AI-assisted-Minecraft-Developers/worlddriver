@@ -92,10 +92,10 @@ public final class Schematic {
     public static Schematic fromSpongeSchem(byte[] bytes, int maxCells) {
         CompoundTag root = readNbt(bytes);
         // v3 nests everything under "Schematic"; v2 is flat. Sniff which.
-        CompoundTag s = root.contains("Schematic") ? root.getCompound("Schematic") : root;
-        int w = s.getShort("Width") & 0xFFFF;
-        int h = s.getShort("Height") & 0xFFFF;
-        int l = s.getShort("Length") & 0xFFFF;
+        CompoundTag s = root.contains("Schematic") ? root.getCompoundOrEmpty("Schematic") : root;
+        int w = s.getShortOr("Width", (short) 0) & 0xFFFF;
+        int h = s.getShortOr("Height", (short) 0) & 0xFFFF;
+        int l = s.getShortOr("Length", (short) 0) & 0xFFFF;
         if (w <= 0 || h <= 0 || l <= 0) {
             throw new IllegalArgumentException("missing or zero Width/Height/Length");
         }
@@ -104,16 +104,16 @@ public final class Schematic {
                     "schematic too large (" + (w * h * l) + " > " + maxCells + " blocks; crop first)");
         }
         // v3 path: blocks live under s.Blocks.{Palette,Data}
-        CompoundTag blocksHolder = s.contains("Blocks") ? s.getCompound("Blocks") : s;
+        CompoundTag blocksHolder = s.contains("Blocks") ? s.getCompoundOrEmpty("Blocks") : s;
         CompoundTag palette = blocksHolder.contains(PALETTE)
-                ? blocksHolder.getCompound(PALETTE)
-                : (s.contains(PALETTE) ? s.getCompound(PALETTE) : null);
+                ? blocksHolder.getCompoundOrEmpty(PALETTE)
+                : (s.contains(PALETTE) ? s.getCompoundOrEmpty(PALETTE) : null);
         if (palette == null) {
             throw new IllegalArgumentException("Palette compound missing");
         }
         byte[] data = blocksHolder.contains("Data")
-                ? blocksHolder.getByteArray("Data")
-                : (s.contains("BlockData") ? s.getByteArray("BlockData") : null);
+                ? blocksHolder.getByteArray("Data").orElse(new byte[0])
+                : (s.contains("BlockData") ? s.getByteArray("BlockData").orElse(new byte[0]) : null);
         if (data == null || data.length == 0) {
             throw new IllegalArgumentException("BlockData missing");
         }
@@ -141,19 +141,19 @@ public final class Schematic {
     /** The palette (block-state string to index) inverted to base block ids by index. */
     private static String[] idByPaletteIndex(CompoundTag palette) {
         int max = -1;
-        for (String key : palette.getAllKeys()) {
-            max = Math.max(max, palette.getInt(key));
+        for (String key : palette.keySet()) {
+            max = Math.max(max, palette.getIntOr(key, 0));
         }
         if (max < 0) {
             throw new IllegalArgumentException("empty Palette");
         }
         String[] idByIdx = new String[max + 1];
-        for (String key : palette.getAllKeys()) {
+        for (String key : palette.keySet()) {
             // Strip block-state suffix "[prop=val,...]" — BuildProcess only
             // places base blocks. Properties get dropped silently.
             int br = key.indexOf('[');
             String baseId = br >= 0 ? key.substring(0, br) : key;
-            idByIdx[palette.getInt(key)] = baseId;
+            idByIdx[palette.getIntOr(key, 0)] = baseId;
         }
         return idByIdx;
     }

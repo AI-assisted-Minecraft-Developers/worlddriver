@@ -1094,7 +1094,7 @@ public final class PlayerWorldView implements StateWorldView {
         long column = ((long) x << 32) | (z & 0xFFFFFFFFL);
         int surface = surfaceCache.getOrDefault(column, Integer.MIN_VALUE);
         if (surface == Integer.MIN_VALUE) {
-            surface = walkDownToSurface(lvl, x, z, lvl.getMinBuildHeight());
+            surface = walkDownToSurface(lvl, x, z, lvl.getMinY());
             surfaceCache.put(column, surface);
         }
         return Math.max(surface, floor);

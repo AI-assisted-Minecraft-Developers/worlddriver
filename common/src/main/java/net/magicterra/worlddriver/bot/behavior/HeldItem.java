@@ -69,7 +69,7 @@ final class HeldItem {
             return false;
         }
         Inventory inv = p.getInventory();
-        if (matches(inv.getSelected(), itemId)) {
+        if (matches(inv.getSelectedItem(), itemId)) {
             return true;
         }
         for (int slot = 0; slot < 9; slot++) {
@@ -85,7 +85,7 @@ final class HeldItem {
             for (int slot = 9; slot < inv.getNonEquipmentItems().size(); slot++) {
                 if (matches(inv.getNonEquipmentItems().get(slot), itemId)) {
                     return hands.holdItem(inv.getNonEquipmentItems().get(slot).getItem())
-                            && matches(inv.getSelected(), itemId);
+                            && matches(inv.getSelectedItem(), itemId);
                 }
             }
         }
@@ -118,7 +118,7 @@ final class HeldItem {
         if (item == Items.AIR) {
             return false;
         }
-        return hands.holdItem(item) && matches(p.getInventory().getSelected(), itemId);
+        return hands.holdItem(item) && matches(p.getInventory().getSelectedItem(), itemId);
     }
 
     /** Does {@code stk} carry the item registered under {@code itemId}? Empty never matches. */

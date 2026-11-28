@@ -8,6 +8,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
 
 /** Server commands run through Brigadier with operator-level permission. Server thread only. */
 public final class ServerCommands {
@@ -27,8 +28,8 @@ public final class ServerCommands {
      *
      * <p>The server is the default, not whichever player happens to be first in the list. That player is often a bot: a
      * permission mod (LuckPerms) then gates every command node by the bot's own permissions, which
-     * {@code withPermission(4)} does not lift, and under concurrent tests {@code @s}/{@code @p} resolved to some other
-     * test's bot. A caller that needs {@code @s} names the player.
+     * {@code withPermission(OWNER)} does not lift, and under concurrent tests {@code @s}/{@code @p} resolved to some
+     * other test's bot. A caller that needs {@code @s} names the player.
      */
     public static Outcome run(MinecraftServer s, String cmd, ServerPlayer as) {
         // Collect feedback instead of suppressing it: parse errors and command
@@ -68,7 +69,7 @@ public final class ServerCommands {
         // collecting; withSource swaps in the collector for either kind.
         CommandSourceStack src = (as != null ? as.createCommandSourceStack() : s.createCommandSourceStack())
                 .withSource(collector)
-                .withPermission(4)
+                .withPermission(LevelBasedPermissionSet.OWNER)
                 .withCallback(callback);
         boolean ok;
         String err = null;

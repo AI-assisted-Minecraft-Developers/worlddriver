@@ -241,7 +241,7 @@ final class BotReadings {
                         .toList());
         return new BodyReading(
                 p.bot(),
-                e.level().dimension().location().toString(),
+                e.level().dimension().identifier().toString(),
                 footing,
                 hands,
                 LogWaiver.active(),
@@ -268,7 +268,7 @@ final class BotReadings {
             // The server's view of the player a client here hosts the world for: the half of self the server holds.
             ServerPlayer owner = null;
             for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
-                if (server.isSingleplayerOwner(sp.getGameProfile())) {
+                if (server.isSingleplayerOwner(new net.minecraft.server.players.NameAndId(sp.getGameProfile()))) {
                     owner = sp;
                     break;
                 }
@@ -345,7 +345,7 @@ final class BotReadings {
                     AntiSuffocateGate.suffocates(level, b)));
         }
         Optional<NodeFacts> node = p.node().map(q -> node(level, q));
-        return new CellsReading(whose, level.dimension().location().toString(), cells, node);
+        return new CellsReading(whose, level.dimension().identifier().toString(), cells, node);
     }
 
     private static NodeFacts node(Level level, NodeQuery q) {
@@ -377,7 +377,7 @@ final class BotReadings {
         boolean exposed = false;
         for (Direction d : Direction.values()) {
             BlockPos n = pos.relative(d);
-            if (!level.getBlockState(n).isSolidRender(level, n)) {
+            if (!level.getBlockState(n).isSolidRender()) {
                 exposed = true;
                 break;
             }

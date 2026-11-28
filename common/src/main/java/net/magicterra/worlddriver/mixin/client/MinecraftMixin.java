@@ -63,8 +63,8 @@ abstract class MinecraftMixin {
 
     /** The frame limiter's slack goes to the bot's path search; see {@link FrameSearchPump}. */
     @ModifyArg(
-            method = "runTick(Z)V",
-            at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderSystem;limitDisplayFPS(I)V"))
+            method = "renderFrame(Z)V",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/FramerateLimiter;limitDisplayFPS(I)V"))
     @SuppressWarnings("PMD.UnusedPrivateMethod") // Mixin calls it to modify the argument
     private int worlddriver$searchInFrameSlack(int fps) {
         FrameSearchPump.spendSlack(fps);
@@ -72,11 +72,11 @@ abstract class MinecraftMixin {
     }
 
     @Inject(
-            method = "runTick(Z)V",
+            method = "renderFrame(Z)V",
             at =
                     @At(
                             value = "INVOKE",
-                            target = "Lcom/mojang/blaze3d/systems/RenderSystem;limitDisplayFPS(I)V",
+                            target = "Lnet/minecraft/client/FramerateLimiter;limitDisplayFPS(I)V",
                             shift = At.Shift.AFTER))
     @SuppressWarnings({"PMD.UnusedPrivateMethod", "PMD.UnusedFormalParameter"}) // Mixin calls it; target fixes params
     private void worlddriver$frameStarted(boolean tick, CallbackInfo ci) {

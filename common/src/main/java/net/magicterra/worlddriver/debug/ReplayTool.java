@@ -259,7 +259,7 @@ final class ReplayTool {
             return null;
         }
         try {
-            return NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), TagParser.parseTag(snbt));
+            return NbtUtils.readBlockState(BuiltInRegistries.BLOCK, TagParser.parseCompoundFully(snbt));
         } catch (CommandSyntaxException | RuntimeException e) {
             return null;
         }
@@ -271,7 +271,7 @@ final class ReplayTool {
             return null;
         }
         try {
-            return TagParser.parseTag(snbt);
+            return TagParser.parseCompoundFully(snbt);
         } catch (CommandSyntaxException | RuntimeException e) {
             return null;
         }

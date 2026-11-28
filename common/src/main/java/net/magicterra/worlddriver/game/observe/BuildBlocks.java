@@ -82,7 +82,7 @@ public final class BuildBlocks {
                 || block instanceof net.minecraft.world.level.block.CraftingTableBlock
                 || block instanceof net.minecraft.world.level.block.SmithingTableBlock
                 || block instanceof net.minecraft.world.level.block.CartographyTableBlock
-                || block instanceof net.minecraft.world.level.block.FletchingTableBlock
+                || block == net.minecraft.world.level.block.Blocks.FLETCHING_TABLE
                 || block instanceof net.minecraft.world.level.block.LoomBlock;
     }
 

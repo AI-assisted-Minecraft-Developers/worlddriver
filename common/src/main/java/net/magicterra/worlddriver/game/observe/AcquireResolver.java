@@ -197,7 +197,7 @@ public final class AcquireResolver {
                 continue;
             }
             String outId = RegistryIds.itemId(out);
-            List<Ingredient> ings = h.value().getIngredients();
+            List<Ingredient> ings = RecipeResolver.ingredients(h.value());
             if (ings.isEmpty() || ings.get(0).isEmpty()) {
                 continue;
             }

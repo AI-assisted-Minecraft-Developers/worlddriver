@@ -118,11 +118,8 @@ final class InteractionCommands {
                     Optional.empty(),
                     Optional.empty(),
                     Optional.empty()));
-            // Vanilla's startUseItem entity branch: interactAt, then interact when that did not consume.
-            InteractionResult result = mc.gameMode.interactAt(player, target, new EntityHitResult(target), hand);
-            if (!result.consumesAction()) {
-                result = mc.gameMode.interact(player, target, hand);
-            }
+            // Vanilla's startUseItem entity branch: one interact carrying the hit point on the entity.
+            InteractionResult result = mc.gameMode.interact(player, target, new EntityHitResult(target), hand);
             if (result.consumesAction()) {
                 player.swing(hand);
             }

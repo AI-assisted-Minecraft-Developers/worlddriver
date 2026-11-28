@@ -3,7 +3,6 @@ package net.magicterra.worlddriver.game.ui;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.client.gui.screens.LevelLoadingScreen;
-import net.minecraft.client.gui.screens.ReceivingLevelScreen;
 import net.minecraft.client.gui.screens.Screen;
 
 /**
@@ -25,7 +24,8 @@ public record ClientScreen(boolean worldOpen, String name, boolean loading, bool
         return new ClientScreen(
                 mc.level != null,
                 s == null ? null : s.getClass().getSimpleName(),
-                s instanceof ReceivingLevelScreen || s instanceof LevelLoadingScreen,
+                // One screen covers both level loading and receiving the level's chunks.
+                s instanceof LevelLoadingScreen,
                 mc.isPaused(),
                 s instanceof DeathScreen);
     }

@@ -52,8 +52,7 @@ public final class AutoTotem {
         for (int i = FIRST_BACKPACK; i <= LAST_HOTBAR; i++) {
             slots[i] = held(menu.getSlot(i).getItem());
         }
-        Click c = plan(
-                held(p.getInventory().offhand.get(0)), slots, p.getInventory().getSelectedSlot());
+        Click c = plan(held(p.getOffhandItem()), slots, p.getInventory().getSelectedSlot());
         if (c == null) {
             return;
         }

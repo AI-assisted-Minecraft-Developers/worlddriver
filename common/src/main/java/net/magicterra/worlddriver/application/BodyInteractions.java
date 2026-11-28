@@ -96,7 +96,7 @@ final class BodyInteractions {
         }
         InteractionHand hand = HandWords.hand(p.hand());
         sp.setShiftKeyDown(false);
-        InteractionResult result = sp.gameMode.useItem(sp, sp.serverLevel(), sp.getItemInHand(hand), hand);
+        InteractionResult result = sp.gameMode.useItem(sp, sp.level(), sp.getItemInHand(hand), hand);
         if (result.consumesAction()) {
             sp.swing(hand, true);
         }
@@ -114,11 +114,11 @@ final class BodyInteractions {
             HandVerbs.turn(sp, HandVerbs.anglesTo(sp.getEyePosition(), hit.x, hit.y, hit.z));
         }
         sp.setShiftKeyDown(false);
-        if (!sp.canInteractWithBlock(pos, REACH_SLACK)) {
+        if (!sp.isWithinBlockInteractionRange(pos, REACH_SLACK)) {
             return new Refused<>(RefusalReason.INVALID_WORLD_TARGET, "pos " + pos.toShortString() + " is out of reach");
         }
         InteractionResult result = sp.gameMode.useItemOn(
-                sp, sp.serverLevel(), sp.getItemInHand(hand), hand, new BlockHitResult(hit, face, pos, false));
+                sp, sp.level(), sp.getItemInHand(hand), hand, new BlockHitResult(hit, face, pos, false));
         if (result.consumesAction()) {
             sp.swing(hand, true);
         }
@@ -130,7 +130,7 @@ final class BodyInteractions {
     }
 
     private static ImmediateResponse useOnEntity(ServerPlayer sp, InteractContracts.UseParams p, int entityId) {
-        Entity target = sp.serverLevel().getEntity(entityId);
+        Entity target = sp.level().getEntity(entityId);
         if (target == null) {
             return new Refused<>(RefusalReason.INVALID_WORLD_TARGET, "no entity with id " + entityId);
         }
@@ -142,19 +142,16 @@ final class BodyInteractions {
             HandVerbs.turn(sp, HandVerbs.anglesAt(sp, target));
         }
         double distance = Math.sqrt(sp.distanceToSqr(target));
-        if (!sp.canInteractWithEntity(target, REACH_SLACK)) {
+        if (!sp.isWithinEntityInteractionRange(target, REACH_SLACK)) {
             return new Refused<>(
                     RefusalReason.INVALID_WORLD_TARGET, "entity " + entityId + " is out of reach at " + distance);
         }
         // Sneak-gated interactions read the shift flag during this call only.
         sp.setShiftKeyDown(p.sneak());
         try {
-            // The client's pair of packets: interactAt first, interact when that did not consume. Its hit is
-            // the entity's position, so the location relative to the entity is zero.
-            InteractionResult result = target.interactAt(sp, Vec3.ZERO, hand);
-            if (!result.consumesAction()) {
-                result = sp.interactOn(target, hand);
-            }
+            // The client's interact packet carries the hit relative to the entity; this hit is the entity's
+            // position, so that location is zero.
+            InteractionResult result = sp.interactOn(target, hand, Vec3.ZERO);
             if (result.consumesAction()) {
                 sp.swing(hand, true);
             }
@@ -192,7 +189,7 @@ final class BodyInteractions {
             return new Refused<>(RefusalReason.INVALID_WORLD_TARGET, "cannot attack self");
         }
         double distance = Math.sqrt(self.distanceToSqr(target));
-        if (self instanceof Player player && !player.canInteractWithEntity(target, REACH_SLACK)) {
+        if (self instanceof Player player && !player.isWithinEntityInteractionRange(target, REACH_SLACK)) {
             return new Refused<>(
                     RefusalReason.INVALID_WORLD_TARGET, "entity " + p.entityId() + " is out of reach at " + distance);
         }

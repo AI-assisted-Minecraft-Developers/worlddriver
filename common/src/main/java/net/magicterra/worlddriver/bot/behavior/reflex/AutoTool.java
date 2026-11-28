@@ -82,7 +82,7 @@ public final class AutoTool {
         if (bs.getDestroySpeed(level, aimed) < 0) {
             return;
         }
-        ItemStack held = inv.getSelected();
+        ItemStack held = inv.getSelectedItem();
         int bestSlot = inv.getSelectedSlot();
         float bestSpeed = held.getDestroySpeed(bs);
         boolean bestCorrect = held.isCorrectToolForDrops(bs);

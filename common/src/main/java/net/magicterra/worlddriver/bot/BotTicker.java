@@ -91,7 +91,7 @@ public final class BotTicker {
                 || e.isRemoved()
                         && !(e instanceof ServerPlayer p
                                 && p.isDeadOrDying()
-                                && p.server.getPlayerList().getPlayer(p.getUUID()) == p);
+                                && p.level().getServer().getPlayerList().getPlayer(p.getUUID()) == p);
     }
 
     /** Advance every registered bot one tick; drop the ones whose entity is gone, and the crashed. */

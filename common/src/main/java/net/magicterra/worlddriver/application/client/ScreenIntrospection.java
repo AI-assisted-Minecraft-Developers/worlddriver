@@ -490,17 +490,13 @@ public final class ScreenIntrospection {
         }
     }
 
-    /**
-     * Project per-row bbox + display label for AbstractSelectionList entries. {@code getRowTop}/{@code itemHeight} are
-     * protected in vanilla and opened by worlddriver.accesswidener.
-     */
+    /** Project per-row bbox + display label for AbstractSelectionList entries. */
     private static void listEntries(AbstractSelectionList<?> list, Node owner, Nodes out) {
         // Vanilla layout: row x-span comes from public getRowLeft/getRowWidth.
         // Row y is index-dependent and includes scroll + header offsets, all
-        // baked into getRowTop(int).
+        // baked into getRowTop(int). Rows may differ in height, so each one's is read on its own.
         int rowLeft = list.getRowLeft();
         int rowWidth = list.getRowWidth();
-        int itemHeight = list.itemHeight;
         // children() returns List<? extends Entry> where Entry is protected,
         // so a typed var hides the runtime class. Cast to List<?> and treat
         // each entry as Object — the concrete subclass (e.g. WorldListEntry)
@@ -518,7 +514,8 @@ public final class ScreenIntrospection {
                 continue;
             }
             n.index = i;
-            n.box = new Box(rowLeft, list.getRowTop(i), rowWidth, itemHeight - 4);
+            int rowTop = list.getRowTop(i);
+            n.box = new Box(rowLeft, rowTop, rowWidth, list.getRowBottom(i) - rowTop - 4);
             if (entry == selected) {
                 n.selected = true;
             }

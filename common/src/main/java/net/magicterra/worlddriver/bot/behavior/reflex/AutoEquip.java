@@ -9,6 +9,7 @@ import java.util.Map;
 import net.magicterra.worlddriver.game.body.Body;
 import net.magicterra.worlddriver.game.body.Equipment;
 import net.magicterra.worlddriver.game.body.Menus;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -16,7 +17,6 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.TridentItem;
 
 /**
@@ -227,7 +227,7 @@ public final class AutoEquip {
             return -1;
         }
         double base;
-        if (stack.getItem() instanceof SwordItem) {
+        if (stack.is(ItemTags.SWORDS)) {
             base = 200;
         } else if (stack.getItem() instanceof AxeItem) {
             base = 150;

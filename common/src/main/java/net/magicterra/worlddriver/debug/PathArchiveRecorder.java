@@ -155,7 +155,7 @@ public final class PathArchiveRecorder implements PathTrace {
 
         Level level = BotLevelHolder.current;
         if (level != null) {
-            dimension = level.dimension().location().toString();
+            dimension = level.dimension().identifier().toString();
             seed = level instanceof ServerLevel sl ? sl.getSeed() : null;
         } else {
             dimension = "minecraft:overworld";
@@ -193,7 +193,7 @@ public final class PathArchiveRecorder implements PathTrace {
         // both the client and the dedicated/GameTest server).
         Level level = BotLevelHolder.current;
         if (level != null) {
-            dimension = level.dimension().location().toString();
+            dimension = level.dimension().identifier().toString();
             // Seed is only accessible on the server side.
             seed = level instanceof ServerLevel sl ? sl.getSeed() : null;
         } else {

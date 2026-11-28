@@ -435,7 +435,7 @@ public final class TowerProcess implements BotProcess {
         }
         Inventory inv = p.getInventory();
         // Auto-pick: prefer current slot if it's a BlockItem, else scan hotbar.
-        if (isPlaceableBlockItem(inv.getSelected())) {
+        if (isPlaceableBlockItem(inv.getSelectedItem())) {
             return true;
         }
         for (int s = 0; s < 9; s++) {

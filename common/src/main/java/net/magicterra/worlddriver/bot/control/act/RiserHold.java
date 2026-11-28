@@ -41,7 +41,8 @@ final class RiserHold {
         float yaw = body.getYRot();
         // With a push and a raw forward both commanded, the client's input takes the push, and a server player or a
         // mob takes the one given last. The replacement below is a lone push, which every body takes.
-        boolean pushMoves = frame.hasPush() && (!frame.hasForward() || frame.pushLast() || body.level().isClientSide);
+        boolean pushMoves = frame.hasPush()
+                && (!frame.hasForward() || frame.pushLast() || body.level().isClientSide());
         double[] move = frame.worldMove(yaw, pushMoves);
         boolean dropX = move[0] != 0.0 && againstRise(body, Math.signum(move[0]), 0.0);
         boolean dropZ = move[1] != 0.0 && againstRise(body, 0.0, Math.signum(move[1]));

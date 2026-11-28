@@ -316,8 +316,8 @@ public final class IntentProcess implements BotProcess, Navigating {
         navigator.cancel(DIMENSION_CHANGED);
         st.mc_goto.goalReached = false;
         st.mc_goto.endReason = DIMENSION_CHANGED;
-        st.mc_goto.lastError = "goal was set in " + plannedIn.location()
-                + ", the bot is now in " + here.location()
+        st.mc_goto.lastError = "goal was set in " + plannedIn.identifier()
+                + ", the bot is now in " + here.identifier()
                 + " — those coordinates mean nothing here, so the walk was stopped rather than "
                 + "re-aimed (a goal belongs to whoever set it)";
         st.mc_goto.finalDist = -1;
@@ -325,8 +325,8 @@ public final class IntentProcess implements BotProcess, Navigating {
         st.mc_goto.reset();
         LOG.info(
                 "[IntentProcess] {} → {}: goal {} abandoned, {}",
-                plannedIn.location(),
-                here.location(),
+                plannedIn.identifier(),
+                here.identifier(),
                 intent.target(),
                 DIMENSION_CHANGED);
         return true;
