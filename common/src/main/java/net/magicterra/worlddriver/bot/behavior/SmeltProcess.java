@@ -18,7 +18,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.AbstractFurnaceMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
@@ -226,7 +226,7 @@ public final class SmeltProcess implements BotProcess {
                     AbstractFurnaceMenu.RESULT_SLOT, AbstractFurnaceMenu.INGREDIENT_SLOT, AbstractFurnaceMenu.FUEL_SLOT
                 }) {
                     if (!m.getSlot(slot).getItem().isEmpty()) {
-                        menus.containerClick(m.containerId, slot, 0, ClickType.QUICK_MOVE);
+                        menus.containerClick(m.containerId, slot, 0, ContainerInput.QUICK_MOVE);
                     }
                 }
                 after = slotSummary(m);
@@ -367,7 +367,7 @@ public final class SmeltProcess implements BotProcess {
             fail("no " + path(input) + " in the inventory");
             return;
         }
-        menus.containerClick(menu.containerId, inSlot, 0, ClickType.QUICK_MOVE);
+        menus.containerClick(menu.containerId, inSlot, 0, ContainerInput.QUICK_MOVE);
 
         int burn = loadFuel(menu);
         if (burn < 0) {
@@ -413,11 +413,11 @@ public final class SmeltProcess implements BotProcess {
             return -1;
         }
         fuelChosen = path(itemId(menu.slots.get(fuelSlot).getItem()));
-        menus.containerClick(menu.containerId, fuelSlot, 0, ClickType.PICKUP);
-        menus.containerClick(menu.containerId, AbstractFurnaceMenu.FUEL_SLOT, 0, ClickType.PICKUP);
+        menus.containerClick(menu.containerId, fuelSlot, 0, ContainerInput.PICKUP);
+        menus.containerClick(menu.containerId, AbstractFurnaceMenu.FUEL_SLOT, 0, ContainerInput.PICKUP);
         // Return any remainder the fuel slot rejected; a no-op when the cursor
         // is empty and the source slot was fully moved.
-        menus.containerClick(menu.containerId, fuelSlot, 0, ClickType.PICKUP);
+        menus.containerClick(menu.containerId, fuelSlot, 0, ContainerInput.PICKUP);
         ItemStack landed = menu.getSlot(AbstractFurnaceMenu.FUEL_SLOT).getItem();
         fuelBurnLoaded = landed.getCount() * burnOf(landed);
         return fuelBurnLoaded;
@@ -574,7 +574,7 @@ public final class SmeltProcess implements BotProcess {
             AbstractFurnaceMenu.RESULT_SLOT, AbstractFurnaceMenu.INGREDIENT_SLOT, AbstractFurnaceMenu.FUEL_SLOT
         }) {
             if (!menu.getSlot(slot).getItem().isEmpty()) {
-                menus.containerClick(menu.containerId, slot, 0, ClickType.QUICK_MOVE);
+                menus.containerClick(menu.containerId, slot, 0, ContainerInput.QUICK_MOVE);
             }
         }
         // Did the result actually LEAVE the furnace? "QUICK_MOVE back is a no-op on an already-full
@@ -682,7 +682,7 @@ public final class SmeltProcess implements BotProcess {
 
     private static int countInInventory(Player p, String itemId) {
         int n = 0;
-        for (ItemStack s : p.getInventory().items) {
+        for (ItemStack s : p.getInventory().getNonEquipmentItems()) {
             if (!s.isEmpty() && itemId(s).equals(itemId)) {
                 n += s.getCount();
             }
@@ -696,7 +696,7 @@ public final class SmeltProcess implements BotProcess {
      */
     private static int freeSlots(Player p) {
         int n = 0;
-        for (ItemStack s : p.getInventory().items) {
+        for (ItemStack s : p.getInventory().getNonEquipmentItems()) {
             if (s.isEmpty()) {
                 n++;
             }

@@ -45,7 +45,6 @@ import net.magicterra.worlddriver.application.PlayerMenus;
 import net.magicterra.worlddriver.game.ClientHop;
 import net.magicterra.worlddriver.game.ui.ClientThread;
 import net.magicterra.worlddriver.game.ui.FrameClock;
-import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.EditBox;
@@ -55,7 +54,8 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.util.Util;
+import net.minecraft.world.inventory.ContainerInput;
 import org.lwjgl.glfw.GLFW;
 
 /**
@@ -220,7 +220,7 @@ public final class ClientInput {
 
     /** Sends a container click on the open menu's slot through the game mode, so the server sees a real packet. */
     public static ClientReply slotClick(SlotClickParams p) {
-        ClickType clickType = PlayerMenus.clickType(p.type());
+        ContainerInput clickType = PlayerMenus.clickType(p.type());
         return ClientHop.call(() -> {
             ScreenContext.require(p.contextId());
             Minecraft mc = Minecraft.getInstance();
@@ -367,8 +367,8 @@ public final class ClientInput {
             if (player == null) {
                 return noPlayer();
             }
-            int prev = player.getInventory().selected;
-            player.getInventory().selected = p.slot();
+            int prev = player.getInventory().getSelectedSlot();
+            player.getInventory().setSelectedSlot(p.slot());
             // Sync to server so subsequent useItem / useItemOn / attack packets
             // resolve against the new held item. Mirrors how vanilla key
             // 1..9 press dispatches (Inventory.swapPaint → setCarriedItemPacket).

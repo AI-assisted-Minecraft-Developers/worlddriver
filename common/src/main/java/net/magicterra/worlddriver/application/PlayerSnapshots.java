@@ -77,7 +77,7 @@ public final class PlayerSnapshots {
                 (Integer) a.get("cooldownTicks"),
                 (Integer) a.get("fullCooldownTicks"));
         Equipment equipment = new Equipment(
-                p.getInventory().selected,
+                p.getInventory().getSelectedSlot(),
                 item(p.getMainHandItem()),
                 item(p.getOffhandItem()),
                 new Armor(

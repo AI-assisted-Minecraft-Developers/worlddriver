@@ -590,8 +590,10 @@ public final class PlayerWorldView implements StateWorldView {
             return true;
         }
         Inventory inv = pl.getInventory();
-        for (int slot = 0; slot < Math.min(placeReach, inv.items.size()); slot++) {
-            ItemStack stk = inv.items.get(slot);
+        for (int slot = 0;
+                slot < Math.min(placeReach, inv.getNonEquipmentItems().size());
+                slot++) {
+            ItemStack stk = inv.getNonEquipmentItems().get(slot);
             if (stk.isEmpty() || !(stk.getItem() instanceof BlockItem bi)) {
                 continue;
             }
@@ -615,7 +617,7 @@ public final class PlayerWorldView implements StateWorldView {
         if (pl.isCreative()) {
             return Integer.MAX_VALUE;
         }
-        List<ItemStack> items = pl.getInventory().items;
+        List<ItemStack> items = pl.getInventory().getNonEquipmentItems();
         return BuildBlocks.placeableCount(items.subList(0, Math.min(placeReach, items.size())));
     }
 

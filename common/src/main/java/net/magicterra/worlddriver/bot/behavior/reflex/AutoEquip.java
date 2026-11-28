@@ -13,7 +13,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SwordItem;
@@ -167,7 +167,7 @@ public final class AutoEquip {
             if (bestSlot >= 36) { // already in the hotbar → just select it
                 hands.setSelectedSlot(bestSlot - 36);
             } else { // in main inventory → swap to the held slot
-                menus.containerClick(menu.containerId, bestSlot, inv.selected, ClickType.SWAP);
+                menus.containerClick(menu.containerId, bestSlot, inv.getSelectedSlot(), ContainerInput.SWAP);
             }
         }
         ItemStack mainNow = p.getMainHandItem();
@@ -192,13 +192,13 @@ public final class AutoEquip {
     private static void swapIntoArmor(Menus menus, AbstractContainerMenu menu, int invSlot, int armorMenuSlot) {
         int id = menu.containerId;
         if (menu.getSlot(armorMenuSlot).getItem().isEmpty()) {
-            menus.containerClick(id, invSlot, 0, ClickType.QUICK_MOVE);
+            menus.containerClick(id, invSlot, 0, ContainerInput.QUICK_MOVE);
             return;
         }
-        menus.containerClick(id, invSlot, 0, ClickType.PICKUP); // cursor <- new
-        menus.containerClick(id, armorMenuSlot, 0, ClickType.PICKUP); // armor <- new, cursor <- old
+        menus.containerClick(id, invSlot, 0, ContainerInput.PICKUP); // cursor <- new
+        menus.containerClick(id, armorMenuSlot, 0, ContainerInput.PICKUP); // armor <- new, cursor <- old
         if (!menu.getCarried().isEmpty()) {
-            menus.containerClick(id, invSlot, 0, ClickType.PICKUP); // old -> emptied slot
+            menus.containerClick(id, invSlot, 0, ContainerInput.PICKUP); // old -> emptied slot
         }
     }
 

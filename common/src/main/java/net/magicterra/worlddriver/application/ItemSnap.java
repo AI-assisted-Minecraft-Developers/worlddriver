@@ -88,7 +88,7 @@ public final class ItemSnap {
     public static List<Map<String, Object>> inventoryRows(Player p) {
         List<Map<String, Object>> inv = new ArrayList<>();
         Inventory bag = p.getInventory();
-        int totalSlots = bag.items.size() + bag.armor.size() + bag.offhand.size();
+        int totalSlots = bag.getNonEquipmentItems().size() + bag.armor.size() + bag.offhand.size();
         for (int i = 0; i < totalSlots; i++) {
             ItemStack st = bag.getItem(i);
             if (st == null || st.isEmpty()) {

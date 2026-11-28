@@ -5,7 +5,7 @@ import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.client.renderer.entity.PiglinRenderer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Mob;
 
 /**
@@ -30,15 +30,14 @@ public final class NpcContentClient {
      * does not know, so the one lookup is overridden and nothing else.
      */
     static final class Renderer extends PiglinRenderer {
-        private static final ResourceLocation TEXTURE =
-                ResourceLocation.withDefaultNamespace("textures/entity/piglin/piglin.png");
+        private static final Identifier TEXTURE = Identifier.withDefaultNamespace("textures/entity/piglin/piglin.png");
 
         Renderer(EntityRendererProvider.Context ctx) {
             super(ctx, ModelLayers.PIGLIN, ModelLayers.PIGLIN_INNER_ARMOR, ModelLayers.PIGLIN_OUTER_ARMOR, false);
         }
 
         @Override
-        public ResourceLocation getTextureLocation(Mob mob) {
+        public Identifier getTextureLocation(Mob mob) {
             return TEXTURE;
         }
     }

@@ -34,7 +34,7 @@ import net.magicterra.worlddriver.game.observe.RecipeResolver;
 import net.magicterra.worlddriver.game.observe.RegistryIds;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -230,7 +230,7 @@ public final class RecipeService implements RecipeApi {
      */
     private <T> CompletionStage<T> withPlanContext(PlanParams p, CallContext ctx, PlanBody<T> body) {
         String target = p.target();
-        if (!BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(target))) {
+        if (!BuiltInRegistries.ITEM.containsKey(Identifier.parse(target))) {
             throw ApiException.invalidParam("/target", ApiIssue.Code.INVALID_VALUE, "unknown item: " + target);
         }
         ServerLevel level = api.level();
@@ -344,7 +344,7 @@ public final class RecipeService implements RecipeApi {
     }
 
     private String serializerId(Recipe<?> r) {
-        ResourceLocation key = BuiltInRegistries.RECIPE_SERIALIZER.getKey(r.getSerializer());
+        Identifier key = BuiltInRegistries.RECIPE_SERIALIZER.getKey(r.getSerializer());
         return key == null ? "unknown" : key.toString();
     }
 

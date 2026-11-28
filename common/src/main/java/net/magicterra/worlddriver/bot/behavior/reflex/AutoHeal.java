@@ -42,7 +42,7 @@ public final class AutoHeal {
             release(body);
             return;
         }
-        if (p.getInventory().selected != slot) {
+        if (p.getInventory().getSelectedSlot() != slot) {
             // Switch first; defer the use hold a tick so the held item change
             // reaches the server before we start consuming (mirrors AutoEat).
             hands.setSelectedSlot(slot);
@@ -64,7 +64,7 @@ public final class AutoHeal {
     private int healSlot(Player p) {
         Inventory inv = p.getInventory();
         for (int i = 0; i < 9; i++) {
-            if (isHealingItem(inv.items.get(i))) {
+            if (isHealingItem(inv.getNonEquipmentItems().get(i))) {
                 return i;
             }
         }

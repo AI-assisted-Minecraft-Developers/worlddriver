@@ -19,7 +19,7 @@ public final class UnloadedAreaException extends IllegalArgumentException {
     public UnloadedAreaException(BlockPos center, int radius, List<ChunkPos> chunks) {
         super("mc.query q=blocks: the cube of radius " + radius + " around " + center.toShortString()
                 + " touches " + chunks.size() + " unloaded chunk(s) "
-                + chunks.stream().map(c -> "[" + c.x + ", " + c.z + "]").collect(Collectors.joining(" "))
+                + chunks.stream().map(c -> "[" + c.x() + ", " + c.z() + "]").collect(Collectors.joining(" "))
                 + "; the query never loads or generates chunks, so move the center, shrink in_radius,"
                 + " or load the area first");
         this.chunks = List.copyOf(chunks);

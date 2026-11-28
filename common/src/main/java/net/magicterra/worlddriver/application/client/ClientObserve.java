@@ -354,7 +354,7 @@ public final class ClientObserve {
                     new Attack(scale, scale >= 1.0f, (int) Math.ceil(period * (1.0f - scale)), (int) Math.ceil(period));
             List<InventorySlot> slots = new ArrayList<>();
             var inv = p.getInventory();
-            int totalSlots = inv.items.size() + inv.armor.size() + inv.offhand.size();
+            int totalSlots = inv.getNonEquipmentItems().size() + inv.armor.size() + inv.offhand.size();
             for (int i = 0; i < totalSlots; i++) {
                 ItemStack st = inv.getItem(i);
                 if (st == null || st.isEmpty()) {
@@ -368,7 +368,7 @@ public final class ClientObserve {
                     ? Optional.empty()
                     : Optional.of(new Stack(
                             BuiltInRegistries.ITEM.getKey(held.getItem()).toString(), held.getCount(), wear(held)));
-            Inventory inventory = new Inventory(inv.selected, mainHand, slots, ItemCounts.bag(p));
+            Inventory inventory = new Inventory(inv.getSelectedSlot(), mainHand, slots, ItemCounts.bag(p));
             return new ClientPlayer(
                     true,
                     Optional.of(p.getGameProfile().getName()),

@@ -2006,7 +2006,7 @@ public final class MineProcess implements BotProcess, Navigating {
         if (!bs.requiresCorrectToolForDrops()) {
             return true;
         }
-        var items = p.getInventory().items;
+        var items = p.getInventory().getNonEquipmentItems();
         for (ItemStack stk : items) {
             if (!stk.isEmpty() && stk.isCorrectToolForDrops(bs)) {
                 return true;

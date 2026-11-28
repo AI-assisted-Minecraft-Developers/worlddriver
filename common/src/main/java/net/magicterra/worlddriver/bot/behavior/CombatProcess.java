@@ -437,7 +437,7 @@ public final class CombatProcess implements BotProcess, Navigating {
         }
         ticks++;
         if (ticks == 1) {
-            slotAtStart = p.getInventory().selected;
+            slotAtStart = p.getInventory().getSelectedSlot();
         }
         noteHurt(p, st);
         noteContact(p);
@@ -958,7 +958,7 @@ public final class CombatProcess implements BotProcess, Navigating {
         }
         Inventory inv = p.getInventory();
         if (isWeapon(p.getMainHandItem())) {
-            weaponSlot = weaponSlot < 0 ? inv.selected : weaponSlot;
+            weaponSlot = weaponSlot < 0 ? inv.getSelectedSlot() : weaponSlot;
             return false;
         }
         if (weaponSlot < 0 || !isWeapon(inv.getItem(weaponSlot))) {

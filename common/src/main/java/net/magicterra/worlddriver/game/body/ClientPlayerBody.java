@@ -358,7 +358,8 @@ public final class ClientPlayerBody implements Body, Equipment, Attack, BlockInt
     }
 
     @Override
-    public void containerClick(int containerId, int slot, int button, net.minecraft.world.inventory.ClickType type) {
+    public void containerClick(
+            int containerId, int slot, int button, net.minecraft.world.inventory.ContainerInput type) {
         if (mc.gameMode != null && player != null) {
             mc.gameMode.handleInventoryMouseClick(containerId, slot, button, type, player);
         }

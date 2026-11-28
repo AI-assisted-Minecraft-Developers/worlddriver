@@ -439,7 +439,7 @@ public final class TowerProcess implements BotProcess {
             return true;
         }
         for (int s = 0; s < 9; s++) {
-            if (isPlaceableBlockItem(inv.items.get(s))) {
+            if (isPlaceableBlockItem(inv.getNonEquipmentItems().get(s))) {
                 equipment.setSelectedSlot(s);
                 return true;
             }

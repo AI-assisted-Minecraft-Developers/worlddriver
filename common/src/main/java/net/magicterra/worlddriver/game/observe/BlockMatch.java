@@ -3,7 +3,7 @@ package net.magicterra.worlddriver.game.observe;
 import java.util.function.Predicate;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -35,7 +35,7 @@ public final class BlockMatch {
         }
         String sel = selector.trim();
         if (sel.startsWith("#")) {
-            ResourceLocation rl = ResourceLocation.tryParse(sel.substring(1));
+            Identifier rl = Identifier.tryParse(sel.substring(1));
             if (rl == null) {
                 return s -> false;
             }

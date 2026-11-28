@@ -9,8 +9,8 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.repository.ServerPacksSource;
@@ -59,7 +59,7 @@ public final class VanillaBoot {
     private static <T> void bind(Registry<T> registry, ResourceKey<? extends Registry<T>> key, ResourceManager rm) {
         TagLoader<Holder<T>> loader = new TagLoader<>(id -> registry.getHolder(id), Registries.tagsDirPath(key));
         Map<TagKey<T>, List<Holder<T>>> tags = new HashMap<>();
-        for (Map.Entry<ResourceLocation, Collection<Holder<T>>> e :
+        for (Map.Entry<Identifier, Collection<Holder<T>>> e :
                 loader.loadAndBuild(rm).entrySet()) {
             tags.put(TagKey.create(key, e.getKey()), List.copyOf(e.getValue()));
         }

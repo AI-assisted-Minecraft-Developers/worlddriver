@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.function.Supplier;
 import net.magicterra.worlddriver.api.game.EntityDrivers;
 import net.magicterra.worlddriver.api.game.TestContent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
@@ -52,8 +52,8 @@ public final class NpcContent implements TestContent {
         }
 
         /** The registry id of this NPC's entity type. */
-        public ResourceLocation id() {
-            return ResourceLocation.fromNamespaceAndPath(TestMod.MOD_ID, id);
+        public Identifier id() {
+            return Identifier.fromNamespaceAndPath(TestMod.MOD_ID, id);
         }
 
         /** A new, unregistered type: the loader registers it, then binds it here. */

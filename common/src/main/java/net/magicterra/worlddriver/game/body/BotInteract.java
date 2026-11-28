@@ -20,7 +20,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -536,7 +536,7 @@ public final class BotInteract {
         float bestSpeed = effSpeed(inv.getSelected(), bs, eff);
         boolean bestCorrect = inv.getSelected().isCorrectToolForDrops(bs);
         for (int slot = 0; slot < 9; slot++) {
-            ItemStack stk = inv.items.get(slot);
+            ItemStack stk = inv.getNonEquipmentItems().get(slot);
             if (stk.isEmpty()) {
                 continue;
             }
@@ -569,14 +569,14 @@ public final class BotInteract {
             }
         }
         if (bestMainMenuSlot >= 0 && mc.gameMode != null) {
-            int hb = inv.selected; // default: swap into the held slot
+            int hb = inv.getSelectedSlot(); // default: swap into the held slot
             for (int h = 0; h < 9; h++) {
-                if (inv.items.get(h).isEmpty()) {
+                if (inv.getNonEquipmentItems().get(h).isEmpty()) {
                     hb = h;
                     break;
                 } // prefer empty (keep tools)
             }
-            mc.gameMode.handleInventoryMouseClick(menu.containerId, bestMainMenuSlot, hb, ClickType.SWAP, p);
+            mc.gameMode.handleInventoryMouseClick(menu.containerId, bestMainMenuSlot, hb, ContainerInput.SWAP, p);
             selectHotbar(p, hb);
             return;
         }
@@ -747,10 +747,10 @@ public final class BotInteract {
     /** Select hotbar {@code slot} (0..8) and tell the server; nothing is sent when it is already selected. */
     public static void selectHotbar(LocalPlayer p, int slot) {
         Inventory inv = p.getInventory();
-        if (slot < 0 || slot >= Inventory.getSelectionSize() || inv.selected == slot) {
+        if (slot < 0 || slot >= Inventory.getSelectionSize() || inv.getSelectedSlot() == slot) {
             return;
         }
-        inv.selected = slot;
+        inv.setSelectedSlot(slot);
         if (p.connection != null) {
             p.connection.send(new ServerboundSetCarriedItemPacket(slot));
         }
@@ -763,7 +763,7 @@ public final class BotInteract {
             return true;
         }
         for (int s = 0; s < Inventory.getSelectionSize(); s++) {
-            if (want.test(inv.items.get(s))) {
+            if (want.test(inv.getNonEquipmentItems().get(s))) {
                 selectHotbar(p, s);
                 return true;
             }
@@ -777,8 +777,10 @@ public final class BotInteract {
             return false;
         }
         Inventory inv = p.getInventory();
-        for (int s = Inventory.getSelectionSize(); s < inv.items.size(); s++) {
-            if (want.test(inv.items.get(s))) {
+        for (int s = Inventory.getSelectionSize();
+                s < inv.getNonEquipmentItems().size();
+                s++) {
+            if (want.test(inv.getNonEquipmentItems().get(s))) {
                 inv.pickSlot(s);
                 return want.test(inv.getSelected());
             }
@@ -796,15 +798,15 @@ public final class BotInteract {
         AbstractContainerMenu menu = p.inventoryMenu;
         for (int ms = 9; ms <= 35; ms++) {
             if (want.test(menu.getSlot(ms).getItem())) {
-                int hb = inv.selected; // default: swap into the held slot
+                int hb = inv.getSelectedSlot(); // default: swap into the held slot
                 for (int h = 0; h < 9; h++) {
-                    if (inv.items.get(h).isEmpty()) {
+                    if (inv.getNonEquipmentItems().get(h).isEmpty()) {
                         hb = h;
                         break;
                     } // prefer empty (keep tools)
                 }
                 if (mc.gameMode != null) {
-                    mc.gameMode.handleInventoryMouseClick(menu.containerId, ms, hb, ClickType.SWAP, p);
+                    mc.gameMode.handleInventoryMouseClick(menu.containerId, ms, hb, ContainerInput.SWAP, p);
                 }
                 selectHotbar(p, hb);
                 return want.test(inv.getSelected());

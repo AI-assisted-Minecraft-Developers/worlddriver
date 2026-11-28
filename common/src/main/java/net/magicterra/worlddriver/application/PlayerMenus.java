@@ -18,12 +18,12 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 
 /**
  * The menu open on a server player: read it for {@code mc.observe.container} with {@code bot}, click it for
  * {@code mc.client.input.slotClick} with {@code bot}. Both run on the server thread, so neither needs a client. Also
- * the one place a {@link ClickKind} becomes vanilla's {@link ClickType}.
+ * the one place a {@link ClickKind} becomes vanilla's {@link ContainerInput}.
  */
 public final class PlayerMenus {
     private static final String PREFIX = "player:";
@@ -31,15 +31,15 @@ public final class PlayerMenus {
     private PlayerMenus() {}
 
     /** Vanilla's click type for the API's click kind. */
-    public static ClickType clickType(ClickKind kind) {
+    public static ContainerInput clickType(ClickKind kind) {
         return switch (kind) {
-            case PICKUP -> ClickType.PICKUP;
-            case QUICK_MOVE -> ClickType.QUICK_MOVE;
-            case SWAP -> ClickType.SWAP;
-            case CLONE -> ClickType.CLONE;
-            case THROW -> ClickType.THROW;
-            case PICKUP_ALL -> ClickType.PICKUP_ALL;
-            case QUICK_CRAFT -> ClickType.QUICK_CRAFT;
+            case PICKUP -> ContainerInput.PICKUP;
+            case QUICK_MOVE -> ContainerInput.QUICK_MOVE;
+            case SWAP -> ContainerInput.SWAP;
+            case CLONE -> ContainerInput.CLONE;
+            case THROW -> ContainerInput.THROW;
+            case PICKUP_ALL -> ContainerInput.PICKUP_ALL;
+            case QUICK_CRAFT -> ContainerInput.QUICK_CRAFT;
         };
     }
 

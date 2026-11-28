@@ -41,8 +41,7 @@ public final class BuildBlocks {
         }
         Set<String> wl = GameConfig.buildBlockWhitelist;
         if (!wl.isEmpty()) {
-            net.minecraft.resources.ResourceLocation id =
-                    net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block);
+            net.minecraft.resources.Identifier id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block);
             return id != null && wl.contains(id.toString());
         }
         // Sturdy top face, not geometric full cube — see the javadoc. The old
@@ -110,8 +109,7 @@ public final class BuildBlocks {
         }
         Set<String> wl = GameConfig.buildBlockWhitelist;
         if (!wl.isEmpty()) {
-            net.minecraft.resources.ResourceLocation id =
-                    net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block);
+            net.minecraft.resources.Identifier id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block);
             return id != null && wl.contains(id.toString());
         }
         return st.isFaceSturdy(

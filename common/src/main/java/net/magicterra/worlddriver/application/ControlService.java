@@ -34,8 +34,8 @@ import net.magicterra.worlddriver.bot.ServerBot;
 import net.magicterra.worlddriver.bot.StatusView;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -161,8 +161,7 @@ final class ControlService implements ControlApi {
                             // spawn.
                             ServerLevel level = null;
                             if (s.dimension().isPresent()) {
-                                ResourceLocation dim =
-                                        ResourceLocation.parse(s.dimension().get());
+                                Identifier dim = Identifier.parse(s.dimension().get());
                                 level = server.getLevel(ResourceKey.create(Registries.DIMENSION, dim));
                                 if (level == null) {
                                     yield new Roster.Refusal("no dimension " + dim, false);

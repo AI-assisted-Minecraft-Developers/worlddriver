@@ -3,15 +3,15 @@ package net.magicterra.worlddriver.bot.behavior.reflex;
 import net.magicterra.worlddriver.game.body.Body;
 import net.magicterra.worlddriver.game.body.Menus;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
  * Phase B reflex — keep a Totem of Undying in the offhand. When the offhand isn't holding one and the inventory has a
- * spare, swap it in with a single offhand-swap click (ClickType.SWAP, button 40 = the offhand slot), the same action
- * the vanilla F key performs. After a totem pops the offhand goes empty, so the next tick refills automatically — no
- * special "just popped" detection. A shield the swap displaces is kept on the hotbar, where {@link AutoShield} can
+ * spare, swap it in with a single offhand-swap click (ContainerInput.SWAP, button 40 = the offhand slot), the same
+ * action the vanilla F key performs. After a totem pops the offhand goes empty, so the next tick refills automatically
+ * — no special "just popped" detection. A shield the swap displaces is kept on the hotbar, where {@link AutoShield} can
  * still use it.
  *
  * <p>Operates on the always-present {@code inventoryMenu}; only acts when no GUI is open (else the click would race the
@@ -52,11 +52,12 @@ public final class AutoTotem {
         for (int i = FIRST_BACKPACK; i <= LAST_HOTBAR; i++) {
             slots[i] = held(menu.getSlot(i).getItem());
         }
-        Click c = plan(held(p.getInventory().offhand.get(0)), slots, p.getInventory().selected);
+        Click c = plan(
+                held(p.getInventory().offhand.get(0)), slots, p.getInventory().getSelectedSlot());
         if (c == null) {
             return;
         }
-        menus.containerClick(menu.containerId, c.slot(), c.button(), ClickType.SWAP);
+        menus.containerClick(menu.containerId, c.slot(), c.button(), ContainerInput.SWAP);
     }
 
     private static Held held(ItemStack s) {

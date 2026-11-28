@@ -21,7 +21,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -278,7 +278,7 @@ public final class CraftProcess implements BotProcess {
             return;
         }
         if (!BuiltInRegistries.ITEM.containsKey(
-                net.minecraft.resources.ResourceLocation.tryParse(target == null ? "" : target))) {
+                net.minecraft.resources.Identifier.tryParse(target == null ? "" : target))) {
             fail(p, "unknown item: " + target);
             return;
         }
@@ -395,7 +395,7 @@ public final class CraftProcess implements BotProcess {
             // Counted before the click: the client's prediction empties this same stack as it moves it.
             int made = result.getCount();
             // Shift-click the result → crafts once, output to inventory, grid empties.
-            menus.containerClick(menu.containerId, 0, 0, ClickType.QUICK_MOVE);
+            menus.containerClick(menu.containerId, 0, 0, ContainerInput.QUICK_MOVE);
             crafted += made;
             waited = 0;
             st = St.AWAIT_TAKE;

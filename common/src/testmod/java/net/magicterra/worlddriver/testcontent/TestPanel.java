@@ -2,7 +2,6 @@ package net.magicterra.worlddriver.testcontent;
 
 import java.util.List;
 import net.magicterra.worlddriver.api.game.ScreenTrees;
-import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -10,6 +9,7 @@ import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Overlay;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Util;
 
 /**
  * A widget that keeps its own element tree, as a UI library's root widget does: to vanilla it is one widget with no

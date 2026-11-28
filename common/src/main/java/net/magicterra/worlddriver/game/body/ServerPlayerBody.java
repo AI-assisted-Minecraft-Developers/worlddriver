@@ -472,10 +472,10 @@ public class ServerPlayerBody implements Body, Equipment, Attack, BlockInteracti
      */
     private void carryTo(int slot) {
         var inv = fp.getInventory();
-        if (slot < 0 || slot > 8 || inv.selected == slot) {
+        if (slot < 0 || slot > 8 || inv.getSelectedSlot() == slot) {
             return;
         }
-        inv.selected = slot;
+        inv.setSelectedSlot(slot);
         // Null only for a player nobody installed a listener on; both of today's are covered
         // (placeNewPlayer for the joined player, a real login for the adopted one).
         if (fp.connection != null) {
@@ -508,23 +508,23 @@ public class ServerPlayerBody implements Body, Equipment, Attack, BlockInteracti
             return true;
         }
         for (int slot = 0; slot < 9; slot++) {
-            if (want.test(inv.items.get(slot))) {
+            if (want.test(inv.getNonEquipmentItems().get(slot))) {
                 carryTo(slot);
                 return true;
             }
         }
-        for (int slot = 9; slot < inv.items.size(); slot++) {
-            if (want.test(inv.items.get(slot))) {
-                int to = inv.selected;
+        for (int slot = 9; slot < inv.getNonEquipmentItems().size(); slot++) {
+            if (want.test(inv.getNonEquipmentItems().get(slot))) {
+                int to = inv.getSelectedSlot();
                 for (int h = 0; h < 9; h++) {
-                    if (inv.items.get(h).isEmpty()) {
+                    if (inv.getNonEquipmentItems().get(h).isEmpty()) {
                         to = h;
                         break;
                     }
                 }
-                ItemStack bag = inv.items.get(slot);
-                inv.items.set(slot, inv.items.get(to));
-                inv.items.set(to, bag);
+                ItemStack bag = inv.getNonEquipmentItems().get(slot);
+                inv.getNonEquipmentItems().set(slot, inv.getNonEquipmentItems().get(to));
+                inv.getNonEquipmentItems().set(to, bag);
                 // `to` starts AS the selected slot and only moves if an empty hotbar slot was found, so
                 // this is often a no-op write; carryTo's equality guard is what keeps it from putting a
                 // pointless packet on the wire.
@@ -584,11 +584,11 @@ public class ServerPlayerBody implements Body, Equipment, Attack, BlockInteracti
         float bestSpeed = held.getDestroySpeed(state);
         boolean bestCorrect = held.isCorrectToolForDrops(state);
         int bestSlot = -1;
-        for (int slot = 0; slot < inv.items.size(); slot++) {
-            if (slot == inv.selected) {
+        for (int slot = 0; slot < inv.getNonEquipmentItems().size(); slot++) {
+            if (slot == inv.getSelectedSlot()) {
                 continue;
             }
-            ItemStack candidate = inv.items.get(slot);
+            ItemStack candidate = inv.getNonEquipmentItems().get(slot);
             if (candidate.isEmpty()) {
                 continue;
             }
@@ -614,9 +614,9 @@ public class ServerPlayerBody implements Body, Equipment, Attack, BlockInteracti
         // ClientboundContainerSetSlotPacket for each one that moved. The field with NO channel is
         // `selected`, which this branch does not touch (the promotion lands in whichever slot is
         // already selected) — see carryTo for the half that does.
-        ItemStack promoted = inv.items.get(bestSlot);
-        inv.items.set(bestSlot, inv.items.get(inv.selected));
-        inv.items.set(inv.selected, promoted);
+        ItemStack promoted = inv.getNonEquipmentItems().get(bestSlot);
+        inv.getNonEquipmentItems().set(bestSlot, inv.getNonEquipmentItems().get(inv.getSelectedSlot()));
+        inv.getNonEquipmentItems().set(inv.getSelectedSlot(), promoted);
     }
 
     @Override
@@ -1053,7 +1053,8 @@ public class ServerPlayerBody implements Body, Equipment, Attack, BlockInteracti
     }
 
     @Override
-    public void containerClick(int containerId, int slot, int button, net.minecraft.world.inventory.ClickType type) {
+    public void containerClick(
+            int containerId, int slot, int button, net.minecraft.world.inventory.ContainerInput type) {
         if (fp.containerMenu != null && fp.containerMenu.containerId == containerId) {
             fp.containerMenu.clicked(slot, button, type, fp);
         }

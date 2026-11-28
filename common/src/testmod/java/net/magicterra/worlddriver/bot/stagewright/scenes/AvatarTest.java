@@ -35,7 +35,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -362,7 +362,7 @@ class AvatarTest {
     /** A payload on a channel no client negotiated. Never encoded: the bot drops it first. */
     private record ProbePayload() implements CustomPacketPayload {
         static final Type<ProbePayload> TYPE =
-                new Type<>(ResourceLocation.fromNamespaceAndPath(TestMod.MOD_ID, "bot_payload_probe"));
+                new Type<>(Identifier.fromNamespaceAndPath(TestMod.MOD_ID, "bot_payload_probe"));
 
         @Override
         public Type<ProbePayload> type() {

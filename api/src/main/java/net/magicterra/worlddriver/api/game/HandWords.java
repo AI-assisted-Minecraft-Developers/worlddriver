@@ -14,8 +14,18 @@ public final class HandWords {
         return h == Hand.OFF ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
     }
 
-    /** The contract's word for an interaction result, under the same name. */
+    /**
+     * The contract's word for an interaction result. The game's results are records now, not the contract's names: a
+     * success swings the hand unless it is a consume, and handing over to the empty hand means this item did nothing.
+     * {@link Interaction#SUCCESS_NO_ITEM_USED} and {@link Interaction#CONSUME_PARTIAL} have no counterpart here.
+     */
     public static Interaction interaction(InteractionResult r) {
-        return Interaction.valueOf(r.name());
+        return switch (r) {
+            case InteractionResult.Success s ->
+                s.swingSource() == InteractionResult.SwingSource.NONE ? Interaction.CONSUME : Interaction.SUCCESS;
+            case InteractionResult.Fail f -> Interaction.FAIL;
+            case InteractionResult.Pass p -> Interaction.PASS;
+            case InteractionResult.TryEmptyHandInteraction t -> Interaction.PASS;
+        };
     }
 }

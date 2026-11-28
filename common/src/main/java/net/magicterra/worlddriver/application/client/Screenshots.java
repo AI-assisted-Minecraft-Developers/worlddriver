@@ -12,9 +12,9 @@ import net.magicterra.worlddriver.api.methods.client.ClientContracts.ImageFormat
 import net.magicterra.worlddriver.api.methods.client.ClientContracts.ScreenshotParams;
 import net.magicterra.worlddriver.game.ClientHop;
 import net.magicterra.worlddriver.game.ui.FrameClock;
-import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.util.Util;
 
 /**
  * Framebuffer capture + downscale/transcode for {@code mc.client.screenshot}. Stateless; extracted from

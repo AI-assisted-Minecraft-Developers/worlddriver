@@ -20,7 +20,7 @@ public final class ItemCounts {
      */
     public static Map<String, Integer> bag(Player p) {
         Map<String, Integer> have = new LinkedHashMap<>();
-        for (ItemStack s : p.getInventory().items) {
+        for (ItemStack s : p.getInventory().getNonEquipmentItems()) {
             if (s.isEmpty()) {
                 continue;
             }

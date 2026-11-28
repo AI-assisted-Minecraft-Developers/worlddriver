@@ -17,7 +17,7 @@ public final class Hotbar {
     public static int slotOf(Player p, Item item) {
         Inventory inv = p.getInventory();
         for (int s = 0; s < Inventory.getSelectionSize(); s++) {
-            if (inv.items.get(s).getItem() == item) {
+            if (inv.getNonEquipmentItems().get(s).getItem() == item) {
                 return s;
             }
         }
@@ -28,7 +28,7 @@ public final class Hotbar {
     public static int foodSlot(Player p) {
         Inventory inv = p.getInventory();
         for (int s = 0; s < Inventory.getSelectionSize(); s++) {
-            if (isFood(inv.items.get(s))) {
+            if (isFood(inv.getNonEquipmentItems().get(s))) {
                 return s;
             }
         }

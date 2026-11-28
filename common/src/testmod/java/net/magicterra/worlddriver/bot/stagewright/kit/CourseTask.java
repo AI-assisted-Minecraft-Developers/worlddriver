@@ -11,7 +11,7 @@ import net.magicterra.worlddriver.bot.stagewright.kit.CourseRecorder.Sample;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Blocks;
@@ -416,7 +416,7 @@ public sealed interface CourseTask permits CourseTask.Mine, CourseTask.Clear, Co
 
         @Override
         public int progress(Game game, CourseBody body) {
-            ResourceLocation id = ResourceLocation.parse(crop);
+            Identifier id = Identifier.parse(crop);
             return game.onServer(s -> (int) plot().stream()
                     .map(c -> s.overworld().getBlockState(c))
                     .filter(b -> BuiltInRegistries.BLOCK.getKey(b.getBlock()).equals(id)

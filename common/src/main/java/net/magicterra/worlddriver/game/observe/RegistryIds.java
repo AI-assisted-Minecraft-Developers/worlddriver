@@ -5,7 +5,7 @@ import java.util.Map;
 import java.util.Optional;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
@@ -21,7 +21,7 @@ public final class RegistryIds {
 
     /** The entry registered under {@code id}; empty when the id is malformed or names nothing. */
     public static <T> Optional<T> lookup(Registry<T> registry, String id) {
-        ResourceLocation rl = id == null ? null : ResourceLocation.tryParse(id);
+        Identifier rl = id == null ? null : Identifier.tryParse(id);
         return rl == null ? Optional.empty() : registry.getOptional(rl);
     }
 
@@ -68,13 +68,13 @@ public final class RegistryIds {
      * {@code id} with its namespace spelled out ({@code zombie} → {@code minecraft:zombie}); a malformed id as given.
      */
     public static String qualified(String id) {
-        ResourceLocation rl = ResourceLocation.tryParse(id);
+        Identifier rl = Identifier.tryParse(id);
         return rl == null ? id : rl.toString();
     }
 
     /** {@code id} without its namespace, for messages ({@code minecraft:iron_ore} → {@code iron_ore}). */
     public static String path(String id) {
-        ResourceLocation rl = ResourceLocation.tryParse(id);
+        Identifier rl = Identifier.tryParse(id);
         return rl == null ? id : rl.getPath();
     }
 }

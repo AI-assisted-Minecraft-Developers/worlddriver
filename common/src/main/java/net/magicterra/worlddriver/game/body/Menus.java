@@ -3,7 +3,7 @@ package net.magicterra.worlddriver.game.body;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
 
@@ -37,7 +37,7 @@ public interface Menus {
      * A container-slot click — client: {@code gameMode.handleInventoryMouseClick} (→ packet); server:
      * {@code menu.clicked} directly.
      */
-    void containerClick(int containerId, int slot, int button, ClickType type);
+    void containerClick(int containerId, int slot, int button, ContainerInput type);
 
     /** Close the open container back to the inventory menu. */
     void closeContainer();
@@ -72,7 +72,7 @@ public interface Menus {
         AbstractContainerMenu inv = p.inventoryMenu;
         for (int slot = 1; slot <= 4; slot++) {
             if (!inv.getSlot(slot).getItem().isEmpty()) {
-                containerClick(inv.containerId, slot, 0, ClickType.QUICK_MOVE);
+                containerClick(inv.containerId, slot, 0, ContainerInput.QUICK_MOVE);
             }
         }
     }

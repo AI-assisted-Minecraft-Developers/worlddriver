@@ -62,7 +62,7 @@ public final class AutoTool {
             return;
         }
         Inventory inv = p.getInventory();
-        if (shouldYield(inv.selected, lastAutoSelected, graceLeft)) {
+        if (shouldYield(inv.getSelectedSlot(), lastAutoSelected, graceLeft)) {
             graceLeft = stepGrace(graceLeft, BehaviorConfig.manualSlotGraceTicks);
             if (graceLeft == 0) {
                 lastAutoSelected = -1; // grace expired: re-arm cleanly
@@ -83,14 +83,14 @@ public final class AutoTool {
             return;
         }
         ItemStack held = inv.getSelected();
-        int bestSlot = inv.selected;
+        int bestSlot = inv.getSelectedSlot();
         float bestSpeed = held.getDestroySpeed(bs);
         boolean bestCorrect = held.isCorrectToolForDrops(bs);
         for (int slot = 0; slot < 9; slot++) {
-            if (slot == inv.selected) {
+            if (slot == inv.getSelectedSlot()) {
                 continue;
             }
-            ItemStack stk = inv.items.get(slot);
+            ItemStack stk = inv.getNonEquipmentItems().get(slot);
             if (stk.isEmpty()) {
                 continue;
             }
@@ -104,8 +104,8 @@ public final class AutoTool {
                 bestCorrect = cor;
             }
         }
-        if (bestSlot == inv.selected) {
-            lastAutoSelected = inv.selected;
+        if (bestSlot == inv.getSelectedSlot()) {
+            lastAutoSelected = inv.getSelectedSlot();
         } else {
             hands.setSelectedSlot(bestSlot);
             lastAutoSelected = bestSlot;

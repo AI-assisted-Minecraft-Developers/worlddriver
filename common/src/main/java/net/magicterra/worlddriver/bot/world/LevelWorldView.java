@@ -215,8 +215,8 @@ public final class LevelWorldView implements StateWorldView {
      * <p><b>The reason given for that stop was wrong and is removed.</b> It read "a real client cannot move a bag stack
      * to the hotbar without working the inventory menu" — a client capability claim, and this repo's own client code
      * refutes it: {@code BotInteract.swapFromMainInv} works the inventory menu exactly that way
-     * ({@code handleInventoryMouseClick(..., ClickType.SWAP, ...)} on {@code p.inventoryMenu}), and TWO survival client
-     * paths already call it — {@code ensureHoldingPillarBlock} and {@code selectBestToolFor}.
+     * ({@code handleInventoryMouseClick(..., ContainerInput.SWAP, ...)} on {@code p.inventoryMenu}), and TWO survival
+     * client paths already call it — {@code ensureHoldingPillarBlock} and {@code selectBestToolFor}.
      * {@code ensureHoldingPlaceableAny} stops at slot 8 because it alone was never given that tail (its own javadoc in
      * {@code BotInteract} says so and calls the asymmetry deliberate), not because the client player is unable. That
      * distinction decides whether the client's narrower count is a fact of the platform or a fixable choice — it is the
@@ -230,7 +230,7 @@ public final class LevelWorldView implements StateWorldView {
         if (controller.isCreative()) {
             return Integer.MAX_VALUE;
         }
-        return BuildBlocks.placeableCount(controller.getInventory().items);
+        return BuildBlocks.placeableCount(controller.getInventory().getNonEquipmentItems());
     }
 
     @Override

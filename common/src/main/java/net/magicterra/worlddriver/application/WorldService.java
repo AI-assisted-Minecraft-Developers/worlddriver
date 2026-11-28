@@ -29,8 +29,8 @@ import net.magicterra.worlddriver.game.edit.RegionSnapshot;
 import net.magicterra.worlddriver.game.observe.RegistryIds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -162,7 +162,7 @@ public final class WorldService implements WorldApi {
 
     /** The level a dimension id names; an id the server has no level for is refused. */
     private ServerLevel levelOf(String dimension) {
-        ResourceLocation id = ResourceLocation.parse(dimension);
+        Identifier id = Identifier.parse(dimension);
         ServerLevel level = api.level().getServer().getLevel(ResourceKey.create(Registries.DIMENSION, id));
         if (level == null) {
             throw ApiException.invalidParam("/dimension", ApiIssue.Code.INVALID_VALUE, "no dimension " + id);

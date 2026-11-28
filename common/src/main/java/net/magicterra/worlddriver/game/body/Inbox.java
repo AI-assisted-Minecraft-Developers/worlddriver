@@ -15,7 +15,7 @@ import net.minecraft.network.protocol.game.ClientboundDisguisedChatPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerChatPacket;
 import net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * What the server said to a bot: the chat, system and action bar lines a client would show, and, while a test harness
@@ -58,7 +58,7 @@ public final class Inbox {
      * By the payload's channel, its {@code type()}, so a mod that sends on one often does not push out the one a test
      * waits for, even where two channels share a class.
      */
-    private final Map<ResourceLocation, Deque<Sent>> payloads = new HashMap<>();
+    private final Map<Identifier, Deque<Sent>> payloads = new HashMap<>();
 
     private long sent;
 

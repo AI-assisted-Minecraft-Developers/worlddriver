@@ -60,7 +60,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
@@ -414,7 +414,7 @@ final class BotTaskService implements BotTaskApi {
             requireBlock(path, idOrTag);
             return;
         }
-        ResourceLocation rl = ResourceLocation.tryParse(idOrTag.substring(1));
+        Identifier rl = Identifier.tryParse(idOrTag.substring(1));
         if (rl == null
                 || BuiltInRegistries.BLOCK
                         .getTag(TagKey.create(Registries.BLOCK, rl))
@@ -425,7 +425,7 @@ final class BotTaskService implements BotTaskApi {
     }
 
     static String requireRegistered(Registry<?> registry, String what, String path, String id) {
-        ResourceLocation rl = ResourceLocation.tryParse(id);
+        Identifier rl = Identifier.tryParse(id);
         if (rl == null || !registry.containsKey(rl)) {
             throw ApiException.invalidParam(
                     path, ApiIssue.Code.INVALID_VALUE, "no " + what + " " + id + " in this game");

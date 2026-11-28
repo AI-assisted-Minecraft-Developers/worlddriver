@@ -73,7 +73,7 @@ final class HeldItem {
             return true;
         }
         for (int slot = 0; slot < 9; slot++) {
-            if (matches(inv.items.get(slot), itemId)) {
+            if (matches(inv.getNonEquipmentItems().get(slot), itemId)) {
                 hands.setSelectedSlot(slot); // client syncs the carried slot; server sets it directly
                 return true;
             }
@@ -82,9 +82,10 @@ final class HeldItem {
         // swap: the server body publishes the carried slot, the client body clicks. A bare
         // Inventory.pickSlot moved `selected` and the two stacks with neither, so the other side drifted.
         if (p.isCreative()) {
-            for (int slot = 9; slot < inv.items.size(); slot++) {
-                if (matches(inv.items.get(slot), itemId)) {
-                    return hands.holdItem(inv.items.get(slot).getItem()) && matches(inv.getSelected(), itemId);
+            for (int slot = 9; slot < inv.getNonEquipmentItems().size(); slot++) {
+                if (matches(inv.getNonEquipmentItems().get(slot), itemId)) {
+                    return hands.holdItem(inv.getNonEquipmentItems().get(slot).getItem())
+                            && matches(inv.getSelected(), itemId);
                 }
             }
         }

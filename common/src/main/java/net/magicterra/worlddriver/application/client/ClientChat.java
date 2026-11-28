@@ -21,11 +21,11 @@ import net.magicterra.worlddriver.application.client.ClientDriverApi.ChatReplies
 import net.magicterra.worlddriver.application.client.ClientDriverApi.ChatSendStart;
 import net.magicterra.worlddriver.game.ClientHop;
 import net.magicterra.worlddriver.game.ui.ClientChatLog;
-import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.tutorial.TutorialSteps;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Util;
 
 /**
  * Chat send/history and HUD-overlay dismissal for {@code mc.client.chat.*} and {@code mc.client.overlays}. Reads

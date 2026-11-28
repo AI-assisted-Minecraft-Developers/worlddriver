@@ -423,7 +423,7 @@ public final class ScreenContracts {
 
     // ------------------------------------------------------------------ input.slotClick
 
-    /** Vanilla's ClickType under the names a caller uses. */
+    /** Vanilla's ContainerInput under the names a caller uses. */
     @Named("ClickKind")
     public enum ClickKind implements WireName {
         PICKUP("pickup"),

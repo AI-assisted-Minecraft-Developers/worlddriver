@@ -14,7 +14,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.network.protocol.game.ClientboundBundlePacket;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -53,7 +53,7 @@ class JupiterBotMessagesTest {
     /** A mod's own payload, on a channel the bot never negotiated; only this test sends it. */
     private record MarkPayload(String mark) implements CustomPacketPayload {
         static final Type<MarkPayload> TYPE =
-                new Type<>(ResourceLocation.fromNamespaceAndPath(TestMod.MOD_ID, "bot_payload_mark"));
+                new Type<>(Identifier.fromNamespaceAndPath(TestMod.MOD_ID, "bot_payload_mark"));
 
         @Override
         public Type<MarkPayload> type() {

@@ -29,7 +29,7 @@ test("15_input_slot_click", { scene: ["wd.validation", "wd.validationIntegrated"
                 return null;
             }
 
-            ScriptTest.run("15_input_slot_click: rejects unknown ClickType", function (t) {
+            ScriptTest.run("15_input_slot_click: rejects unknown ContainerInput", function (t) {
                 var e = errorOf(function () {
                     Driver.client.input.slotClick({ slot: 0, button: 0, type: "wiggle" });
                 });

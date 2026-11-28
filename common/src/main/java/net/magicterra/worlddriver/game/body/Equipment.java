@@ -80,7 +80,7 @@ public interface Equipment {
             return true;
         }
         for (int s = 0; s < Inventory.getSelectionSize(); s++) {
-            if (inv.items.get(s).isEmpty()) {
+            if (inv.getNonEquipmentItems().get(s).isEmpty()) {
                 setSelectedSlot(s);
                 return true;
             }

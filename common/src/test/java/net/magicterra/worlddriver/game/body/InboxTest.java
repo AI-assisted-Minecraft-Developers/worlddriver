@@ -13,7 +13,7 @@ import net.minecraft.network.protocol.game.ClientboundBundlePacket;
 import net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -104,7 +104,7 @@ class InboxTest {
 
     /** A mod's payload sent every tick. */
     private record Often(int n) implements CustomPacketPayload {
-        static final Type<Often> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath("test", "often"));
+        static final Type<Often> TYPE = new Type<>(Identifier.fromNamespaceAndPath("test", "often"));
 
         @Override
         public Type<Often> type() {

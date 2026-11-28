@@ -369,8 +369,8 @@ public final class ExpectAlarms {
          */
         private static int bagSlot(Player lp, net.minecraft.world.item.Item it) {
             net.minecraft.world.entity.player.Inventory inv = lp.getInventory();
-            for (int s = 0; s < inv.items.size(); s++) {
-                if (inv.items.get(s).getItem() == it) {
+            for (int s = 0; s < inv.getNonEquipmentItems().size(); s++) {
+                if (inv.getNonEquipmentItems().get(s).getItem() == it) {
                     return s;
                 }
             }

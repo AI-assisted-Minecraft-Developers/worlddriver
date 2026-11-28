@@ -185,7 +185,8 @@ public final class CellRules {
      * deliberately not here — they describe where the bot is now, not where this future dig happens.
      */
     public static double breakCost(Level lvl, BlockPos p, BlockState s, Player pl, DigSnapshot snap) {
-        return breakCost(lvl, p, s, pl == null ? java.util.List.of() : pl.getInventory().items, snap);
+        return breakCost(
+                lvl, p, s, pl == null ? java.util.List.of() : pl.getInventory().getNonEquipmentItems(), snap);
     }
 
     /**
