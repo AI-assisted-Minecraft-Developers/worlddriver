@@ -102,7 +102,7 @@ public final class RecipeService implements RecipeApi {
         return api.requireServerHop()
                 .submit(
                         () -> {
-                            RecipeManager rm = level.getRecipeManager();
+                            RecipeManager rm = level.recipeAccess();
                             HolderLookup.Provider ra = level.registryAccess();
                             List<RecipeContracts.Recipe> out = new ArrayList<>();
                             for (RecipeHolder<?> h : rm.getRecipes()) {
@@ -134,10 +134,13 @@ public final class RecipeService implements RecipeApi {
 
     private RecipeContracts.Recipe recipe(RecipeHolder<?> h, Recipe<?> r, ItemStack res) {
         List<RecipeContracts.Ingredient> ings = new ArrayList<>();
-        List<Ingredient> list = r.getIngredients();
+        // A shaped recipe's slot index is its grid cell, so its blank cells keep their places here.
+        List<Optional<Ingredient>> list = r instanceof ShapedRecipe grid
+                ? grid.getIngredients()
+                : RecipeResolver.ingredients(r).stream().map(Optional::of).toList();
         for (int i = 0; i < list.size(); i++) {
-            Ingredient ing = list.get(i);
-            if (ing.isEmpty()) {
+            Ingredient ing = list.get(i).orElse(null);
+            if (ing == null || ing.isEmpty()) {
                 continue; // empty grid slot
             }
             ings.add(new RecipeContracts.Ingredient(
@@ -146,7 +149,7 @@ public final class RecipeService implements RecipeApi {
         boolean shaped = r instanceof ShapedRecipe;
         ShapedRecipe sr = shaped ? (ShapedRecipe) r : null;
         return new RecipeContracts.Recipe(
-                h.id().toString(),
+                h.id().identifier().toString(),
                 serializerId(r),
                 RecipeResolver.station(r),
                 new Stack(RegistryIds.itemId(res), res.getCount()),
@@ -169,7 +172,7 @@ public final class RecipeService implements RecipeApi {
                 steps.add(new CraftStep(
                         j.result(),
                         j.total(),
-                        j.recipe().id().toString(),
+                        j.recipe().id().identifier().toString(),
                         j.station(),
                         String.join(" + ", j.fromParts())));
             }
@@ -244,7 +247,7 @@ public final class RecipeService implements RecipeApi {
                                     target,
                                     p.count(),
                                     have,
-                                    level.getRecipeManager(),
+                                    level.recipeAccess(),
                                     level.registryAccess(),
                                     Stations.available(who, level));
                         },
@@ -275,7 +278,7 @@ public final class RecipeService implements RecipeApi {
     // mc.recipe.* describe one recipe while CraftProcess crafted another.
 
     private boolean recipeUsesIngredient(Recipe<?> r, String wantId) {
-        for (Ingredient ing : r.getIngredients()) {
+        for (Ingredient ing : RecipeResolver.ingredients(r)) {
             if (ing.isEmpty()) {
                 continue;
             }
@@ -300,11 +303,10 @@ public final class RecipeService implements RecipeApi {
         Set<String> want = new LinkedHashSet<>(accepts);
         for (var entry : BuiltInRegistries.ITEM.getTags().toList()) {
             Set<String> members = new LinkedHashSet<>();
-            entry.getSecond()
-                    .forEach(h ->
-                            members.add(BuiltInRegistries.ITEM.getKey(h.value()).toString()));
+            entry.forEach(
+                    h -> members.add(BuiltInRegistries.ITEM.getKey(h.value()).toString()));
             if (members.equals(want)) {
-                return entry.getFirst().location().toString();
+                return entry.key().location().toString();
             }
         }
         return null;
@@ -317,7 +319,7 @@ public final class RecipeService implements RecipeApi {
     private List<String> shapedPattern(ShapedRecipe sr) {
         int w = sr.getWidth();
         int h = sr.getHeight();
-        List<Ingredient> ings = sr.getIngredients();
+        List<Optional<Ingredient>> ings = sr.getIngredients();
         Map<String, Character> keyOf = new LinkedHashMap<>();
         char next = 'A';
         List<String> rows = new ArrayList<>();
@@ -325,8 +327,8 @@ public final class RecipeService implements RecipeApi {
             StringBuilder sb = new StringBuilder();
             for (int x = 0; x < w; x++) {
                 int i = y * w + x;
-                Ingredient ing = i < ings.size() ? ings.get(i) : Ingredient.EMPTY;
-                if (ing.isEmpty()) {
+                Ingredient ing = i < ings.size() ? ings.get(i).orElse(null) : null;
+                if (ing == null || ing.isEmpty()) {
                     sb.append(' ');
                     continue;
                 }

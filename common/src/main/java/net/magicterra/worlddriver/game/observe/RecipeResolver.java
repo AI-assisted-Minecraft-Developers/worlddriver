@@ -9,21 +9,29 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.util.context.ContextMap;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.ShapedRecipe;
+import net.minecraft.world.item.crafting.display.RecipeDisplay;
+import net.minecraft.world.item.crafting.display.SlotDisplayContext;
 
 /**
  * Single source of truth for "I want item X" → an ordered, dependency-first craft plan plus the leaf materials still
- * missing. Reads the game's own {@link RecipeManager} (server- or client-synced — both are authoritative), so it works
- * the same whether the {@code mc.recipe.resolve} verb runs it on the integrated server thread or
- * {@link net.magicterra.worlddriver.bot.behavior.CraftProcess} runs it on the client.
+ * missing. Reads the server's own {@link RecipeManager}, the only full recipe table (a client is sent none), so it
+ * works the same whether the {@code mc.recipe.resolve} verb runs it on the server thread or
+ * {@link net.magicterra.worlddriver.bot.behavior.CraftProcess} runs it for a body.
  *
  * <p>The verb ({@code api.RecipeService}) serializes a {@link Plan} to JSON; the process consumes the same {@link Job}s
  * (each carrying a live {@link RecipeHolder} for {@code handlePlaceRecipe}) to actually craft. Keeping one resolver
@@ -238,7 +246,7 @@ public final class RecipeResolver {
                     satisfied++;
                 }
             }
-            String id = h.id().toString();
+            String id = h.id().identifier().toString();
             boolean better = satisfied > bestScore
                     || (satisfied == bestScore && ings.size() < bestCount)
                     || (satisfied == bestScore
@@ -295,7 +303,7 @@ public final class RecipeResolver {
             Map<String, Integer> originalHave,
             Map<String, List<RecipeHolder<?>>> producers) {
         Map<String, Integer> counts = new LinkedHashMap<>();
-        for (Ingredient ing : r.getIngredients()) {
+        for (Ingredient ing : ingredients(r)) {
             if (ing.isEmpty()) {
                 continue;
             }
@@ -375,7 +383,7 @@ public final class RecipeResolver {
                 continue; // not craftable
             }
             for (RecipeHolder<?> h : ps) {
-                for (Ingredient ing : h.value().getIngredients()) {
+                for (Ingredient ing : ingredients(h.value())) {
                     if (ing.isEmpty()) {
                         continue;
                     }
@@ -392,7 +400,7 @@ public final class RecipeResolver {
 
     private static Map<String, Integer> distinctIngredients(Recipe<?> r) {
         Map<String, Integer> counts = new LinkedHashMap<>();
-        for (Ingredient ing : r.getIngredients()) {
+        for (Ingredient ing : ingredients(r)) {
             if (ing.isEmpty()) {
                 continue;
             }
@@ -407,18 +415,29 @@ public final class RecipeResolver {
 
     // === shared leaf helpers =================================================
 
+    /**
+     * The recipe's filled ingredient slots in order, a shaped grid's blank cells dropped. A shaped grid is read cell by
+     * cell because its placement info collapses to nothing when any one cell's tag is empty.
+     */
+    public static List<Ingredient> ingredients(Recipe<?> r) {
+        if (r instanceof ShapedRecipe sr) {
+            return sr.getIngredients().stream().flatMap(Optional::stream).toList();
+        }
+        return r.placementInfo().ingredients();
+    }
+
     /** The distinct item ids the ingredient accepts, in the ingredient's own order. */
     public static List<String> acceptedIds(Ingredient ing) {
         List<String> ids = new ArrayList<>();
-        for (ItemStack s : ing.getItems()) {
-            if (s.isEmpty()) {
-                continue;
+        ing.items().forEach((Holder<Item> h) -> {
+            if (h.value() == Items.AIR) {
+                return;
             }
-            String id = itemId(s);
+            String id = BuiltInRegistries.ITEM.getKey(h.value()).toString();
             if (!ids.contains(id)) {
                 ids.add(id);
             }
-        }
+        });
         return ids;
     }
 
@@ -461,7 +480,7 @@ public final class RecipeResolver {
             return sr.getWidth() <= 2 && sr.getHeight() <= 2;
         }
         int n = 0;
-        for (Ingredient ing : r.getIngredients()) {
+        for (Ingredient ing : ingredients(r)) {
             if (!ing.isEmpty()) {
                 n++;
             }
@@ -469,13 +488,23 @@ public final class RecipeResolver {
         return n <= 4;
     }
 
-    /** The recipe's result item, or null when computing it throws, as some dynamic recipes do. */
+    /**
+     * The recipe's result item as its first display shows it: empty for a dynamic recipe, which shows none, and null
+     * when resolving the display throws.
+     */
     public static ItemStack safeResult(Recipe<?> r, HolderLookup.Provider ra) {
         try {
-            return r.getResultItem(ra);
+            List<RecipeDisplay> shown = r.display();
+            if (shown.isEmpty()) {
+                return ItemStack.EMPTY;
+            }
+            ContextMap context = new ContextMap.Builder()
+                    .withParameter(SlotDisplayContext.REGISTRIES, ra)
+                    .create(SlotDisplayContext.CONTEXT);
+            return shown.get(0).result().resolveForFirstStack(context);
         } catch (RuntimeException e) {
             return null;
-        } // some dynamic recipes throw
+        }
     }
 
     private static void addMissing(Map<String, Integer> missing, String item, int n) {
