@@ -25,24 +25,25 @@ import java.util.concurrent.atomic.AtomicLong;
  */
 public final class FrameClock {
 
-    private static final AtomicLong DRAWN = new AtomicLong();
+    private static final Counter FRAMES = new Counter();
 
-    private static final Queue<CompletableFuture<Long>> WAITERS = new ConcurrentLinkedQueue<>();
+    /**
+     * Frames that drew the open screen. Not the same count: {@code GameRenderer.render} returns normally from a call
+     * that drew nothing when a frame limiter such as Dynamic FPS turns its {@code noRender} read true, and draws an
+     * overlay instead of the screen while one is up.
+     */
+    private static final Counter SCREEN_FRAMES = new Counter();
 
     private FrameClock() {}
 
     /** Called at the end of every rendered frame; see {@code GameRendererMixin}. */
     public static void frameDrawn() {
-        long now = DRAWN.incrementAndGet();
-        CompletableFuture<Long> w;
-        while ((w = WAITERS.poll()) != null) {
-            w.complete(now);
-        }
+        FRAMES.advance();
     }
 
     /** The number of frames drawn so far in this JVM. */
     public static long drawn() {
-        return DRAWN.get();
+        return FRAMES.count.get();
     }
 
     /**
@@ -51,17 +52,50 @@ public final class FrameClock {
      * client thread too, where it simply completes after this frame.
      */
     public static CompletableFuture<Long> after(long from, long timeoutMs) {
-        CompletableFuture<Long> f = new CompletableFuture<>();
-        WAITERS.add(f);
-        // A frame drawn between the caller reading `from` and the add above polled nothing for us.
-        if (DRAWN.get() > from) {
-            f.complete(DRAWN.get());
-        }
-        CompletableFuture.delayedExecutor(timeoutMs, TimeUnit.MILLISECONDS).execute(() -> {
-            if (f.complete(DRAWN.get())) {
-                WAITERS.remove(f);
+        return FRAMES.after(from, timeoutMs);
+    }
+
+    /** Called each time a screen has been drawn; see {@code ScreenMixin}. */
+    public static void screenDrawn() {
+        SCREEN_FRAMES.advance();
+    }
+
+    /** The number of times a screen has been drawn so far in this JVM. */
+    public static long screensDrawn() {
+        return SCREEN_FRAMES.count.get();
+    }
+
+    /** As {@link #after}, for a frame that drew the open screen. */
+    public static CompletableFuture<Long> afterScreen(long from, long timeoutMs) {
+        return SCREEN_FRAMES.after(from, timeoutMs);
+    }
+
+    private static final class Counter {
+        final AtomicLong count = new AtomicLong();
+
+        final Queue<CompletableFuture<Long>> waiters = new ConcurrentLinkedQueue<>();
+
+        void advance() {
+            long now = count.incrementAndGet();
+            CompletableFuture<Long> w;
+            while ((w = waiters.poll()) != null) {
+                w.complete(now);
             }
-        });
-        return f;
+        }
+
+        CompletableFuture<Long> after(long from, long timeoutMs) {
+            CompletableFuture<Long> f = new CompletableFuture<>();
+            waiters.add(f);
+            // A frame drawn between the caller reading `from` and the add above polled nothing for us.
+            if (count.get() > from) {
+                f.complete(count.get());
+            }
+            CompletableFuture.delayedExecutor(timeoutMs, TimeUnit.MILLISECONDS).execute(() -> {
+                if (f.complete(count.get())) {
+                    waiters.remove(f);
+                }
+            });
+            return f;
+        }
     }
 }

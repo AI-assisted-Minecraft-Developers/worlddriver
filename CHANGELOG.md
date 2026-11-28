@@ -5,6 +5,15 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2026-11-29
+
+- **A click by a walker's ref waits for a frame that draws the screen, not for any frame.** Dynamic FPS draws an
+  unfocused window once a second and lets the other frames return from the renderer having drawn nothing; the click
+  took the first of those as the frame that put the cursor on the element, so LDLib2's ModularUI, which picks the
+  hovered element only while it draws, sent the press to the element hovered before. A screen-route click on a server
+  button answered `handled` and the server never heard of it. The wait now counts frames in which the open screen
+  drew, and lasts up to 2.5 seconds instead of one.
+
 ## 2026-11-28
 
 - **`mc.client.input.click` at coordinates lets a frame draw with the cursor there first.** A screen that finds its

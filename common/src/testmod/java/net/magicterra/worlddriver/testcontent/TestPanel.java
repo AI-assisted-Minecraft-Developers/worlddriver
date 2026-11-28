@@ -2,10 +2,12 @@ package net.magicterra.worlddriver.testcontent;
 
 import java.util.List;
 import net.magicterra.worlddriver.api.game.ScreenTrees;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.gui.screens.Overlay;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
@@ -21,6 +23,12 @@ public final class TestPanel extends AbstractWidget {
 
     /** The system message that opens the panel's screen on the client. */
     public static final String OPEN = "wd.panelTest:open";
+
+    /**
+     * The system message that covers the screen for the milliseconds after it: frames go on, but none draws the panel,
+     * as when a frame limiter such as Dynamic FPS skips them, so its hovered part stays where it was.
+     */
+    public static final String COVER = "wd.panelTest:cover:";
 
     static {
         // Registered as the panel's class is first used, so on the client only; a mod registers from its client setup.
@@ -90,6 +98,30 @@ public final class TestPanel extends AbstractWidget {
     public static void received(String message) {
         if (message.startsWith(OPEN)) {
             Minecraft.getInstance().setScreen(new PanelScreen());
+        } else if (message.startsWith(COVER)) {
+            long until = Util.getMillis() + Long.parseLong(message.substring(COVER.length()));
+            Minecraft.getInstance().setOverlay(new Cover(until));
+        }
+    }
+
+    /** An overlay that draws nothing and lifts itself at {@code until}; the screen under it is not drawn meanwhile. */
+    private static final class Cover extends Overlay {
+        private final long until;
+
+        Cover(long until) {
+            this.until = until;
+        }
+
+        @Override
+        public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+            if (Util.getMillis() >= until) {
+                Minecraft.getInstance().setOverlay(null);
+            }
+        }
+
+        @Override
+        public boolean isPauseScreen() {
+            return false;
         }
     }
 

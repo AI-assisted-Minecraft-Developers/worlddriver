@@ -169,6 +169,40 @@ class JupiterClientTest {
         }
     }
 
+    @Test
+    @ResourceLock("wd.clientScreen")
+    void aClickByRefWaitsForAFrameThatDrawsTheScreen(Game game, Client client, Player player) {
+        ScreenBlockingApi screen = client.api(ScreenBlockingApi::of);
+        player.onServer(p -> {
+            p.sendSystemMessage(Component.literal(TestPanel.OPEN));
+            return null;
+        });
+        game.await()
+                .within(100)
+                .as("the client opens the panel")
+                .until(() -> screen.screenTree(new NoParams()).type().equals(Optional.of("PanelScreen")));
+        try {
+            ScreenContracts.ScreenTree tree = screen.screenTree(new NoParams());
+            assertInstanceOf(ClientContracts.Clicked.class, click(screen, node(tree, "Tab A")));
+            player.onServer(p -> {
+                p.sendSystemMessage(Component.literal(TestPanel.COVER + 1500));
+                return null;
+            });
+            game.await()
+                    .within(40)
+                    .as("the client covers the panel")
+                    .until(() -> screen.screenInfo(new NoParams()).overlayActive());
+            // Frames go on under the cover without drawing the panel, which still has Tab A hovered.
+            assertInstanceOf(ClientContracts.Clicked.class, click(screen, node(tree, "Tab B")));
+            assertEquals(
+                    Optional.of(true),
+                    node(screen.screenTree(new NoParams()), "Tab B").selected(),
+                    "the click waited for the panel to draw the cursor on Tab B");
+        } finally {
+            screen.closeScreen(new ScreenContracts.CloseParams(Optional.empty()));
+        }
+    }
+
     private static ScreenContracts.WidgetNode node(ScreenContracts.ScreenTree tree, String label) {
         return tree.nodes().stream()
                 .filter(n -> n.message().equals(Optional.of(label)))

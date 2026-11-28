@@ -68,8 +68,11 @@ public final class ClientInput {
     /** How long a click waits for the tick that carries its release before reporting it undelivered. */
     private static final long CLICK_RELEASE_MS = 2_000;
 
-    /** How long input at a walker's element waits for the frame that sees the cursor on it. */
-    private static final long HOVER_FRAME_MS = 1_000;
+    /**
+     * How long input at a walker's element waits for the frame that draws the screen with the cursor on it. Over a
+     * second: Dynamic FPS draws an unfocused window once a second by default.
+     */
+    private static final long HOVER_FRAME_MS = 2_500;
 
     /**
      * The named keys a caller may press, upper case. The modifiers are there under their GLFW names and the short ones:
@@ -300,8 +303,9 @@ public final class ClientInput {
             if (step.done() != null) {
                 return CompletableFuture.completedFuture(step.done());
             }
-            // A client that draws nothing in that time gets the input anyway; the reply's tree says what it did.
-            return FrameClock.after(step.parkedAt(), HOVER_FRAME_MS)
+            // A frame of the screen, not any frame: one that drew nothing or only an overlay leaves the hover where it
+            // was. A client that draws nothing in that time gets the input anyway; the reply's tree says what it did.
+            return FrameClock.afterScreen(step.parkedAt(), HOVER_FRAME_MS)
                     .thenComposeAsync(frame -> hop.submit(input, ctx), Util.backgroundExecutor());
         });
     }
@@ -317,7 +321,7 @@ public final class ClientInput {
                     new Refused(ClientRefusal.NO_TARGET, aim.refusal().get()), -1);
         }
         parkCursor(Minecraft.getInstance(), aim.x(), aim.y());
-        return new Hovered(null, FrameClock.drawn());
+        return new Hovered(null, FrameClock.screensDrawn());
     }
 
     /** Client thread. */
@@ -333,7 +337,7 @@ public final class ClientInput {
             return new Hovered(input.get(), -1);
         }
         parkCursor(mc, x, y);
-        return new Hovered(null, FrameClock.drawn());
+        return new Hovered(null, FrameClock.screensDrawn());
     }
 
     /** Put the cursor at GUI {@code x}/{@code y} as a moved mouse would, hover included. Client thread. */

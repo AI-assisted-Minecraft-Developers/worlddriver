@@ -105,13 +105,6 @@ On an LDLib TextField (seen on a guild settings colour box), the tree's `value` 
 `typeText`, and Ctrl+A does not select all, so the only way to clear it is backspace. `replaceText` reaches vanilla
 text boxes only; replacing a walker's element needs a value hook on `ScreenTrees.Walker`.
 
-### An LDLib server-click button once ignored five screen-route clicks
-
-On 0.1.0-alpha.40, five screen-route clicks on a `setOnServerClick` button answered `handled` and did nothing, and a
-raw-route click in the same open menu then worked. It did not recur on alpha.56 in six clicks on each route, and no
-change between the two explains it. If it recurs, log the server's handling of LDLib's `PacketUIRPCEvent` with a
-JDWP logpoint to see whether the event reaches the server.
-
 ### `mc.bot.mine` reports a protected cell and a slow one alike
 
 A dig a claim cancels and a dig too hard to finish both fail as `process_failed` "held the dig … for 200 ticks".

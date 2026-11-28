@@ -9,7 +9,8 @@
     "client.GameRendererMixin",
     "client.GuiMixin",
     "client.LocalPlayerMixin",
-    "client.MinecraftMixin"
+    "client.MinecraftMixin",
+    "client.ScreenMixin"
   ],
   "mixins": [
     "MobMixin",
