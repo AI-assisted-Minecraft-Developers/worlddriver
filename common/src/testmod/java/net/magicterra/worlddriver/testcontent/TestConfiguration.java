@@ -28,7 +28,7 @@ public final class TestConfiguration {
     /** Called once by each loader's test content, with the task's registration. */
     public static void install() {
         TestPlayerEvents.addJoinListener(player -> {
-            String name = player.getGameProfile().getName();
+            String name = player.getGameProfile().name();
             if (LOADED.contains(name)) {
                 LOADED_AT_JOIN.add(name);
             }

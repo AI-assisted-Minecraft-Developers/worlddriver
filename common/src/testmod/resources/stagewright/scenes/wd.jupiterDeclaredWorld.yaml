@@ -5,7 +5,7 @@ world:
   seed: 5471
   structures: false
   difficulty: hard
-  gamerules: { keepInventory: true, randomTickSpeed: 0 }
+  gamerules: { keep_inventory: true, random_tick_speed: 0 }
   datapacks:
     enable: [trade_rebalance]
   time: { at: noon, frozen: true }

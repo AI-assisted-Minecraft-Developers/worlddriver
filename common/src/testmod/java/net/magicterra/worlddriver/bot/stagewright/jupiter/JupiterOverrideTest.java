@@ -8,7 +8,7 @@ import net.magicterra.stagewright.test.DependsOn;
 import net.magicterra.stagewright.test.Game;
 import net.magicterra.stagewright.test.Locks;
 import net.magicterra.stagewright.test.Scene;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.ResourceLock;
 
@@ -16,31 +16,34 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 @Scene("wd.jupiterSmoke")
 class JupiterOverrideTest {
 
-    private static boolean fireTickBefore;
+    private static int fireSpreadBefore;
 
     @Test
     void anOverrideWithoutItsLockIsRefused(Game game) {
-        IllegalStateException e =
-                assertThrows(IllegalStateException.class, () -> game.override(GameRules.RULE_DOFIRETICK, false));
+        IllegalStateException e = assertThrows(
+                IllegalStateException.class, () -> game.override(GameRules.FIRE_SPREAD_RADIUS_AROUND_PLAYER, 0));
         assertTrue(e.getMessage().contains("@ResourceLock(Locks.WORLD_RULES)"), e.getMessage());
     }
 
     @Test
     @ResourceLock(Locks.WORLD_RULES)
     void anOverrideHoldsForTheTest(Game game) {
-        fireTickBefore = game.onServer(server -> server.getGameRules().getBoolean(GameRules.RULE_DOFIRETICK));
-        game.override(GameRules.RULE_DOFIRETICK, !fireTickBefore);
-        game.override(GameRules.RULE_DOFIRETICK, fireTickBefore);
-        game.override(GameRules.RULE_DOFIRETICK, !fireTickBefore);
-        assertEquals(
-                !fireTickBefore, game.onServer(server -> server.getGameRules().getBoolean(GameRules.RULE_DOFIRETICK)));
+        fireSpreadBefore =
+                game.onServer(server -> server.getGameRules().get(GameRules.FIRE_SPREAD_RADIUS_AROUND_PLAYER));
+        // The fire-tick switch became this radius; 0 is "off" and 128 its default "on".
+        int flipped = fireSpreadBefore == 0 ? 128 : 0;
+        game.override(GameRules.FIRE_SPREAD_RADIUS_AROUND_PLAYER, flipped);
+        game.override(GameRules.FIRE_SPREAD_RADIUS_AROUND_PLAYER, fireSpreadBefore);
+        game.override(GameRules.FIRE_SPREAD_RADIUS_AROUND_PLAYER, flipped);
+        int held = game.onServer(server -> server.getGameRules().get(GameRules.FIRE_SPREAD_RADIUS_AROUND_PLAYER));
+        assertEquals(flipped, held);
     }
 
     @Test
     @DependsOn("anOverrideHoldsForTheTest")
     @ResourceLock(Locks.WORLD_RULES)
     void andIsUndoneWhenItEnds(Game game) {
-        assertEquals(
-                fireTickBefore, game.onServer(server -> server.getGameRules().getBoolean(GameRules.RULE_DOFIRETICK)));
+        int after = game.onServer(server -> server.getGameRules().get(GameRules.FIRE_SPREAD_RADIUS_AROUND_PLAYER));
+        assertEquals(fireSpreadBefore, after);
     }
 }

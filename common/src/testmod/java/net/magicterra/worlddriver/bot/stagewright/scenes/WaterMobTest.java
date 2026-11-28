@@ -14,6 +14,7 @@ import net.magicterra.worlddriver.bot.stagewright.kit.Settings;
 import net.magicterra.worlddriver.bot.stagewright.kit.Staging;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.block.Blocks;
@@ -215,11 +216,11 @@ class WaterMobTest {
     private static Mob spawn(Game game, Plot plot, EntityType<? extends Mob> type, BlockPos at) {
         Mob mob = game.onServer(s -> {
             ServerLevel level = s.getLevel(plot.dimension());
-            Mob m = type.create(level);
+            Mob m = type.create(level, EntitySpawnReason.COMMAND);
             if (m == null) {
                 throw new IllegalStateException(type + " created no entity");
             }
-            m.moveTo(at.getX() + 0.5, at.getY() + 0.1, at.getZ() + 0.5, -90f, 0f);
+            m.snapTo(at.getX() + 0.5, at.getY() + 0.1, at.getZ() + 0.5, -90f, 0f);
             m.setInvulnerable(true);
             m.setPersistenceRequired();
             level.addFreshEntity(m);

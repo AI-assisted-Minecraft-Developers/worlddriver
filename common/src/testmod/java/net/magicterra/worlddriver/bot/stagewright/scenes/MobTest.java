@@ -18,6 +18,7 @@ import net.magicterra.worlddriver.testcontent.NpcContent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.block.Blocks;
@@ -449,11 +450,11 @@ class MobTest {
         BlockPos o = plot.at(0, 0, 0);
         Mob mob = game.onServer(s -> {
             ServerLevel level = s.getLevel(plot.dimension());
-            Mob m = type.create(level);
+            Mob m = type.create(level, EntitySpawnReason.COMMAND);
             if (m == null) {
                 throw new IllegalStateException(type + " created no entity");
             }
-            m.moveTo(o.getX() + 0.5, o.getY(), o.getZ() + 0.5, -90f, 0f);
+            m.snapTo(o.getX() + 0.5, o.getY(), o.getZ() + 0.5, -90f, 0f);
             m.setInvulnerable(true);
             m.setPersistenceRequired();
             level.addFreshEntity(m);
@@ -467,11 +468,11 @@ class MobTest {
     private static Mob spawnStill(Game game, Plot plot, EntityType<? extends Mob> type, BlockPos foot) {
         Mob mob = game.onServer(s -> {
             ServerLevel level = s.getLevel(plot.dimension());
-            Mob m = type.create(level);
+            Mob m = type.create(level, EntitySpawnReason.COMMAND);
             if (m == null) {
                 throw new IllegalStateException(type + " created no entity");
             }
-            m.moveTo(foot.getX() + 0.5, foot.getY(), foot.getZ() + 0.5, 90f, 0f);
+            m.snapTo(foot.getX() + 0.5, foot.getY(), foot.getZ() + 0.5, 90f, 0f);
             m.setInvulnerable(true);
             m.setPersistenceRequired();
             m.setNoAi(true);

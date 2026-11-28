@@ -100,7 +100,7 @@ class ClientRouteTest {
                 result(awaitEnd(game, client, actionId(back), 200, null)).get(PLAN_ID));
         BlockPos off = plot.at(12, GROUND + 1, -6);
         player.runOnServer(
-                p -> p.teleportTo(p.serverLevel(), off.getX() + 0.5, off.getY(), off.getZ() + 0.5, Set.of(), 90f, 0f));
+                p -> p.teleportTo(p.level(), off.getX() + 0.5, off.getY(), off.getZ() + 0.5, Set.of(), 90f, 0f, true));
         rig.sync(20);
         Map<String, Object> declined = Calls.byName(client.registry(), "mc.bot.goto", Map.of(PLAN_ID, backId));
         game.check(

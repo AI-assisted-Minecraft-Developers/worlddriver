@@ -5,7 +5,6 @@ import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.client.renderer.entity.PiglinRenderer;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Mob;
 
 /**
@@ -15,30 +14,21 @@ import net.minecraft.world.entity.Mob;
 public final class NpcContentClient {
     private NpcContentClient() {}
 
-    /** A piglin's look for the driven piglin; nothing for the stand-ins, which are only ever measured. */
+    /**
+     * A piglin's look for the driven piglin; nothing for the stand-ins, which are only ever measured. Vanilla's piglin
+     * renderer picks its texture from the render state, not the entity type, so it draws the driven piglin unchanged.
+     */
     @SuppressWarnings("unchecked")
     public static <T extends Mob> EntityRendererProvider<T> renderer(NpcContent.Npc<T> npc) {
-        // Renderer draws any Mob, so handing it out for T is sound; the cast only narrows its type argument.
+        // Only the driven piglin, a Piglin, is drawn this way, so handing the renderer out for T is sound.
         if (npc.drawnAsPiglin()) {
-            return ctx -> (EntityRenderer<T>) (EntityRenderer<?>) new Renderer(ctx);
+            return ctx -> (EntityRenderer<T, ?>) (EntityRenderer<?, ?>) new PiglinRenderer(
+                    ctx,
+                    ModelLayers.PIGLIN,
+                    ModelLayers.PIGLIN_BABY,
+                    ModelLayers.PIGLIN_ARMOR,
+                    ModelLayers.PIGLIN_BABY_ARMOR);
         }
         return NoopRenderer::new;
-    }
-
-    /**
-     * A piglin's model and texture. Vanilla's renderer looks the texture up by entity type and throws for a type it
-     * does not know, so the one lookup is overridden and nothing else.
-     */
-    static final class Renderer extends PiglinRenderer {
-        private static final Identifier TEXTURE = Identifier.withDefaultNamespace("textures/entity/piglin/piglin.png");
-
-        Renderer(EntityRendererProvider.Context ctx) {
-            super(ctx, ModelLayers.PIGLIN, ModelLayers.PIGLIN_INNER_ARMOR, ModelLayers.PIGLIN_OUTER_ARMOR, false);
-        }
-
-        @Override
-        public Identifier getTextureLocation(Mob mob) {
-            return TEXTURE;
-        }
     }
 }

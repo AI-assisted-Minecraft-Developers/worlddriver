@@ -771,10 +771,10 @@ class CoreTest {
         SceneBot bot = SceneBot.spawn(game, plot.at(0, 1, 0));
         String name = game.onServer(s -> {
             ServerPlayer p = bot.player();
-            p.getInventory().items.set(9, new ItemStack(Items.DIAMOND, 5));
-            p.getInventory().items.set(20, new ItemStack(Items.EMERALD, 7));
-            p.getInventory().items.set(35, new ItemStack(Items.GOLD_INGOT, 3));
-            return p.getGameProfile().getName();
+            p.getInventory().getNonEquipmentItems().set(9, new ItemStack(Items.DIAMOND, 5));
+            p.getInventory().getNonEquipmentItems().set(20, new ItemStack(Items.EMERALD, 7));
+            p.getInventory().getNonEquipmentItems().set(35, new ItemStack(Items.GOLD_INGOT, 3));
+            return p.getGameProfile().name();
         });
         Map<String, Object> obs = Calls.byName(game.registry(), "mc.observe.player", Map.of("name", name));
         Object rows = obs.get("player") instanceof Map<?, ?> p ? p.get("inventory") : null;
@@ -814,7 +814,7 @@ class CoreTest {
         plot.fill(-1, 0, -1, 1, 0, 1, Blocks.STONE);
         Settings.pin(game);
         SceneBot bot = SceneBot.spawn(game, plot.at(0, 1, 0));
-        String name = game.onServer(s -> bot.player().getGameProfile().getName());
+        String name = game.onServer(s -> bot.player().getGameProfile().name());
         bot.unpark();
 
         game.await()
@@ -835,7 +835,9 @@ class CoreTest {
 
         game.runOnServer(s -> {
             ServerPlayer p = bot.player();
-            p.getInventory().items.set(p.getInventory().selected, new ItemStack(Items.NETHERITE_SWORD));
+            p.getInventory()
+                    .getNonEquipmentItems()
+                    .set(p.getInventory().getSelectedSlot(), new ItemStack(Items.NETHERITE_SWORD));
         });
         game.await()
                 .within(60)

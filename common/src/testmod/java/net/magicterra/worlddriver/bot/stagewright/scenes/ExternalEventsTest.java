@@ -20,8 +20,9 @@ import net.magicterra.worlddriver.bot.stagewright.kit.Settings;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import org.junit.jupiter.api.Test;
@@ -48,7 +49,7 @@ class ExternalEventsTest {
         long cursor = cursor(game);
         SceneBot bot = SceneBot.spawn(game, plot.at(0, 1, 0));
         // The player's own profile name, which is the bot's roster name.
-        String name = bot.onServer(p -> p.getGameProfile().getName());
+        String name = bot.onServer(p -> p.getGameProfile().name());
         List<EventContracts.Event> joined = since(game, cursor, "player.join");
         long joins = joined.stream().filter(e -> name.equals(data(e))).count();
         if (joins != 1) {
@@ -152,7 +153,7 @@ class ExternalEventsTest {
         long cursor = cursor(game);
         BlockPos where = game.onServer(s -> {
             ServerLevel level = s.getLevel(plot.dimension());
-            Pig pig = EntityType.PIG.create(level);
+            Pig pig = EntityType.PIG.create(level, EntitySpawnReason.COMMAND);
             if (pig == null) {
                 fail("rig broken: no pig");
             }

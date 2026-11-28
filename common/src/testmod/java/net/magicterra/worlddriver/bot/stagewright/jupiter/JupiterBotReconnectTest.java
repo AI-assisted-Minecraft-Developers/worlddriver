@@ -37,12 +37,12 @@ class JupiterBotReconnectTest {
         final ServerPlayer before = bot.onServer(p -> p);
         List<String> events = new CopyOnWriteArrayList<>();
         Consumer<ServerPlayer> left = p -> {
-            if (NAME.equals(p.getGameProfile().getName())) {
+            if (NAME.equals(p.getGameProfile().name())) {
                 events.add("left with " + p.getInventory().countItem(Items.DIAMOND));
             }
         };
         Consumer<ServerPlayer> joined = p -> {
-            if (NAME.equals(p.getGameProfile().getName())) {
+            if (NAME.equals(p.getGameProfile().name())) {
                 events.add("joined with " + p.getInventory().countItem(Items.DIAMOND));
             }
         };

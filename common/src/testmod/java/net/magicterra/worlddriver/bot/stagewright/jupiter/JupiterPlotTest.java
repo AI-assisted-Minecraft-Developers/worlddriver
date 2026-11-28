@@ -11,8 +11,8 @@ import net.magicterra.stagewright.test.Scene;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import org.junit.jupiter.api.Test;
@@ -38,8 +38,8 @@ class JupiterPlotTest {
         assertTrue(empty, "every cell of " + plot + " is air");
 
         plot.fill(0, 0, 0, 7, 0, 7, Blocks.STONE).place(3, 1, 3, Blocks.CHEST);
-        boolean spawned = game.onServer(
-                server -> EntityType.PIG.spawn(server.overworld(), plot.at(4, 1, 4), MobSpawnType.COMMAND) != null);
+        boolean spawned = game.onServer(server ->
+                EntityType.PIG.spawn(server.overworld(), plot.at(4, 1, 4), EntitySpawnReason.COMMAND) != null);
         assertTrue(spawned, "a pig stands in the plot");
         assertEquals(
                 "minecraft:chest",

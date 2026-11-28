@@ -36,7 +36,7 @@ class JupiterBotMessagesTest {
     void botKeepsTheLinesItIsSentUntilCleared(@Bot.Parked Bot bot) {
         String mark = "wdMessagesSent";
         bot.runOnServer(p -> {
-            p.displayClientMessage(Component.translatable("x." + mark), true);
+            p.sendSystemMessage(Component.translatable("x." + mark), true);
             p.sendSystemMessage(Component.literal("system " + mark));
         });
         List<Bot.Message> lines = marked(bot, mark);
@@ -86,7 +86,7 @@ class JupiterBotMessagesTest {
                                 m.kind() == Bot.Message.Kind.CHAT && m.plain().equals("[Server] " + mark)),
                 () -> "/say as chat, decorated: " + bot.messages());
 
-        bot.runOnServer(p -> p.kill());
+        bot.runOnServer(p -> p.kill(p.level()));
         bot.respawn();
         assertFalse(
                 marked(bot, mark).isEmpty(),

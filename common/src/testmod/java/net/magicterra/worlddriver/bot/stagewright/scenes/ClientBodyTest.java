@@ -49,7 +49,7 @@ class ClientBodyTest {
         game.check(alive instanceof Accepted, "A: while the player is alive, goto accepts the request: " + alive);
         cancel(rig, alive);
 
-        player.runOnServer(p -> p.kill());
+        player.runOnServer(p -> p.kill(p.level()));
         game.await().within(60).as("the player dies").until(() -> player.<Boolean>onServer(p -> p.isDeadOrDying()));
         rig.sync(15);
         ActionResponse<GotoContracts.Result> dead = walkTo(rig, start);
@@ -94,7 +94,7 @@ class ClientBodyTest {
         ClientRig rig = ClientRig.adopt(game, client, player, start, 0f);
         rig.sync(20);
 
-        player.runOnServer(p -> p.kill());
+        player.runOnServer(p -> p.kill(p.level()));
         game.await().within(60).as("the player dies").until(() -> player.<Boolean>onServer(p -> p.isDeadOrDying()));
         rig.sync(40);
         game.check(
@@ -108,7 +108,7 @@ class ClientBodyTest {
             return player.<Boolean>onServer(p -> !p.isDeadOrDying());
         });
         double fromSpawn = player.onServer(p -> {
-            BlockPos spawn = p.serverLevel().getSharedSpawnPos();
+            BlockPos spawn = p.level().getRespawnData().pos();
             return Math.hypot(p.getX() - spawn.getX(), p.getZ() - spawn.getZ());
         });
         reporter.publishEntry("respawn.ticks", String.valueOf(waited[0]));
@@ -144,7 +144,7 @@ class ClientBodyTest {
                 .as("the lethal hit lands")
                 .until(() -> player.<Boolean>onServer(p -> {
                     p.invulnerableTime = 0;
-                    return p.hurt(p.damageSources().generic(), 1000f);
+                    return p.hurtServer(p.level(), p.damageSources().generic(), 1000f);
                 }));
         boolean alive = player.onServer(p -> !p.isDeadOrDying());
         int totems = player.onServer(p -> p.getInventory().countItem(Items.TOTEM_OF_UNDYING));

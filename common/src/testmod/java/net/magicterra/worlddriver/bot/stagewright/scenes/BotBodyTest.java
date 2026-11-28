@@ -18,13 +18,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
@@ -55,12 +56,11 @@ class BotBodyTest {
         SceneArena.buildFloor(plot, 0, 0, 0);
         SceneBot bot = hurtable(game, plot, 0);
         bot.give(Items.DIAMOND, 3);
-        game.runOnServer(server ->
-                server.getGameRules().getRule(GameRules.RULE_KEEPINVENTORY).set(false, server));
+        game.runOnServer(server -> server.getGameRules().set(GameRules.KEEP_INVENTORY, false, server));
 
         float hurt = game.onServer(server -> {
             ServerPlayer p = bot.player();
-            assertTrue(p.hurt(p.damageSources().generic(), 4.0F), "a generic hit lands on the bot");
+            assertTrue(p.hurtServer(p.level(), p.damageSources().generic(), 4.0F), "a generic hit lands on the bot");
             return p.getHealth();
         });
         assertEquals(16.0F, hurt, "the hit took 4 of 20 health");
@@ -76,7 +76,7 @@ class BotBodyTest {
                 .within(40)
                 .as("the bot's diamonds lie where it died")
                 .until(() -> game.onServerHolds(
-                        s -> dead.serverLevel().getEntitiesOfClass(ItemEntity.class, new AABB(at).inflate(3)).stream()
+                        s -> dead.level().getEntitiesOfClass(ItemEntity.class, new AABB(at).inflate(3)).stream()
                                 .anyMatch(i -> i.getItem().is(Items.DIAMOND))));
         game.ticks(30);
         assertTrue(
@@ -120,8 +120,7 @@ class BotBodyTest {
         plot.fill(3, 0, -1, 8, 0, 1, Blocks.STONE);
         plot.fill(-10, -10, -5, 10, -10, 5, Blocks.STONE);
         SceneBot bot = hurtable(game, plot, -4);
-        game.runOnServer(server ->
-                server.getGameRules().getRule(GameRules.RULE_KEEPINVENTORY).set(false, server));
+        game.runOnServer(server -> server.getGameRules().set(GameRules.KEEP_INVENTORY, false, server));
         // A brain that has run once has a view of the world through the player it drove then.
         bot.tick(5);
         ServerPlayer dead = game.onServer(server -> {
@@ -216,7 +215,7 @@ class BotBodyTest {
             ServerPlayer p = bot.player();
             p.getAbilities().invulnerable = true;
             p.onUpdateAbilities();
-            return p.hurt(p.damageSources().generic(), 4.0F);
+            return p.hurtServer(p.level(), p.damageSources().generic(), 4.0F);
         });
         assertFalse(landed, "an invulnerable player takes no generic damage");
     }
@@ -251,8 +250,8 @@ class BotBodyTest {
         // Vanilla counts a raised shield as blocking only after five ticks of use.
         blocking.step(6);
         double[] pushed = game.onServer(server -> {
-            Zombie zombie = EntityType.ZOMBIE.create(server.overworld());
-            zombie.moveTo(plot.at(0, 1, 3).getCenter());
+            Zombie zombie = EntityType.ZOMBIE.create(server.overworld(), EntitySpawnReason.COMMAND);
+            zombie.snapTo(plot.at(0, 1, 3).getCenter());
             server.overworld().addFreshEntity(zombie);
             double[] speeds = new double[2];
             int i = 0;

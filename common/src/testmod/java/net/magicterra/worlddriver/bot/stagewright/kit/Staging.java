@@ -24,7 +24,7 @@ public final class Staging {
     /** How many of {@code item} the main inventory holds — not the armour or offhand, unlike {@code Body.count}. */
     public static int countItem(ServerPlayer player, Item item) {
         int n = 0;
-        for (ItemStack stack : player.getInventory().items) {
+        for (ItemStack stack : player.getInventory().getNonEquipmentItems()) {
             if (stack.is(item)) {
                 n += stack.getCount();
             }

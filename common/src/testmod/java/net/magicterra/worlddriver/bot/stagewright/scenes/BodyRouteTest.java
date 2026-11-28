@@ -208,7 +208,7 @@ class BodyRouteTest {
                         + empty);
 
         // The hand verbs: the server-side player takes a stack up from its hotbar and turns.
-        player.runOnServer(p -> p.getInventory().items.set(5, new ItemStack(Items.STONE, 4)));
+        player.runOnServer(p -> p.getInventory().getNonEquipmentItems().set(5, new ItemStack(Items.STONE, 4)));
         Map<String, Object> hold =
                 ByName.call(api, "mc.bot.holdItem", Map.of(BOT, player.ref(), "item", "minecraft:stone"));
         Map<String, Object> look = ByName.call(api, "mc.bot.lookAt", Map.of(BOT, player.ref(), "yaw", 90, "pitch", 10));

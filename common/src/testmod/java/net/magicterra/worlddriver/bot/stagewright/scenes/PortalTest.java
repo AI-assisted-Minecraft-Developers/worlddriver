@@ -119,8 +119,8 @@ class PortalTest {
         game.runOnServer(s -> {
             final ServerLevel level = bot.level();
             ServerPlayer fp = bot.player();
-            fp.getInventory().items.set(0, new ItemStack(Items.FLINT_AND_STEEL, 1));
-            fp.getInventory().selected = 0;
+            fp.getInventory().getNonEquipmentItems().set(0, new ItemStack(Items.FLINT_AND_STEEL, 1));
+            fp.getInventory().setSelectedSlot(0);
 
             bot.hold(Items.FLINT_AND_STEEL);
             bot.lookAt(hearth);
@@ -149,7 +149,7 @@ class PortalTest {
             reporter.publishEntry(
                     "transit",
                     ticked + " ticks" + (ticked >= budget ? " (budget exhausted)" : "")
-                            + ", " + arrived.location() + SPACE + at.toShortString() + ", standing in "
+                            + ", " + arrived.identifier() + SPACE + at.toShortString() + ", standing in "
                             + fp.level().getBlockState(at).getBlock() + " on "
                             + fp.level().getBlockState(at.below()).getBlock()
                             + "; the portal is "
@@ -266,13 +266,13 @@ class PortalTest {
 
     /** Gives the builder its pickaxe, bucket, flint-and-steel and three stacks of cobblestone. */
     private static void stockBuilder(ServerPlayer fp) {
-        fp.getInventory().items.set(0, new ItemStack(Items.STONE_PICKAXE, 1));
-        fp.getInventory().items.set(1, new ItemStack(Items.BUCKET, 1));
-        fp.getInventory().items.set(2, new ItemStack(Items.FLINT_AND_STEEL, 1));
+        fp.getInventory().getNonEquipmentItems().set(0, new ItemStack(Items.STONE_PICKAXE, 1));
+        fp.getInventory().getNonEquipmentItems().set(1, new ItemStack(Items.BUCKET, 1));
+        fp.getInventory().getNonEquipmentItems().set(2, new ItemStack(Items.FLINT_AND_STEEL, 1));
         for (int slot = 3; slot <= 5; slot++) {
-            fp.getInventory().items.set(slot, new ItemStack(Items.COBBLESTONE, 64));
+            fp.getInventory().getNonEquipmentItems().set(slot, new ItemStack(Items.COBBLESTONE, 64));
         }
-        fp.getInventory().selected = 0;
+        fp.getInventory().setSelectedSlot(0);
     }
 
     /** Places the backing slab, bottom-up, noting each block that did not go in. */
@@ -559,8 +559,8 @@ class PortalTest {
         game.runOnServer(s -> {
             ServerLevel level = bot.level();
             ServerPlayer fp = bot.player();
-            fp.getInventory().items.set(0, new ItemStack(Items.ENDER_EYE, 12));
-            fp.getInventory().selected = 0;
+            fp.getInventory().getNonEquipmentItems().set(0, new ItemStack(Items.ENDER_EYE, 12));
+            fp.getInventory().setSelectedSlot(0);
 
             setEyes(bot, level, fp, frames);
             assertTrue(
@@ -585,7 +585,7 @@ class PortalTest {
             bot.moveTo(Level.OVERWORLD, plot.at(3, 1, 3));
             reporter.publishEntry(
                     "transit",
-                    ticked + " ticks" + (ticked >= budget ? " (budget exhausted)" : "") + ", " + arrived.location()
+                    ticked + " ticks" + (ticked >= budget ? " (budget exhausted)" : "") + ", " + arrived.identifier()
                             + SPACE + at.toShortString() + " on " + underfoot);
 
             assertEquals(Level.END, arrived, "the driven bot crosses into the End within " + budget + " ticks");
@@ -640,7 +640,7 @@ class PortalTest {
                 .snapshot(new WorldContracts.SnapshotParams(
                         Targets.pos(from),
                         Targets.pos(to),
-                        Optional.of(dimension.location().toString()),
+                        Optional.of(dimension.identifier().toString()),
                         Optional.of(id),
                         true,
                         false)));

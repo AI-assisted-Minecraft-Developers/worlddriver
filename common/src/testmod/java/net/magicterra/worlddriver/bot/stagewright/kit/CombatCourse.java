@@ -229,8 +229,8 @@ public record CombatCourse(
             int near = 0;
             int inRange = 0;
             List<CourseRecorder.MobAt> at = new ArrayList<>();
-            for (Entity e : p.serverLevel().getAllEntities()) {
-                if (!e.getTags().contains(tag) || !(e instanceof LivingEntity l) || l.isDeadOrDying()) {
+            for (Entity e : p.level().getAllEntities()) {
+                if (!e.entityTags().contains(tag) || !(e instanceof LivingEntity l) || l.isDeadOrDying()) {
                     continue;
                 }
                 double d = e.distanceTo(p);
@@ -261,7 +261,8 @@ public record CombatCourse(
         game.runOnServer(s -> {
             List<Entity> gone = new ArrayList<>();
             for (Entity e : s.overworld().getAllEntities()) {
-                if (!(e instanceof ServerPlayer) && (e.getTags().contains(tag) || box.intersects(e.getBoundingBox()))) {
+                if (!(e instanceof ServerPlayer)
+                        && (e.entityTags().contains(tag) || box.intersects(e.getBoundingBox()))) {
                     gone.add(e);
                 }
             }

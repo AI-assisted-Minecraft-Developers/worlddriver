@@ -177,7 +177,7 @@ test(
     (t) => {
         t.overrideTime(1234);
         t.expect(dayTime(t)).equals(1234);
-        t.override("randomTickSpeed", 0);
+        t.override("random_tick_speed", 0);
     }
 );
 

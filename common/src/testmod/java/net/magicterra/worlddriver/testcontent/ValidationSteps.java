@@ -57,7 +57,7 @@ public final class ValidationSteps {
                 return null;
             }
             ServerPlayer player = players.get(0);
-            player.teleportTo(s.overworld(), tx, ty, tz, Set.of(), 0f, 0f);
+            player.teleportTo(s.overworld(), tx, ty, tz, Set.of(), 0f, 0f, true);
             double d = player.position().distanceTo(new Vec3(tx, ty, tz));
             return d > 1.0
                     ? "asked for (" + tx + ", " + ty + ", " + tz + "), ended at " + player.position() + " ("

@@ -3,11 +3,13 @@ package net.magicterra.worlddriver.testcontent;
 import java.util.List;
 import net.magicterra.worlddriver.api.game.ScreenTrees;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Overlay;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
 
@@ -113,7 +115,7 @@ public final class TestPanel extends AbstractWidget {
         }
 
         @Override
-        public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
             if (Util.getMillis() >= until) {
                 Minecraft.getInstance().setOverlay(null);
             }
@@ -166,7 +168,7 @@ public final class TestPanel extends AbstractWidget {
      * input that does not let a frame draw with the cursor on the part first misses it.
      */
     @Override
-    public boolean mouseClicked(double x, double y, int button) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         Part hit = hovered;
         typing = hit == field;
         if (hit == tabA || hit == tabB) {
@@ -180,16 +182,16 @@ public final class TestPanel extends AbstractWidget {
     }
 
     @Override
-    public boolean charTyped(char c, int modifiers) {
+    public boolean charTyped(CharacterEvent event) {
         if (!typing) {
             return false;
         }
-        text.append(c);
+        text.append(event.codepointAsString());
         return true;
     }
 
     @Override
-    protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         hovered = under(mouseX, mouseY);
         g.fill(getX(), getY(), getX() + width, getY() + height, 0xFF202020);
         for (Part p : parts) {
@@ -199,10 +201,10 @@ public final class TestPanel extends AbstractWidget {
         }
     }
 
-    private void draw(GuiGraphics g, Part p) {
+    private void draw(GuiGraphicsExtractor g, Part p) {
         g.fill(p.left, p.top, p.left + p.width, p.top + p.height, p == tab ? 0xFF4060A0 : 0xFF505050);
         String shown = p == field ? text.toString() : p.label;
-        g.drawString(Minecraft.getInstance().font, shown, p.left + 3, p.top + 4, 0xFFFFFFFF);
+        g.text(Minecraft.getInstance().font, shown, p.left + 3, p.top + 4, 0xFFFFFFFF);
         for (Part child : p.under) {
             draw(g, child);
         }

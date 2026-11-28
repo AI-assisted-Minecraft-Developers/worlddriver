@@ -14,8 +14,9 @@ import net.magicterra.worlddriver.bot.stagewright.kit.Settings;
 import net.magicterra.worlddriver.bot.stagewright.kit.Staging;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.animal.Wolf;
+import net.minecraft.world.entity.animal.wolf.Wolf;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -43,11 +44,11 @@ class CombatTest {
         BlockPos wolfAt = plot.at(2, 1, 0);
         int wolf = game.onServer(server -> {
             ServerLevel level = bot.level();
-            Wolf w = EntityType.WOLF.create(level);
+            Wolf w = EntityType.WOLF.create(level, EntitySpawnReason.COMMAND);
             assertNotNull(w, "the wolf was not created");
             w.setNoAi(true);
             w.setPersistenceRequired();
-            w.moveTo(wolfAt.getX() + 0.5, wolfAt.getY(), wolfAt.getZ() + 0.5, 0f, 0f);
+            w.snapTo(wolfAt.getX() + 0.5, wolfAt.getY(), wolfAt.getZ() + 0.5, 0f, 0f);
             level.addFreshEntity(w);
             return w.getId();
         });

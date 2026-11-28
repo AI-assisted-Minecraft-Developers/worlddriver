@@ -136,7 +136,7 @@ class BridgeTest {
 
     private static int bagCount(ServerPlayer fp) {
         int n = 0;
-        for (ItemStack st : fp.getInventory().items) {
+        for (ItemStack st : fp.getInventory().getNonEquipmentItems()) {
             n += st.getCount();
         }
         return n;

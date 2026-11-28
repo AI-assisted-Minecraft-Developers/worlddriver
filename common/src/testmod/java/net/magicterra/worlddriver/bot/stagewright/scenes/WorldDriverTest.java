@@ -14,8 +14,10 @@ import net.magicterra.worlddriver.bot.stagewright.kit.Targets;
 import net.magicterra.worlddriver.testcontent.TestMod;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -69,7 +71,7 @@ class WorldDriverTest {
         game.runOnServer(s -> {
             ServerPlayer fp = bot.player();
             fp.getInventory().add(new ItemStack(Items.COBBLESTONE, 64)); // pillar/plug stock; NO pickaxe (live parity)
-            fp.getInventory().selected = 0;
+            fp.getInventory().setSelectedSlot(0);
             bot.goTo(Targets.level(targetY));
             double maxY = fp.getY();
             double worstBackslide = 0;
@@ -119,7 +121,7 @@ class WorldDriverTest {
 
             fp.getInventory().clearContent();
             fp.getInventory().setItem(0, new ItemStack(Items.IRON_SWORD));
-            fp.getInventory().selected = 0;
+            fp.getInventory().setSelectedSlot(0);
             bot.step(); // the gear must land through the NORMAL tick, not a special API
             final double atk = fp.getAttributeValue(Attributes.ATTACK_DAMAGE);
             final double spd = fp.getAttributeValue(Attributes.ATTACK_SPEED);
@@ -127,15 +129,17 @@ class WorldDriverTest {
             // Is the body hurtable at all? Measured rather than assumed: an invulnerable body makes "armor does
             // nothing" moot and the blast radius offense-only.
             fp.getInventory().clearContent();
-            fp.getInventory().armor.set(3, new ItemStack(Items.DIAMOND_HELMET));
-            fp.getInventory().armor.set(2, new ItemStack(Items.DIAMOND_CHESTPLATE));
-            fp.getInventory().armor.set(1, new ItemStack(Items.DIAMOND_LEGGINGS));
-            fp.getInventory().armor.set(0, new ItemStack(Items.DIAMOND_BOOTS));
+            Inventory inv = fp.getInventory();
+            inv.setItem(EquipmentSlot.HEAD.getIndex(Inventory.INVENTORY_SIZE), new ItemStack(Items.DIAMOND_HELMET));
+            inv.setItem(
+                    EquipmentSlot.CHEST.getIndex(Inventory.INVENTORY_SIZE), new ItemStack(Items.DIAMOND_CHESTPLATE));
+            inv.setItem(EquipmentSlot.LEGS.getIndex(Inventory.INVENTORY_SIZE), new ItemStack(Items.DIAMOND_LEGGINGS));
+            inv.setItem(EquipmentSlot.FEET.getIndex(Inventory.INVENTORY_SIZE), new ItemStack(Items.DIAMOND_BOOTS));
             bot.step();
             String reading = "dealt bare=" + bare + " sword=" + sword + "; taken (10pt) bare=" + tookBare
                     + " fullDiamond=" + tookArmored + "; holding the sword ATTACK_DAMAGE=" + atk + " ATTACK_SPEED="
                     + spd + "; wearing diamond ARMOR=" + fp.getAttributeValue(Attributes.ARMOR) + " invulnerable="
-                    + fp.isInvulnerableTo(fp.damageSources().generic());
+                    + fp.isInvulnerableTo(fp.level(), fp.damageSources().generic());
             TestMod.LOG.warn("[wd.gearScope] {}", reading);
             if (bare <= 0f) {
                 fail("gearScope: rig broken: a bare-handed swing dealt no damage at all: " + reading);

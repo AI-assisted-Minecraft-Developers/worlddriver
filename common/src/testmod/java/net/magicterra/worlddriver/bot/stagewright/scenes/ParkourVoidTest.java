@@ -109,7 +109,7 @@ class ParkourVoidTest {
 
     private static int carrying(ServerPlayer fp, Item item) {
         int n = 0;
-        for (ItemStack st : fp.getInventory().items) {
+        for (ItemStack st : fp.getInventory().getNonEquipmentItems()) {
             if (st.is(item)) {
                 n += st.getCount();
             }
@@ -156,7 +156,7 @@ class ParkourVoidTest {
         for (int i = 0; i < 4; i++) {
             fp.getInventory().add(new ItemStack(Items.COBBLESTONE, 64));
         }
-        fp.getInventory().selected = 0;
+        fp.getInventory().setSelectedSlot(0);
     }
 
     /** Tick the bot towards its goal, recording the lip, takeoff and deck moments, until it stops or falls. */
@@ -411,7 +411,7 @@ class ParkourVoidTest {
         double[] walk = game.onServer(s -> {
             ServerPlayer fp = bot.player();
             SimProbes.grantWaterEffects(fp);
-            fp.getInventory().selected = 0;
+            fp.getInventory().setSelectedSlot(0);
             bot.goTo(Targets.block(goal));
             double minY = fp.getY();
             int t = 0;

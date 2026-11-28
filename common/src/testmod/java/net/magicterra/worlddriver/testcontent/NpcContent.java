@@ -4,7 +4,9 @@ import java.util.List;
 import java.util.function.Supplier;
 import net.magicterra.worlddriver.api.game.EntityDrivers;
 import net.magicterra.worlddriver.api.game.TestContent;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
@@ -94,7 +96,7 @@ public final class NpcContent implements TestContent {
                     .eyeHeight(1.79F)
                     .clientTrackingRange(8)
                     .noSave()
-                    .build("driven_piglin"),
+                    .build(key("driven_piglin")),
             Piglin::createAttributes,
             true);
 
@@ -105,7 +107,7 @@ public final class NpcContent implements TestContent {
                     .sized(0.6F, 1.8F)
                     .clientTrackingRange(8)
                     .noSave()
-                    .build("casting_mob"),
+                    .build(key("casting_mob")),
             CastingMob::createAttributes,
             false);
 
@@ -122,6 +124,10 @@ public final class NpcContent implements TestContent {
     public static final List<Npc<?>> ALL =
             List.of(DRIVEN_PIGLIN, CASTING_MOB, SELF_MOVING_MOB, VELOCITY_MOB, MOVER_MOB);
 
+    private static ResourceKey<EntityType<?>> key(String id) {
+        return ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(TestMod.MOD_ID, id));
+    }
+
     private static Npc<SelfMovingMob> selfMoving(String id) {
         return new Npc<>(
                 id,
@@ -129,7 +135,7 @@ public final class NpcContent implements TestContent {
                         .sized(0.6F, 1.8F)
                         .clientTrackingRange(8)
                         .noSave()
-                        .build(id),
+                        .build(key(id)),
                 SelfMovingMob::createAttributes,
                 false);
     }

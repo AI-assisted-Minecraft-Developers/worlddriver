@@ -36,7 +36,7 @@ class JupiterClientReconnectTest {
         String welcome = "welcome back " + run;
         // State the server takes on while the client is away, and sends it when it joins; bots are not greeted.
         Consumer<ServerPlayer> greet = p -> {
-            if (name.equals(p.getGameProfile().getName())) {
+            if (name.equals(p.getGameProfile().name())) {
                 p.sendSystemMessage(Component.literal(welcome));
             }
         };
@@ -61,7 +61,7 @@ class JupiterClientReconnectTest {
         client.reconnect();
 
         assertNotSame(before, player.onServer(p -> p), "joined again, as a new player object");
-        assertTrue(player.<Boolean>onServer(p -> p.getTags().contains(tag)), "the player is back from its save");
+        assertTrue(player.<Boolean>onServer(p -> p.entityTags().contains(tag)), "the player is back from its save");
         game.await()
                 .within(100)
                 .as("the client shows the line the server sent it at login")

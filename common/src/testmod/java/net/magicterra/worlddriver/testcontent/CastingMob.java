@@ -1,5 +1,6 @@
 package net.magicterra.worlddriver.testcontent;
 
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
@@ -45,7 +46,7 @@ public class CastingMob extends PathfinderMob {
     }
 
     @Override
-    protected void customServerAiStep() {
+    protected void customServerAiStep(ServerLevel level) {
         ((OwnMoveControl) getMoveControl()).pulse();
     }
 }

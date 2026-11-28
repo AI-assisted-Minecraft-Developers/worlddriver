@@ -16,9 +16,9 @@ import net.magicterra.worlddriver.api.methods.shared.CommonTypes.BlockPosition;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MobSpawnType;
-import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.entity.animal.pig.Pig;
 import org.junit.jupiter.api.Test;
 
 /** Covers {@code mc.test.chunks}: an entity goes out with its chunk and comes back with it, the same entity. */
@@ -29,7 +29,7 @@ class JupiterChunksTest {
     void anEntityOutlivesItsChunkLeavingMemory(Game game, Plot plot) {
         BlockPos at = plot.at(4, 1, 4);
         UUID pig = game.onServer(server -> {
-            Pig p = EntityType.PIG.spawn(server.overworld(), at, MobSpawnType.COMMAND);
+            Pig p = EntityType.PIG.spawn(server.overworld(), at, EntitySpawnReason.COMMAND);
             p.setNoAi(true);
             p.setNoGravity(true);
             p.setPersistenceRequired();

@@ -146,7 +146,7 @@ class TowerTest {
     /** Total count of an item across the WHOLE inventory, not the hotbar. */
     private static int carrying(ServerPlayer fp, Item item) {
         int n = 0;
-        for (ItemStack st : fp.getInventory().items) {
+        for (ItemStack st : fp.getInventory().getNonEquipmentItems()) {
             if (st.is(item)) {
                 n += st.getCount();
             }
@@ -195,8 +195,8 @@ class TowerTest {
     /** Stock {@code stock} of the block in hotbar slot 0 and select it. Server thread. */
     private static void stockSlot0(SceneBot bot, int stock) {
         ServerPlayer fp = bot.player();
-        fp.getInventory().items.set(0, new ItemStack(ITEM, stock));
-        fp.getInventory().selected = 0;
+        fp.getInventory().getNonEquipmentItems().set(0, new ItemStack(ITEM, stock));
+        fp.getInventory().setSelectedSlot(0);
     }
 
     /**
@@ -217,7 +217,7 @@ class TowerTest {
             int colN,
             int colZ,
             int wantCarry) {
-        ServerLevel level = fp.serverLevel();
+        ServerLevel level = fp.level();
         BlockPos feet = fp.blockPosition();
         int solid = columnSolid(level, colX, colY0, colN, colZ);
         int carry = carrying(fp, ITEM);
@@ -342,7 +342,7 @@ class TowerTest {
             int budget,
             Runnable beforeEachTick) {
         ServerPlayer fp = bot.player();
-        final ServerLevel level = fp.serverLevel();
+        final ServerLevel level = fp.level();
         Run r = new Run();
         BlockPos start = fp.blockPosition();
         r.startX = start.getX();
@@ -651,10 +651,10 @@ class TowerTest {
                 Items.BREAD, Items.COOKED_BEEF, Items.APPLE
             };
             for (int i = 0; i < hotbar.length; i++) {
-                fp.getInventory().items.set(i, new ItemStack(hotbar[i]));
+                fp.getInventory().getNonEquipmentItems().set(i, new ItemStack(hotbar[i]));
             }
-            fp.getInventory().items.set(bagSlot, new ItemStack(ITEM, stock));
-            fp.getInventory().selected = 0;
+            fp.getInventory().getNonEquipmentItems().set(bagSlot, new ItemStack(ITEM, stock));
+            fp.getInventory().setSelectedSlot(0);
             settle(driver);
 
             requireStaged(reporter, TOWER, fp, stand, stand.getX(), stand.getY(), courses, stand.getZ(), stock);
@@ -744,9 +744,7 @@ class TowerTest {
                     "control.ceiling",
                     "stone at y=" + ceilAbs + " over the whole 7x7 | feet y="
                             + stand.getY() + ", so the cell a one-block rise needs is y=" + ceilAbs + " = "
-                            + cfp.serverLevel()
-                                    .getBlockState(plot.at(0, ceilY, 0))
-                                    .getBlock());
+                            + cfp.level().getBlockState(plot.at(0, ceilY, 0)).getBlock());
             Apex apex = new Apex(cfp);
             final Run run =
                     runTower(reporter, CONTROL, control, stand.getY() + courses, ceilY - standY, DRIVE_BUDGET, apex);
@@ -842,7 +840,7 @@ class TowerTest {
             stockSlot0(control, stock);
             settle(control);
             ServerPlayer cfp = control.player();
-            ServerLevel level = cfp.serverLevel();
+            ServerLevel level = cfp.level();
             requireStaged(reporter, CONTROL, cfp, stand, stand.getX(), stand.getY(), courses, stand.getZ(), stock);
             reporter.publishEntry(
                     "control.footprint",
@@ -892,7 +890,7 @@ class TowerTest {
             reporter.publishEntry(
                     "subject.footprint",
                     footprint(sfp) + " | lid still at " + lid.toShortString() + "="
-                            + sfp.serverLevel().getBlockState(lid).getBlock());
+                            + sfp.level().getBlockState(lid).getBlock());
             return runTower(reporter, SUBJECT, subject, stand.getY() + courses, courses, DRIVE_BUDGET, () -> {});
         });
         game.check(

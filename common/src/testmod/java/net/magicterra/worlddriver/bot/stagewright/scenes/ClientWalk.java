@@ -43,7 +43,13 @@ final class ClientWalk {
     /** The server copy of the player now. */
     static Sample sample(ClientRig rig) {
         return rig.onServer(p -> new Sample(
-                p.server.getTickCount(), p.getX(), p.getY(), p.getZ(), p.onGround(), p.isInWater(), p.getHealth()));
+                p.level().getServer().getTickCount(),
+                p.getX(),
+                p.getY(),
+                p.getZ(),
+                p.onGround(),
+                p.isInWater(),
+                p.getHealth()));
     }
 
     /** How many server ticks after the walk was ordered {@code s} was taken. */

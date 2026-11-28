@@ -241,7 +241,7 @@ class SmeltDeliveryTest {
      */
     private static int fillEveryFreeSlot(ServerPlayer fp) {
         int n = 0;
-        var items = fp.getInventory().items;
+        var items = fp.getInventory().getNonEquipmentItems();
         for (int i = 0; i < items.size(); i++) {
             if (!items.get(i).isEmpty()) {
                 continue;
@@ -254,7 +254,7 @@ class SmeltDeliveryTest {
 
     private static int freeSlots(ServerPlayer fp) {
         int n = 0;
-        for (ItemStack st : fp.getInventory().items) {
+        for (ItemStack st : fp.getInventory().getNonEquipmentItems()) {
             if (st.isEmpty()) {
                 n++;
             }
@@ -264,7 +264,7 @@ class SmeltDeliveryTest {
 
     /** Empty the bag of one item, so no partial stack of it survives to absorb a later one. */
     private static void takeAll(ServerPlayer fp, Item item) {
-        var items = fp.getInventory().items;
+        var items = fp.getInventory().getNonEquipmentItems();
         for (int i = 0; i < items.size(); i++) {
             if (items.get(i).is(item)) {
                 items.set(i, ItemStack.EMPTY);

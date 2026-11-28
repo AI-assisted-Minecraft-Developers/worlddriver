@@ -27,6 +27,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.MenuProvider;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.AbstractFurnaceMenu;
@@ -291,11 +292,11 @@ class StationTest {
             fp.getInventory().setItem(9, new ItemStack(Items.COBBLESTONE, 5));
             fp.getInventory().setItem(20, new ItemStack(Items.STICK, 2));
             fp.getInventory().setItem(33, new ItemStack(Items.BREAD, 3));
-            fp.getInventory().offhand.set(0, new ItemStack(Items.TORCH, 4));
+            fp.getInventory().setItem(Inventory.SLOT_OFFHAND, new ItemStack(Items.TORCH, 4));
             ItemStack worn = new ItemStack(Items.IRON_PICKAXE);
             worn.setDamageValue(245);
             fp.getInventory().setItem(4, worn);
-            return fp.getGameProfile().getName();
+            return fp.getGameProfile().name();
         });
 
         // The bot's player by its profile name, as an agent asks for any player on the server.

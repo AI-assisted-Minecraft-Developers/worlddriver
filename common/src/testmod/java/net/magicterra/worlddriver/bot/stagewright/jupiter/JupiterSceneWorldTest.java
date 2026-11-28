@@ -9,8 +9,8 @@ import net.magicterra.stagewright.test.Locks;
 import net.magicterra.stagewright.test.Scene;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.Difficulty;
-import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.gamerules.GameRules;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.ResourceAccessMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
@@ -21,10 +21,10 @@ class JupiterSceneWorldTest {
 
     @Test
     void theWorldWasCreatedAsDeclared(Game game) {
-        long seed = game.onServer(s -> s.getWorldData().worldGenOptions().seed());
+        long seed = game.onServer(s -> s.getWorldGenSettings().options().seed());
         assertEquals(5471L, seed);
         boolean structures =
-                game.onServer(s -> s.getWorldData().worldGenOptions().generateStructures());
+                game.onServer(s -> s.getWorldGenSettings().options().generateStructures());
         assertFalse(structures, "structures were turned off");
         Difficulty difficulty = game.onServer(s -> s.getWorldData().getDifficulty());
         assertEquals(Difficulty.HARD, difficulty);
@@ -43,16 +43,16 @@ class JupiterSceneWorldTest {
     @ResourceLock(value = Locks.WEATHER, mode = ResourceAccessMode.READ)
     @ResourceLock(value = Locks.WORLD_RULES, mode = ResourceAccessMode.READ)
     void theLoadedWorldHasTheDeclaredRulesClockAndWeather(Game game) {
-        boolean keepInventory = game.onServer(s -> s.getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY));
+        boolean keepInventory = game.onServer(s -> s.getGameRules().get(GameRules.KEEP_INVENTORY));
         assertTrue(keepInventory);
-        int randomTickSpeed = game.onServer(s -> s.getGameRules().getInt(GameRules.RULE_RANDOMTICKING));
+        int randomTickSpeed = game.onServer(s -> s.getGameRules().get(GameRules.RANDOM_TICK_SPEED));
         assertEquals(0, randomTickSpeed);
         game.ticks(20);
-        long time = game.onServer(s -> s.overworld().getDayTime() % 24000);
+        long time = game.onServer(s -> s.overworld().getOverworldClockTime() % 24000);
         assertEquals(6000L, time, "noon, and still noon twenty ticks later");
-        boolean raining = game.onServer(s -> s.getWorldData().overworldData().isRaining());
+        boolean raining = game.onServer(s -> s.overworld().getWeatherData().isRaining());
         assertTrue(raining);
-        boolean weatherCycle = game.onServer(s -> s.getGameRules().getBoolean(GameRules.RULE_WEATHER_CYCLE));
+        boolean weatherCycle = game.onServer(s -> s.getGameRules().get(GameRules.ADVANCE_WEATHER));
         assertFalse(weatherCycle, "the weather is frozen");
     }
 }

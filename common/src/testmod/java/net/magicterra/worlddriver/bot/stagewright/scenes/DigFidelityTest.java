@@ -52,13 +52,13 @@ class DigFidelityTest {
             ServerPlayer fp = bot.player();
             fp.setGameMode(GameType.SURVIVAL);
             fp.getInventory().clearContent();
-            fp.getInventory().setItem(0, tool.apply(fp.serverLevel()));
-            fp.getInventory().selected = 0;
+            fp.getInventory().setItem(0, tool.apply(fp.level()));
+            fp.getInventory().setSelectedSlot(0);
             bot.mineCell(cell);
             bot.tickUntilIdle(200);
             bot.tick(20); // the drop settles and is picked up or lies there
             AABB near = new AABB(cell).inflate(6);
-            ServerLevel level = fp.serverLevel();
+            ServerLevel level = fp.level();
             Function<Item, Integer> count = item -> {
                 int n = bot.count(item);
                 for (ItemEntity e : level.getEntitiesOfClass(ItemEntity.class, near)) {
@@ -105,9 +105,7 @@ class DigFidelityTest {
         Dug d = dig(game, plot, Blocks.STONE, level -> {
             ItemStack pick = new ItemStack(Items.DIAMOND_PICKAXE);
             pick.enchant(
-                    level.registryAccess()
-                            .registryOrThrow(Registries.ENCHANTMENT)
-                            .getHolderOrThrow(Enchantments.SILK_TOUCH),
+                    level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SILK_TOUCH),
                     1);
             return pick;
         });

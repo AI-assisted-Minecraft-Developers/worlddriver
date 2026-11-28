@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.fail;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
@@ -116,7 +117,7 @@ public final class SceneBot implements Bot {
             BlockPos foot = BlockPos.containing(x, y, z);
             Responses.ImmediateResponse r = game.api(ControlBlockingApi::of)
                     .roster(new ControlContracts.Spawn(
-                            name, Optional.of(dimension.location().toString()), Optional.of(Targets.pos(foot))));
+                            name, Optional.of(dimension.identifier().toString()), Optional.of(Targets.pos(foot))));
             if (!(r instanceof Responses.Rostered)) {
                 fail("mc.bot.roster spawn " + name + " answered " + r);
             }
@@ -219,7 +220,7 @@ public final class SceneBot implements Bot {
 
     /** The level the bot is in. Server thread only, as {@link #player()}. */
     public ServerLevel level() {
-        return player().serverLevel();
+        return player().level();
     }
 
     @Override
@@ -229,14 +230,21 @@ public final class SceneBot implements Bot {
             return this;
         }
         runOnServer(player -> {
-            ServerLevel level = player.server.getLevel(dimension);
+            ServerLevel level = player.level().getServer().getLevel(dimension);
             if (level == null) {
-                throw new IllegalArgumentException("this game has no dimension " + dimension.location());
+                throw new IllegalArgumentException("this game has no dimension " + dimension.identifier());
             }
             player.setDeltaMovement(Vec3.ZERO);
             player.resetFallDistance();
             player.teleportTo(
-                    level, feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, player.getYRot(), player.getXRot());
+                    level,
+                    feet.getX() + 0.5,
+                    feet.getY(),
+                    feet.getZ() + 0.5,
+                    Set.of(),
+                    player.getYRot(),
+                    player.getXRot(),
+                    true);
         });
         return this;
     }

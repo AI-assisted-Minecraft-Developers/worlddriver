@@ -29,7 +29,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -95,8 +95,8 @@ class ProcessTest {
 
     /** Put {@code stack} in inventory slot {@code slot} and select slot 0. Server thread. */
     private static void slot(ServerPlayer fp, int slot, ItemStack stack) {
-        fp.getInventory().items.set(slot, stack);
-        fp.getInventory().selected = 0;
+        fp.getInventory().getNonEquipmentItems().set(slot, stack);
+        fp.getInventory().setSelectedSlot(0);
     }
 
     // ---------------------------------------------------------------- goto / mine / flee
@@ -189,9 +189,11 @@ class ProcessTest {
         SceneBot bot = SceneBot.spawn(game, plot, 0, 1, 0);
         game.runOnServer(s -> {
             ServerPlayer fp = bot.player();
-            fp.getInventory().items.set(0, new ItemStack(Items.DIRT, 16)); // what holdPlaceable will grab
-            fp.getInventory().items.set(20, new ItemStack(Items.STONE_PICKAXE)); // bag, not hotbar
-            fp.getInventory().selected = 0;
+            fp.getInventory()
+                    .getNonEquipmentItems()
+                    .set(0, new ItemStack(Items.DIRT, 16)); // what holdPlaceable will grab
+            fp.getInventory().getNonEquipmentItems().set(20, new ItemStack(Items.STONE_PICKAXE)); // bag, not hotbar
+            fp.getInventory().setSelectedSlot(0);
             // Ask for FOUR and put THREE there: the quota comes up short (so the give-up branch must still sweep what
             // was broken), the first drop is at the bot's feet with its pickup delay still running, and the other two
             // are at the bottom of holes several blocks apart. The journey's iron rung asks for four ores out of a vein
@@ -264,7 +266,7 @@ class ProcessTest {
     private static int openSides(ServerLevel level, BlockPos cell) {
         int open = 0;
         for (Direction d : Direction.values()) {
-            if (!level.getBlockState(cell.relative(d)).isSolidRender(level, cell.relative(d))) {
+            if (!level.getBlockState(cell.relative(d)).isSolidRender()) {
                 open++;
             }
         }
@@ -960,7 +962,7 @@ class ProcessTest {
             fp.yHeadRot = startYaw;
             fp.yBodyRot = startYaw;
             fp.getInventory().setItem(0, new ItemStack(Items.COBBLESTONE, 64));
-            fp.getInventory().selected = 0;
+            fp.getInventory().setSelectedSlot(0);
             Calls.started(
                     "bridge",
                     game.api(BotTaskBlockingApi::of)

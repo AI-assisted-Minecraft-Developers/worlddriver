@@ -14,6 +14,7 @@ import net.magicterra.worlddriver.bot.stagewright.kit.Settings;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.block.Blocks;
@@ -141,7 +142,7 @@ class FlyingMobTest {
                 spawn(game, plot, EntityType.ELDER_GUARDIAN, new Vec3(o.getX() + 2.5, o.getY() + 2.1, o.getZ() + 0.5));
         // Its own step gives every player within 50 blocks Mining Fatigue now and then; a client topology's
         // player digs in later tests.
-        game.afterTest(s -> s.getPlayerList().getPlayers().forEach(p -> p.removeEffect(MobEffects.DIG_SLOWDOWN)));
+        game.afterTest(s -> s.getPlayerList().getPlayers().forEach(p -> p.removeEffect(MobEffects.MINING_FATIGUE)));
         fly(game, reporter, elder, plot.at(10, 2, 0), Integer.MIN_VALUE, "takes the three-wide hole");
     }
 
@@ -282,11 +283,11 @@ class FlyingMobTest {
     private static Mob spawn(Game game, Plot plot, EntityType<? extends Mob> type, Vec3 at) {
         Mob mob = game.onServer(s -> {
             ServerLevel level = s.getLevel(plot.dimension());
-            Mob m = type.create(level);
+            Mob m = type.create(level, EntitySpawnReason.COMMAND);
             if (m == null) {
                 throw new IllegalStateException(type + " created no entity");
             }
-            m.moveTo(at.x, at.y, at.z, -90f, 0f);
+            m.snapTo(at.x, at.y, at.z, -90f, 0f);
             m.setInvulnerable(true);
             m.setPersistenceRequired();
             level.addFreshEntity(m);

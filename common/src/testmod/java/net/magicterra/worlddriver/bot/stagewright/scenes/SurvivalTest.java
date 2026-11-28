@@ -167,7 +167,7 @@ class SurvivalTest {
         SceneBot bot = SceneBot.spawn(game, plot, 0, 1, 0);
         String name = game.onServer(s -> {
             bot.player().setAirSupply(42);
-            return bot.player().getGameProfile().getName();
+            return bot.player().getGameProfile().name();
         });
         int maxAir = game.onServer(s -> bot.player().getMaxAirSupply());
 

@@ -143,7 +143,7 @@ public final class ClientRig {
                 p.setGameMode(was.mode());
                 ServerLevel level = server.getLevel(was.dimension());
                 if (level != null) {
-                    p.teleportTo(level, was.x(), was.y(), was.z(), Set.of(), was.yaw(), was.pitch());
+                    p.teleportTo(level, was.x(), was.y(), was.z(), Set.of(), was.yaw(), was.pitch(), true);
                 }
             });
         });
@@ -152,8 +152,8 @@ public final class ClientRig {
             p.getInventory().clearContent();
             p.setHealth(p.getMaxHealth());
             p.getFoodData().setFoodLevel(20);
-            ServerLevel level = p.server.getLevel(dimension);
-            p.teleportTo(level, feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, Set.of(), yaw, 0f);
+            ServerLevel level = p.level().getServer().getLevel(dimension);
+            p.teleportTo(level, feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, Set.of(), yaw, 0f, true);
         });
         rig.awaitClientIn(dimension);
         return rig;
@@ -166,7 +166,7 @@ public final class ClientRig {
      * got the move.
      */
     private void awaitClientIn(ResourceKey<Level> dimension) {
-        String want = dimension.location().toString();
+        String want = dimension.identifier().toString();
         ObserveBlockingApi observe = client.api(ObserveBlockingApi::of);
         for (int i = 0; ; i++) {
             Optional<String> at = observe.player(new ObserveContracts.PlayerParams(Optional.empty()))
@@ -330,9 +330,9 @@ public final class ClientRig {
     public void hold(ItemStack... stacks) {
         player.runOnServer(p -> {
             for (int i = 0; i < stacks.length; i++) {
-                p.getInventory().items.set(i, stacks[i]);
+                p.getInventory().getNonEquipmentItems().set(i, stacks[i]);
             }
-            p.getInventory().selected = 0;
+            p.getInventory().setSelectedSlot(0);
             p.containerMenu.broadcastChanges();
         });
     }

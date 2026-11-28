@@ -1,6 +1,5 @@
 package net.magicterra.worlddriver.testcontent;
 
-import java.util.Comparator;
 import java.util.concurrent.locks.LockSupport;
 import net.magicterra.worlddriver.api.game.Positions;
 import net.magicterra.worlddriver.api.game.WorldDriver;
@@ -14,9 +13,10 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.animal.Cow;
-import net.minecraft.world.entity.animal.Sheep;
+import net.minecraft.world.entity.animal.cow.Cow;
+import net.minecraft.world.entity.animal.sheep.Sheep;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
@@ -48,8 +48,10 @@ public final class TestArena {
      *
      * <p>Not persisted, so it never outlives the process and cannot end up in a saved world.
      */
-    private static final TicketType<ChunkPos> TEST_ARENA_TICKET =
-            TicketType.create("worlddriver_test_arena", Comparator.comparingLong(ChunkPos::toLong));
+    // Left out of the ticket-type registry: only persisted tickets are serialised through it, and registering
+    // after bootstrap would need a registration hook in each loader.
+    private static final TicketType TEST_ARENA_TICKET =
+            new TicketType(TicketType.NO_TIMEOUT, TicketType.FLAG_LOADING | TicketType.FLAG_SIMULATION);
 
     /**
      * Chunks within this many of the origin's chunk must be ENTITY_TICKING. The seed clears a ±20 box and the suite
@@ -64,8 +66,8 @@ public final class TestArena {
      * ticking visibility — the state in which {@code getEntities} sees what {@code addFreshEntity} added.
      */
     private static boolean arenaEntityTicking(ServerLevel level, ChunkPos center, int y) {
-        for (int cx = center.x - TEST_ARENA_CHUNK_RADIUS; cx <= center.x + TEST_ARENA_CHUNK_RADIUS; cx++) {
-            for (int cz = center.z - TEST_ARENA_CHUNK_RADIUS; cz <= center.z + TEST_ARENA_CHUNK_RADIUS; cz++) {
+        for (int cx = center.x() - TEST_ARENA_CHUNK_RADIUS; cx <= center.x() + TEST_ARENA_CHUNK_RADIUS; cx++) {
+            for (int cz = center.z() - TEST_ARENA_CHUNK_RADIUS; cz <= center.z() + TEST_ARENA_CHUNK_RADIUS; cz++) {
                 if (!level.isPositionEntityTicking(new BlockPos(cx << 4, y, cz << 4))) {
                     return false;
                 }
@@ -90,16 +92,16 @@ public final class TestArena {
             // Pin first, write second. The ticket's level has to reach ENTITY_TICKING (31) out to
             // TEST_ARENA_CHUNK_RADIUS, and a region ticket at distance d puts its own chunk at
             // 33-d and each ring one higher — so d = radius + 2. Re-adding an identical ticket is
-            // a no-op in DistanceManager, which is what makes this safe to call on every seed.
-            ChunkPos center = new ChunkPos(origin);
-            level.getChunkSource().addRegionTicket(TEST_ARENA_TICKET, center, TEST_ARENA_CHUNK_RADIUS + 2, center);
-            // Then drive the load to completion before touching anything. addRegionTicket only
+            // a no-op in TicketStorage, which is what makes this safe to call on every seed.
+            ChunkPos center = ChunkPos.containing(origin);
+            level.getChunkSource().addTicketWithRadius(TEST_ARENA_TICKET, center, TEST_ARENA_CHUNK_RADIUS + 2);
+            // Then drive the load to completion before touching anything. addTicketWithRadius only
             // registers intent; the chunks reach FULL (and their entity sections become visible)
             // through the chunk source's own update pass, and a blocking getChunk on the server
             // thread is what runs it. Without this the seed still writes its blocks — those load
             // on demand — and its animals still land in a section nothing can see yet.
-            for (int cx = center.x - TEST_ARENA_CHUNK_RADIUS; cx <= center.x + TEST_ARENA_CHUNK_RADIUS; cx++) {
-                for (int cz = center.z - TEST_ARENA_CHUNK_RADIUS; cz <= center.z + TEST_ARENA_CHUNK_RADIUS; cz++) {
+            for (int cx = center.x() - TEST_ARENA_CHUNK_RADIUS; cx <= center.x() + TEST_ARENA_CHUNK_RADIUS; cx++) {
+                for (int cz = center.z() - TEST_ARENA_CHUNK_RADIUS; cz <= center.z() + TEST_ARENA_CHUNK_RADIUS; cz++) {
                     level.getChunk(cx, cz);
                 }
             }
@@ -178,16 +180,16 @@ public final class TestArena {
             // NoAI: they are query props, not livestock — a wandering cow stepped
             // one block between 06_rpc_parity's two snapshots (in-JVM vs TCP,
             // 15 ms apart) and failed the row-equality assert (2026-07-09).
-            Cow cow = EntityType.COW.create(level);
+            Cow cow = EntityType.COW.create(level, EntitySpawnReason.COMMAND);
             if (cow != null) {
-                cow.moveTo(origin.getX() + 1 + 0.5, origin.getY() + 1, origin.getZ() + 0.5, 0f, 0f);
+                cow.snapTo(origin.getX() + 1 + 0.5, origin.getY() + 1, origin.getZ() + 0.5, 0f, 0f);
                 cow.setPersistenceRequired();
                 cow.setNoAi(true);
                 level.addFreshEntity(cow);
             }
-            Sheep sheep = EntityType.SHEEP.create(level);
+            Sheep sheep = EntityType.SHEEP.create(level, EntitySpawnReason.COMMAND);
             if (sheep != null) {
-                sheep.moveTo(origin.getX() - 1 + 0.5, origin.getY() + 1, origin.getZ() + 1 + 0.5, 0f, 0f);
+                sheep.snapTo(origin.getX() - 1 + 0.5, origin.getY() + 1, origin.getZ() + 1 + 0.5, 0f, 0f);
                 sheep.setPersistenceRequired();
                 sheep.setNoAi(true);
                 level.addFreshEntity(sheep);

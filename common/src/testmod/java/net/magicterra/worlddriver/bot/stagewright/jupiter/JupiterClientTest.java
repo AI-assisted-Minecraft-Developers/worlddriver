@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import net.magicterra.stagewright.test.Client;
 import net.magicterra.stagewright.test.Game;
 import net.magicterra.stagewright.test.Logs;
@@ -236,7 +237,7 @@ class JupiterClientTest {
             game.await()
                     .within(40)
                     .as("the server sees slot 3 selected")
-                    .until(() -> player.<Integer>onServer(p -> p.getInventory().selected) == 3);
+                    .until(() -> player.<Integer>onServer(p -> p.getInventory().getSelectedSlot()) == 3);
         } finally {
             screen.setHotbarSlot(new ScreenContracts.HotbarParams(0, Optional.empty()));
         }
@@ -257,7 +258,7 @@ class JupiterClientTest {
 
     private static void turnTo(Player player, float yaw, float pitch) {
         player.onServer(p -> {
-            p.teleportTo(p.serverLevel(), p.getX(), p.getY(), p.getZ(), yaw, pitch);
+            p.teleportTo(p.level(), p.getX(), p.getY(), p.getZ(), Set.of(), yaw, pitch, true);
             return null;
         });
     }

@@ -538,10 +538,10 @@ class CoreClientTest {
                 api.chatHistory(new ClientContracts.ChatHistoryParams(1, 0)).nextSeq();
         EventBlockingApi events = client.api(EventBlockingApi::of);
         final long cursor = events.cursor(new EventContracts.CursorParams()).cursor();
+        player.runOnServer(p -> command(
+                p.level().getServer(), "title " + p.getScoreboardName() + " actionbar \"" + marker + "-title\""));
         player.runOnServer(
-                p -> command(p.server, "title " + p.getScoreboardName() + " actionbar \"" + marker + "-title\""));
-        player.runOnServer(
-                p -> p.displayClientMessage(net.minecraft.network.chat.Component.literal(marker + "-overlay"), true));
+                p -> p.sendSystemMessage(net.minecraft.network.chat.Component.literal(marker + "-overlay"), true));
         ClientContracts.ChatHistoryParams bar = new ClientContracts.ChatHistoryParams(256, since, true);
         game.await()
                 .within(100)

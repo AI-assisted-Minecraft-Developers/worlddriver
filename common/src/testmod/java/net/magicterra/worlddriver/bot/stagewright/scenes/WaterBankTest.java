@@ -87,7 +87,7 @@ class WaterBankTest {
         for (ItemStack stack : stacks) {
             fp.getInventory().add(stack);
         }
-        fp.getInventory().selected = 0;
+        fp.getInventory().setSelectedSlot(0);
     }
 
     /** Water-physics probe 1: how far a submerged avatar with no input moves in 20 ticks. */

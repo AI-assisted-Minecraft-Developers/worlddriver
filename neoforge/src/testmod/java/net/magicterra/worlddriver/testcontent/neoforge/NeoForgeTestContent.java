@@ -50,7 +50,7 @@ public final class NeoForgeTestContent {
     @SubscribeEvent
     public static void onConfiguration(RegisterConfigurationTasksEvent event) {
         ServerConfigurationPacketListener listener = event.getListener();
-        String name = ((ServerCommonPacketListenerImpl) listener).getOwner().getName();
+        String name = ((ServerCommonPacketListenerImpl) listener).getOwner().name();
         event.register(
                 TestConfiguration.task(name, ServerLifecycleHooks.getCurrentServer(), listener::finishCurrentTask));
     }

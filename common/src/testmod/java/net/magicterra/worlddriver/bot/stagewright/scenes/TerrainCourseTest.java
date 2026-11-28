@@ -153,7 +153,7 @@ class TerrainCourseTest {
                         && chunk.getFluidTicks() instanceof LevelChunkTicks<Fluid> ticks) {
                     ticks.unpack(level.getGameTime());
                     if (cx >= minCx && cx <= maxCx && cz >= minCz && cz <= maxCz) {
-                        chunk.postProcessGeneration();
+                        chunk.postProcessGeneration(level);
                         containers.add(ticks);
                     }
                 }
@@ -162,10 +162,10 @@ class TerrainCourseTest {
         // The course chunks and the ring: clearing it drops the ring's ticks along with the ones about to run.
         BoundingBox box = new BoundingBox(
                 SectionPos.sectionToBlockCoord(minCx - 1),
-                level.getMinBuildHeight(),
+                level.getMinY(),
                 SectionPos.sectionToBlockCoord(minCz - 1),
                 SectionPos.sectionToBlockCoord(maxCx + 1, 15),
-                level.getMaxBuildHeight(),
+                level.getMaxY() + 1,
                 SectionPos.sectionToBlockCoord(maxCz + 1, 15));
         int run = 0;
         for (int round = 0; round < SETTLE_ROUNDS; round++) {
@@ -181,7 +181,7 @@ class TerrainCourseTest {
             for (ScheduledTick<Fluid> t : due) {
                 FluidState state = level.getFluidState(t.pos());
                 if (state.getType() == t.type()) {
-                    state.tick(level, t.pos());
+                    state.tick(level, t.pos(), level.getBlockState(t.pos()));
                 }
                 run++;
             }

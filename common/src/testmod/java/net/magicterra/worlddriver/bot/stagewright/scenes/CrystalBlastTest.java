@@ -17,8 +17,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.AABB;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestReporter;
@@ -363,11 +363,11 @@ class CrystalBlastTest {
             boolean[] verdict,
             String[] why) {
         ServerPlayer fp = bot.player();
-        final ServerLevel level = fp.serverLevel();
+        final ServerLevel level = fp.level();
         SimProbes.grantWaterEffects(fp); // inert here — the player is already invulnerable
         fp.getInventory().clearContent();
         fp.getInventory().add(new ItemStack(Items.IRON_SWORD));
-        fp.getInventory().selected = 0;
+        fp.getInventory().setSelectedSlot(0);
         // Every key let go once; a press holds until the next one changes it.
         bot.release();
 
@@ -510,10 +510,10 @@ class CrystalBlastTest {
                                         : "the bot moved horizontally and the footing was also removed; not exempted, clause B fails as usual");
         rows.put(
                 "gamerule.blockExplosionDropDecay",
-                String.valueOf(level.getGameRules().getBoolean(GameRules.RULE_BLOCK_EXPLOSION_DROP_DECAY)));
+                String.valueOf(level.getGameRules().get(GameRules.BLOCK_EXPLOSION_DROP_DECAY)));
         rows.put(
                 "gamerule.mobGriefing",
-                level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)
+                level.getGameRules().get(GameRules.MOB_GRIEFING)
                         + " (recorded for reference: ExplosionInteraction.BLOCK ignores this rule; only MOB reads it)");
 
         verdict[0] = broke || namedTheFooting;

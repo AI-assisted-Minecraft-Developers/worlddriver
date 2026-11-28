@@ -97,7 +97,7 @@ class AvatarTest {
         plot.fill(-2, 0, -2, 2, 0, 2, Blocks.STONE);
         Settings.pin(game);
         SceneBot bot = SceneBot.spawn(game, plot.at(0, 1, 0));
-        String profile = bot.onServer(p -> p.getGameProfile().getName());
+        String profile = bot.onServer(p -> p.getGameProfile().name());
         UUID uuid = bot.onServer(Entity::getUUID);
         assertEquals(bot.name(), profile, "the bot's player is not named as the bot");
         assertEquals(
@@ -134,14 +134,14 @@ class AvatarTest {
 
         String back = game.onServer(s -> where(s, control, bot.name(), Optional.empty()));
         assertEquals(
-                Level.NETHER.location() + " " + Vec3.atBottomCenterOf(away),
+                Level.NETHER.identifier() + " " + Vec3.atBottomCenterOf(away),
                 back,
                 "spawned again with no pos, the bot is not where it was removed");
         assertTrue(control.roster(new ControlContracts.Remove(bot.ref())) instanceof Responses.Rostered, "remove");
 
         BlockPos asked = plot.at(1, 1, 1);
         String moved = game.onServer(s -> where(s, control, bot.name(), Optional.of(Targets.pos(asked))));
-        assertEquals(Level.OVERWORLD.location() + " " + Vec3.atBottomCenterOf(asked), moved, "a pos did not move it");
+        assertEquals(Level.OVERWORLD.identifier() + " " + Vec3.atBottomCenterOf(asked), moved, "a pos did not move it");
     }
 
     /** A bot left somewhere in one game, for {@link #andIsThereAfterRestart}. */
@@ -177,7 +177,7 @@ class AvatarTest {
             fail("mc.bot.roster spawn " + name + " answered " + r);
         }
         ServerPlayer p = server.getPlayerList().getPlayerByName(name);
-        return p.level().dimension().location() + " " + p.position();
+        return p.level().dimension().identifier() + " " + p.position();
     }
 
     /**
@@ -195,7 +195,7 @@ class AvatarTest {
             // (A) A HELD USE COMPLETES: eating.
             fp.getInventory().clearContent();
             fp.getInventory().setItem(0, new ItemStack(Items.COOKED_BEEF, 2));
-            fp.getInventory().selected = 0;
+            fp.getInventory().setSelectedSlot(0);
             fp.getFoodData().setFoodLevel(6); // hungry, so the meal has somewhere to go
             driver.press(driver.keys().use(true));
             driver.step(40); // cooked beef = 32 ticks to eat
@@ -209,12 +209,12 @@ class AvatarTest {
             }
 
             // (B) AN ITEM COOLDOWN EXPIRES.
-            fp.getCooldowns().addCooldown(Items.ENDER_PEARL, 10);
-            if (!fp.getCooldowns().isOnCooldown(Items.ENDER_PEARL)) {
+            fp.getCooldowns().addCooldown(new ItemStack(Items.ENDER_PEARL), 10);
+            if (!fp.getCooldowns().isOnCooldown(new ItemStack(Items.ENDER_PEARL))) {
                 fail("rig broken: the cooldown did not even register");
             }
             driver.step(15);
-            if (fp.getCooldowns().isOnCooldown(Items.ENDER_PEARL)) {
+            if (fp.getCooldowns().isOnCooldown(new ItemStack(Items.ENDER_PEARL))) {
                 fail("a 10-tick item cooldown had not expired after 15 body ticks: nothing calls cooldowns.tick(), so "
                         + "any item that goes on cooldown stays there forever");
             }
@@ -222,7 +222,7 @@ class AvatarTest {
             // (C) SWAPPING WEAPONS EMPTIES THE RECHARGE BAR.
             fp.getInventory().clearContent();
             fp.getInventory().setItem(0, new ItemStack(Items.IRON_SWORD));
-            fp.getInventory().selected = 0;
+            fp.getInventory().setSelectedSlot(0);
             driver.step(30); // bar fills on the sword
             float charged = fp.getAttackStrengthScale(0.0f);
             if (charged < 1.0f) {
@@ -433,7 +433,7 @@ class AvatarTest {
             });
         }
         fp.getInventory().setItem(0, weapon);
-        fp.getInventory().selected = 0;
+        fp.getInventory().setSelectedSlot(0);
         weapon.forEachModifier(EquipmentSlot.MAINHAND, (attr, mod) -> {
             var inst = fp.getAttributes().getInstance(attr);
             if (inst != null) {
@@ -510,11 +510,11 @@ class AvatarTest {
         SceneBot bot = SceneBot.spawn(game, plot.at(0, 1, 0));
         game.runOnServer(s -> {
             ServerPlayer fp = bot.player();
-            net.minecraft.world.entity.monster.Zombie z = new net.minecraft.world.entity.monster.Zombie(
-                    net.minecraft.world.entity.EntityType.ZOMBIE, fp.serverLevel());
+            net.minecraft.world.entity.monster.zombie.Zombie z = new net.minecraft.world.entity.monster.zombie.Zombie(
+                    net.minecraft.world.entity.EntityType.ZOMBIE, fp.level());
             z.setNoAi(true);
             z.setPos(fp.getX() + 1.5, fp.getY(), fp.getZ());
-            fp.serverLevel().addFreshEntity(z);
+            fp.level().addFreshEntity(z);
             bot.tick(20);
             float before = z.getHealth();
             var hit = bot.attack(z.getId());
@@ -543,16 +543,16 @@ class AvatarTest {
             ServerPlayer fp = bot.player();
             fp.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
             fp.getInventory().clearContent();
-            fp.getInventory().items.set(20, new ItemStack(Items.COBBLESTONE, 16));
+            fp.getInventory().getNonEquipmentItems().set(20, new ItemStack(Items.COBBLESTONE, 16));
             int startY = fp.blockPosition().getY();
             bot.tower(startY + 1, "minecraft:cobblestone", false);
             bot.tickUntilIdle(200);
-            int sel = fp.getInventory().selected;
-            String at = "selected=" + sel + " holding=" + fp.getInventory().getSelected() + " feetY="
+            int sel = fp.getInventory().getSelectedSlot();
+            String at = "selected=" + sel + " holding=" + fp.getInventory().getSelectedItem() + " feetY="
                     + fp.blockPosition().getY() + " lastError="
                     + bot.status().slots().builder().lastError().orElse(null);
             fp.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
-            if (!fp.getInventory().getSelected().is(Items.COBBLESTONE)) {
+            if (!fp.getInventory().getSelectedItem().is(Items.COBBLESTONE)) {
                 fail("the block never reached the hand: " + at);
             }
             if (fp.blockPosition().getY() <= startY) {
@@ -565,7 +565,7 @@ class AvatarTest {
      * {@code mc.observe.player}'s attack readiness for the bot's player, which joined the player list. Server thread.
      */
     private static Attack attackOf(SceneBot bot) {
-        String name = bot.player().getGameProfile().getName();
+        String name = bot.player().getGameProfile().name();
         ObserveContracts.PlayerReading r = bot.observe().player(new ObserveContracts.PlayerParams(Optional.of(name)));
         return r.player()
                 .orElseThrow(

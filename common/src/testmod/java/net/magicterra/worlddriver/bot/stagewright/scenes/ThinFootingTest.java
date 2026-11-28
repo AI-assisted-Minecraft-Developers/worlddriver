@@ -18,7 +18,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.FluidTags;
-import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -338,7 +338,7 @@ class ThinFootingTest {
     private static void putCobblestone(ServerPlayer fp, int slot) {
         fp.getInventory().clearContent();
         fp.getInventory().setItem(slot, new ItemStack(Items.COBBLESTONE, 64));
-        fp.getInventory().selected = 0;
+        fp.getInventory().setSelectedSlot(0);
     }
 
     /** Ticks the walk to the landing, counting the ticks on which the footing guard's whole predicate held. */
@@ -377,30 +377,30 @@ class ThinFootingTest {
      */
     private static boolean carryPlaceableUp(ServerPlayer fp) {
         var inv = fp.getInventory();
-        if (isSupport(inv.getSelected())) {
+        if (isSupport(inv.getSelectedItem())) {
             return true;
         }
         for (int slot = 0; slot < 9; slot++) {
-            if (isSupport(inv.items.get(slot))) {
-                inv.selected = slot;
+            if (isSupport(inv.getNonEquipmentItems().get(slot))) {
+                inv.setSelectedSlot(slot);
                 return true;
             }
         }
-        for (int slot = 9; slot < inv.items.size(); slot++) {
-            if (!isSupport(inv.items.get(slot))) {
+        for (int slot = 9; slot < inv.getNonEquipmentItems().size(); slot++) {
+            if (!isSupport(inv.getNonEquipmentItems().get(slot))) {
                 continue;
             }
-            int to = inv.selected;
+            int to = inv.getSelectedSlot();
             for (int h = 0; h < 9; h++) {
-                if (inv.items.get(h).isEmpty()) {
+                if (inv.getNonEquipmentItems().get(h).isEmpty()) {
                     to = h;
                     break;
                 }
             }
-            ItemStack bag = inv.items.get(slot);
-            inv.items.set(slot, inv.items.get(to));
-            inv.items.set(to, bag);
-            inv.selected = to;
+            ItemStack bag = inv.getNonEquipmentItems().get(slot);
+            inv.getNonEquipmentItems().set(slot, inv.getNonEquipmentItems().get(to));
+            inv.getNonEquipmentItems().set(to, bag);
+            inv.setSelectedSlot(to);
             return true;
         }
         return false;
@@ -506,7 +506,7 @@ class ThinFootingTest {
 
             int hotbar = 0;
             for (int i = 0; i < 9; i++) {
-                hotbar += fp.getInventory().items.get(i).getCount();
+                hotbar += fp.getInventory().getNonEquipmentItems().get(i).getCount();
             }
             final int planner = bot.body().hands().placeableBlocks();
 
@@ -615,7 +615,7 @@ class ThinFootingTest {
         game.runOnServer(s -> {
             ServerPlayer fp = bot.player();
             fp.getInventory().setItem(0, new ItemStack(Items.COBBLESTONE, 64));
-            fp.getInventory().selected = 0;
+            fp.getInventory().setSelectedSlot(0);
             bot.step(SETTLE_TICKS);
             if (fp.getY() < startCell.getY() - 0.5) {
                 fail("THE RIG, not the subject: vanilla dropped the staged stand in " + SETTLE_TICKS + " idle ticks (y="
@@ -697,7 +697,7 @@ class ThinFootingTest {
             ServerPlayer fp = bot.player();
             fp.getInventory().setItem(0, new ItemStack(Items.BOW, 1));
             fp.getInventory().setItem(9, new ItemStack(Items.ARROW, 64));
-            fp.getInventory().selected = 0;
+            fp.getInventory().setSelectedSlot(0);
             fp.setXRot(-20.0F); // aim up a little so the arrow clears the deck
             before[0] = fp.getInventory().countItem(Items.ARROW);
             // Hold the use for three full draws' worth of ticks. If the counter resets on a cycle, the per-tick line

@@ -25,6 +25,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -33,12 +34,14 @@ import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Blaze;
 import net.minecraft.world.entity.monster.EnderMan;
-import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestReporter;
@@ -140,7 +143,7 @@ class MobFightTest {
         // nothing to do with the bot.
         reporter.publishEntry(
                 "gamerule.doMobLoot",
-                String.valueOf(game.<Boolean>onServer(s -> s.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT))));
+                String.valueOf(game.<Boolean>onServer(s -> s.getGameRules().get(GameRules.MOB_DROPS))));
 
         SceneBot bot = fighter(game, plot, cx, floorY, cz, Items.IRON_SWORD);
 
@@ -963,10 +966,12 @@ class MobFightTest {
         // A fixed loot seed makes the drop a constant, so the test asks "do kills reach the loot table" and
         // not "did this roll come up". Mob reads the seed only beside a DeathLootTable, so both are set;
         // load() goes first so the round trip cannot undo the position or persistence set after it.
-        CompoundTag tag = man.saveWithoutId(new CompoundTag());
+        TagValueOutput out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+        man.saveWithoutId(out);
+        CompoundTag tag = out.buildResult();
         tag.putString("DeathLootTable", "minecraft:entities/enderman");
         tag.putLong("DeathLootTableSeed", PEARL_SEED);
-        man.load(tag);
+        man.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag));
         man.setPos(cx + 2.5, floorY + 1, cz + 0.5);
         man.setPersistenceRequired();
         level.addFreshEntity(man);

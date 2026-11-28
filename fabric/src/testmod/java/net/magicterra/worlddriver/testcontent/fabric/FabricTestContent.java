@@ -34,7 +34,7 @@ public final class FabricTestContent implements TestContent {
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> TestPlayerEvents.fireLeave(handler.player));
         TestConfiguration.install();
         ServerConfigurationConnectionEvents.CONFIGURE.register((handler, server) ->
-                handler.addTask(TestConfiguration.task(handler.getOwner().getName(), server, handler::completeTask)));
+                handler.addTask(TestConfiguration.task(handler.getOwner().name(), server, handler::completeTask)));
         // A method in a separate class, so a dedicated server never links a renderer.
         if (FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT) {
             FabricTestContentClient.init();

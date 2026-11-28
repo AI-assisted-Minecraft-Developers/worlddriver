@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import net.magicterra.stagewright.test.Game;
 import net.magicterra.stagewright.test.Locks;
 import net.magicterra.stagewright.test.Scene;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.ResourceAccessMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
@@ -21,11 +21,11 @@ class JupiterQuietWorldTest {
     @ResourceLock(value = Locks.WORLD_RULES, mode = ResourceAccessMode.READ)
     void anUndeclaredWorldIsTheQuietOne(Game game) {
         game.ticks(20);
-        long time = game.onServer(s -> s.overworld().getDayTime() % 24000);
+        long time = game.onServer(s -> s.overworld().getOverworldClockTime() % 24000);
         assertEquals(18000L, time, "midnight, and still midnight twenty ticks later");
-        boolean raining = game.onServer(s -> s.getWorldData().overworldData().isRaining());
+        boolean raining = game.onServer(s -> s.overworld().getWeatherData().isRaining());
         assertFalse(raining);
-        boolean spawning = game.onServer(s -> s.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING));
+        boolean spawning = game.onServer(s -> s.getGameRules().get(GameRules.SPAWN_MOBS));
         assertFalse(spawning);
     }
 }

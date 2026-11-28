@@ -2,7 +2,7 @@ package net.magicterra.worlddriver.bot.stagewright.kit;
 
 import net.magicterra.stagewright.test.Game;
 import net.minecraft.world.Difficulty;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 
 /**
  * The world as {@code scripts/bench/bench.py} ran its courses in it, for the length of a course test: day ({@code time
@@ -38,7 +38,7 @@ public final class CourseWorld {
      * natural terrain keeps the world's own.
      */
     public static void noRandomTicks(Game game) {
-        game.override(GameRules.RULE_RANDOMTICKING, 0);
+        game.override(GameRules.RANDOM_TICK_SPEED, 0);
     }
 
     /**

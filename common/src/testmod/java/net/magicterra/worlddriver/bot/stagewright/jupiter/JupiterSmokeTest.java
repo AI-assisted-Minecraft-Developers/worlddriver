@@ -36,7 +36,8 @@ class JupiterSmokeTest {
     @Test
     void filledBlockReadsBack(Game game) {
         // Above the spawn chunks, which stay loaded, and above anything the world generated there.
-        BlockPos spawn = game.onServer(server -> server.overworld().getSharedSpawnPos());
+        BlockPos spawn =
+                game.onServer(server -> server.overworld().getRespawnData().pos());
         BlockPosition at = new BlockPosition(spawn.getX(), 300, spawn.getZ());
         ActionBlockingApi action = game.api(ActionBlockingApi::of);
         assertEquals(
@@ -113,7 +114,7 @@ class JupiterSmokeTest {
                 () -> game.await().within(400).as("the late answer").until(() -> {
                     // A task queued for the server thread, which the condition then holds waiting for it; tell,
                     // since execute on the server thread runs the task there and then.
-                    game.runOnServer(s -> s.tell(new TickTask(s.getTickCount(), () -> answered.complete(true))));
+                    game.runOnServer(s -> s.schedule(new TickTask(s.getTickCount(), () -> answered.complete(true))));
                     try {
                         return answered.get(8, TimeUnit.SECONDS);
                     } catch (InterruptedException | ExecutionException | TimeoutException x) {

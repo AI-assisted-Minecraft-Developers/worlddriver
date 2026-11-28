@@ -18,10 +18,11 @@ import net.magicterra.worlddriver.bot.stagewright.kit.Targets;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -53,10 +54,10 @@ class ReflexTest {
     private static <T extends Mob> T still(Game game, EntityType<T> type, BlockPos feet) {
         T mob = game.onServer(s -> {
             ServerLevel level = s.overworld();
-            T m = type.create(level);
+            T m = type.create(level, EntitySpawnReason.COMMAND);
             m.setNoAi(true);
             m.setPersistenceRequired();
-            m.moveTo(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, 0f, 0f);
+            m.snapTo(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, 0f, 0f);
             level.addFreshEntity(m);
             return m;
         });
@@ -229,8 +230,9 @@ class ReflexTest {
 
     private static int armourWorn(ServerPlayer fp) {
         int n = 0;
-        for (ItemStack s : fp.getInventory().armor) {
-            if (!s.isEmpty()) {
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            if (slot.getType() == EquipmentSlot.Type.HUMANOID_ARMOR
+                    && !fp.getItemBySlot(slot).isEmpty()) {
                 n++;
             }
         }
@@ -254,7 +256,7 @@ class ReflexTest {
 
         int off = game.onServer(s -> {
             bot.tick(10);
-            return bot.player().getInventory().selected;
+            return bot.player().getInventory().getSelectedSlot();
         });
         settings.set("autoTool", true);
         String on = game.onServer(s -> {

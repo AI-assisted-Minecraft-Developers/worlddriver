@@ -20,6 +20,7 @@ import net.magicterra.worlddriver.bot.stagewright.kit.Targets;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
@@ -61,13 +62,13 @@ class RouteTest {
 
     /** A NoAi, persistent mob at {@code (x, y, z)}. Server thread. */
     private static <T extends Mob> T spawn(ServerLevel level, EntityType<T> type, double x, double y, double z) {
-        T mob = type.create(level);
+        T mob = type.create(level, EntitySpawnReason.COMMAND);
         if (mob == null) {
             throw new IllegalStateException("could not create " + type);
         }
         mob.setNoAi(true);
         mob.setPersistenceRequired();
-        mob.moveTo(x, y, z, 0f, 0f);
+        mob.snapTo(x, y, z, 0f, 0f);
         level.addFreshEntity(mob);
         return mob;
     }

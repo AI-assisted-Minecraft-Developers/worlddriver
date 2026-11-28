@@ -11,6 +11,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -119,10 +120,10 @@ public record CourseKit(List<ItemStack> hotbar, ItemStack offhand, List<ItemStac
      */
     public void dress(ServerPlayer p) {
         for (int i = 0; i < hotbar.size(); i++) {
-            p.getInventory().items.set(i, hotbar.get(i).copy());
+            p.getInventory().getNonEquipmentItems().set(i, hotbar.get(i).copy());
         }
-        p.getInventory().selected = 0;
-        p.getInventory().offhand.set(0, offhand.copy());
+        p.getInventory().setSelectedSlot(0);
+        p.getInventory().setItem(Inventory.SLOT_OFFHAND, offhand.copy());
         for (int i = 0; i < armour.size(); i++) {
             p.setItemSlot(ARMOUR.get(i), armour.get(i).copy());
         }

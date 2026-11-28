@@ -6,7 +6,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -53,7 +55,7 @@ public final class SimProbes {
         if (!weapon.isEmpty()) {
             fp.getInventory().setItem(0, weapon);
         }
-        fp.getInventory().selected = 0;
+        fp.getInventory().setSelectedSlot(0);
         var z = new Zombie(level);
         z.setPos(cx + 2 + 0.5, floorY + 1, cz + 0.5);
         z.setNoAi(true);
@@ -115,10 +117,12 @@ public final class SimProbes {
     public static float probeHurt(ServerPlayer fp, boolean armored) {
         fp.getInventory().clearContent();
         if (armored) {
-            fp.getInventory().armor.set(3, new ItemStack(Items.DIAMOND_HELMET));
-            fp.getInventory().armor.set(2, new ItemStack(Items.DIAMOND_CHESTPLATE));
-            fp.getInventory().armor.set(1, new ItemStack(Items.DIAMOND_LEGGINGS));
-            fp.getInventory().armor.set(0, new ItemStack(Items.DIAMOND_BOOTS));
+            Inventory inv = fp.getInventory();
+            inv.setItem(EquipmentSlot.HEAD.getIndex(Inventory.INVENTORY_SIZE), new ItemStack(Items.DIAMOND_HELMET));
+            inv.setItem(
+                    EquipmentSlot.CHEST.getIndex(Inventory.INVENTORY_SIZE), new ItemStack(Items.DIAMOND_CHESTPLATE));
+            inv.setItem(EquipmentSlot.LEGS.getIndex(Inventory.INVENTORY_SIZE), new ItemStack(Items.DIAMOND_LEGGINGS));
+            inv.setItem(EquipmentSlot.FEET.getIndex(Inventory.INVENTORY_SIZE), new ItemStack(Items.DIAMOND_BOOTS));
         }
         fp.setHealth(20.0f);
         fp.invulnerableTime = 0; // no i-frames from a previous probe
@@ -136,7 +140,7 @@ public final class SimProbes {
      */
     public static void grantWaterEffects(Player p) {
         p.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, -1, 0, false, false));
-        p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, -1, 4, false, false));
+        p.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, -1, 4, false, false));
         p.addEffect(new MobEffectInstance(MobEffects.REGENERATION, -1, 4, false, false));
         p.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, -1, 0, false, false));
     }

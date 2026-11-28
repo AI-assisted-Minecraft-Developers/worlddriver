@@ -77,7 +77,7 @@ test("a test changes on the peer what its locks let it change here", { scene: SC
     b.overrideWeather(true, false);
     let caught = null;
     try {
-        b.override("doDaylightCycle", false);
+        b.override("advance_time", false);
     } catch (e) {
         caught = String(e);
     }
