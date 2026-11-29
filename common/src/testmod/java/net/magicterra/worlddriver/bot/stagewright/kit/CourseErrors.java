@@ -51,6 +51,14 @@ public final class CourseErrors {
     /** The sample rate of bench.py; the climb test looks back this many samples, in two halves. */
     private static final int HZ = CourseRecorder.TICKS_PER_SECOND;
 
+    // Contacts are timed in ticks: four samples over twenty a second come to 0.20000000000000284 s in doubles, past
+    // a 0.2 s bound they should meet.
+    private static final int LADDER_TICKS = (int) Math.round(LADDER_S * HZ);
+
+    private static final int GRAZE_TICKS = (int) Math.round(GRAZE_S * HZ);
+
+    private static final int GRAZE_CLIMB_TICKS = (int) Math.round(GRAZE_CLIMB_S * HZ);
+
     private CourseErrors() {}
 
     /**
@@ -307,16 +315,16 @@ public final class CourseErrors {
             while (j < n && rows.get(j).collided()) {
                 j++;
             }
-            boolean brief = rows.get(Math.min(j, n - 1)).seconds() - r.seconds() <= GRAZE_S;
+            boolean brief = rows.get(Math.min(j, n - 1)).tick() - r.tick() <= GRAZE_TICKS;
             boolean climbed = false;
-            for (int k = i; floor != null && k < n && rows.get(k).seconds() - r.seconds() <= GRAZE_CLIMB_S; k++) {
+            for (int k = i; floor != null && k < n && rows.get(k).tick() - r.tick() <= GRAZE_CLIMB_TICKS; k++) {
                 climbed |= rows.get(k).onGround() && rows.get(k).y() >= floor + GRAZE_RISE;
             }
             boolean rising = true;
             for (int k = i + 1; k < j; k++) {
                 rising &= rows.get(k).y() >= rows.get(k - 1).y() - 1e-3;
             }
-            boolean ladder = rows.get(j - 1).seconds() - r.seconds() >= LADDER_S
+            boolean ladder = rows.get(j - 1).tick() - r.tick() >= LADDER_TICKS
                     && rows.get(j - 1).y() - r.y() >= LADDER_RISE
                     && rising;
             if (!ladder && brief && climbed) {

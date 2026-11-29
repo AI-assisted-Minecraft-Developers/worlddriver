@@ -46,6 +46,8 @@ LADDER_S, LADDER_RISE = 0.4, 0.8   # a contact this long that rose this far with
 CLIMB_HALF_S = 0.4     # blocks of height in each half second that make a sideways-still body a climbing one
 BACKTRACK = 2.0
 GRAZE_S, GRAZE_CLIMB_S, GRAZE_RISE = 0.2, 1.0, 0.9
+# Sample times are sums of 0.05 s: four of them come to 0.20000000000000284, past a 0.2 s bound they should meet.
+TIME_SLACK = 1e-6
 # A combat course: the wave is tagged so that the end condition and the cleanup touch only it.
 MOB_TAG = "bench_mob"
 COMBAT_KIT = ("clear @s", "item replace entity @s hotbar.0 with minecraft:iron_sword",
@@ -1185,14 +1187,14 @@ def contacts(rows):
         j = i
         while j < len(rows) and rows[j].get("hc"):
             j += 1
-        short = rows[min(j, len(rows) - 1)]["t"] - r["t"] <= GRAZE_S
+        short = rows[min(j, len(rows) - 1)]["t"] - r["t"] <= GRAZE_S + TIME_SLACK
         climbed = floor is not None and any(
             q.get("g") and q["y"] >= floor + GRAZE_RISE
-            for q in rows[i:] if q["t"] - r["t"] <= GRAZE_CLIMB_S)
+            for q in rows[i:] if q["t"] - r["t"] <= GRAZE_CLIMB_S + TIME_SLACK)
         # Pressing into a ladder or vine is how it is climbed. A jump into a wall stops rising within 0.3 s,
         # so rising without a dip for longer than that is a climb.
         ys = [q["y"] for q in rows[i:j]]
-        ladder = (rows[j - 1]["t"] - r["t"] >= LADDER_S and ys[-1] - ys[0] >= LADDER_RISE
+        ladder = (rows[j - 1]["t"] - r["t"] >= LADDER_S - TIME_SLACK and ys[-1] - ys[0] >= LADDER_RISE
                   and all(b >= a - 1e-3 for a, b in zip(ys, ys[1:])))
         if ladder:
             pass
