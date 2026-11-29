@@ -24,7 +24,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - On Fabric, a bot joins a server with modded content again. Fabric API on 26.1 disconnects a client that cannot
     take its registry sync whenever a modded registry is synced, where on 1.21.1 it only skipped that client; a bot's
     registries are the server's own, so its configuration no longer asks. A refusal while a bot's configuration tasks
-    are gathered now says so, instead of naming the first task to run afterwards.- **A click by a walker's ref waits for a frame that draws the screen, not for any frame.** Dynamic FPS draws an
+    are gathered now says so, instead of naming the first task to run afterwards.
+  - A bot that joins again comes back from its save: where, in which dimension and facing which way it left, with
+    what it carried, its ender pearls and its vehicle. 26.1 reads a joining player's save in a configuration task of
+    its own rather than when the player is placed, and a bot skips vanilla's tasks, so the bot now reads its save as
+    that task does; a new bot starts at the world's spawn rather than at 0, 0, 0.- **A click by a walker's ref waits for a frame that draws the screen, not for any frame.** Dynamic FPS draws an
   unfocused window once a second and lets the other frames return from the renderer having drawn nothing; the click
   took the first of those as the frame that put the cursor on the element, so LDLib2's ModularUI, which picks the
   hovered element only while it draws, sent the press to the element hovered before. A screen-route click on a server

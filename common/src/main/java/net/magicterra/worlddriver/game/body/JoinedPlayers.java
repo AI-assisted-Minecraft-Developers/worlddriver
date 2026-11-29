@@ -3,15 +3,28 @@ package net.magicterra.worlddriver.game.body;
 import com.mojang.authlib.GameProfile;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import net.magicterra.worlddriver.config.Mod;
 import net.magicterra.worlddriver.game.observe.CellText;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.Connection;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ClientInformation;
+import net.minecraft.server.level.PlayerSpawnFinder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.server.network.config.PrepareSpawnTask;
+import net.minecraft.server.players.NameAndId;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.storage.LevelData;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.phys.Vec2;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Where bot players come from: each a {@link BotBody} that <b>joins the server</b> instead of pretending to be on it.
@@ -132,19 +145,10 @@ public final class JoinedPlayers {
     }
 
     private static BotBody join(ServerLevel level, GameProfile profile) {
-        BotBody body = new BotBody(level, profile, ClientInformation.createDefault());
-        // The whole point of the class. Everything a fake player is missing is installed here:
-        // the inventory-menu listener (advancements), player-list membership (the level ticks,
-        // mobs can see it), ChunkMap registration (it loads what it walks into), and the loader's
-        // login event.
-        SilentConnection connection = new SilentConnection(body.inbox());
+        MinecraftServer server = level.getServer();
+        BotBody body;
         try {
-            // What a client goes through between login and play: the mods' configuration tasks, where one loads the
-            // player's data (LuckPerms its user) before the join.
-            BotConfiguration.run(level.getServer(), connection, profile);
-            level.getServer()
-                    .getPlayerList()
-                    .placeNewPlayer(connection, body, CommonListenerCookie.createInitial(profile, false));
+            body = place(server, level, profile);
         } catch (RuntimeException e) {
             // The join path runs a lot of code that assumes a socket. Log the frame that wanted
             // one — the harness only surfaces an exception's message, and "channel is null" names
@@ -156,8 +160,8 @@ public final class JoinedPlayers {
         // why the vanilla log cannot answer this question. Stamping the list size on both edges is
         // what makes residue readable at every moment of a run rather than only where a scene
         // happened to ask: peak = max over the joins, leak = the last value at shutdown.
-        // body.level(), not level: placeNewPlayer reads the player's save and moves a returning player to the
-        // dimension it was saved in, so the level asked for is only where a new player starts.
+        // body.level(), not level: a returning player starts in the dimension it was saved in, so the level asked for
+        // is only where a new player starts.
         Mod.LOG.info(
                 "[realbody] {} joined {} at {} (players={})",
                 profile.name(),
@@ -165,5 +169,49 @@ public final class JoinedPlayers {
                 CellText.of(body.blockPosition()),
                 level.getServer().getPlayerList().getPlayerCount());
         return body;
+    }
+
+    /**
+     * Vanilla's spawn of a joining player ({@code PrepareSpawnTask}), for a bot: that task is vanilla's and negotiates
+     * with a client, so {@link BotConfiguration} leaves it out, and {@code placeNewPlayer} no longer reads the save. A
+     * returning bot starts where and how it was saved, a new one at the world's spawn in {@code level}.
+     */
+    private static BotBody place(MinecraftServer server, ServerLevel level, GameProfile profile) {
+        NameAndId id = new NameAndId(profile);
+        try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(Mod.LOG)) {
+            Optional<ValueInput> saved = server.getPlayerList()
+                    .loadPlayerData(id)
+                    .map(tag -> TagValueInput.create(reporter, server.registryAccess(), tag));
+            ServerPlayer.SavedPosition where = saved.flatMap(in -> in.read(ServerPlayer.SavedPosition.MAP_CODEC))
+                    .orElse(ServerPlayer.SavedPosition.EMPTY);
+            ServerLevel spawnLevel = where.dimension().map(server::getLevel).orElse(level);
+            LevelData.RespawnData respawn =
+                    server.getWorldData().overworldData().getRespawnData();
+            CompletableFuture<Vec3> position = where.position()
+                    .map(CompletableFuture::completedFuture)
+                    .orElseGet(() -> PlayerSpawnFinder.findSpawn(spawnLevel, respawn.pos()));
+            final Vec2 angle = where.rotation().orElse(new Vec2(respawn.yaw(), respawn.pitch()));
+
+            BotBody body = new BotBody(spawnLevel, profile, ClientInformation.createDefault());
+            // Everything a fake player is missing is installed by joining: the inventory-menu listener
+            // (advancements), player-list membership (the level ticks, mobs can see it), ChunkMap registration (it
+            // loads what it walks into), and the loader's login event.
+            SilentConnection connection = new SilentConnection(body.inbox());
+            // What a client goes through between login and play: the mods' configuration tasks, where one loads the
+            // player's data (LuckPerms its user) before the join.
+            BotConfiguration.run(server, connection, profile);
+            server.managedBlock(position::isDone);
+            Vec3 at = position.join();
+            spawnLevel.waitForEntities(
+                    ChunkPos.containing(BlockPos.containing(at)), PrepareSpawnTask.PREPARE_CHUNK_RADIUS);
+            saved.ifPresent(body::load);
+            body.snapTo(at, angle.x, angle.y);
+            server.getPlayerList().placeNewPlayer(connection, body, CommonListenerCookie.createInitial(profile, false));
+            saved.ifPresent(in -> {
+                body.loadAndSpawnEnderPearls(in);
+                body.loadAndSpawnParentVehicle(in);
+            });
+            return body;
+        }
     }
 }
