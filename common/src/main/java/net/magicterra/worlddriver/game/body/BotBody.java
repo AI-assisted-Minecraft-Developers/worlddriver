@@ -82,7 +82,7 @@ public final class BotBody extends ServerPlayer {
 
     private long lastJumpGameTime = -1;
 
-    /** Whether a {@link #hurtServer} call is under way, and what it has done so far; see {@link #knockback}. */
+    /** Whether a {@link #hurtServer} call is under way, and what it has done so far. */
     private boolean inHurt;
 
     private boolean shieldTookHit;
@@ -448,19 +448,28 @@ public final class BotBody extends ServerPlayer {
     }
 
     /**
-     * Brackets one hit for {@link #knockback}: vanilla's {@code hurtServer} knocks back a player whose shield took the
-     * whole hit, but skips {@code markHurt}, so a connected player's client is never sent that push and stays put.
+     * One hit, with the pushes of a hit the shield took whole undone after it. Vanilla pushes such a player twice, once
+     * as the attacker meets the shield and once as the hit lands, but skips {@code markHurt}, so a connected player's
+     * client is sent neither push and stays put. The pushes are undone rather than skipped, so a loader's knockback
+     * event still sees them, as it does for a connected player on the server.
      */
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         final boolean outerHurt = inHurt;
         final boolean outerShield = shieldTookHit;
         final boolean outerMarked = markedInHurt;
+        final Vec3 motion = getDeltaMovement();
+        final boolean impulse = needsSync;
         inHurt = true;
         shieldTookHit = false;
         markedInHurt = false;
         try {
-            return super.hurtServer(level, source, amount);
+            boolean hurt = super.hurtServer(level, source, amount);
+            if (shieldTookHit && !markedInHurt && GameConfig.serverShieldStopsKnockback) {
+                setDeltaMovement(motion);
+                needsSync = impulse;
+            }
+            return hurt;
         } finally {
             inHurt = outerHurt;
             shieldTookHit = outerShield;
@@ -482,22 +491,6 @@ public final class BotBody extends ServerPlayer {
     protected void markHurt() {
         markedInHurt = true;
         super.markHurt();
-    }
-
-    /**
-     * A blocked hit's push is undone after it is applied rather than skipped, so a loader's knockback event still sees
-     * it, as it does for a connected player on the server.
-     */
-    @Override
-    public void knockback(double strength, double x, double z) {
-        boolean unsent = inHurt && shieldTookHit && !markedInHurt && GameConfig.serverShieldStopsKnockback;
-        Vec3 motion = getDeltaMovement();
-        boolean impulse = needsSync;
-        super.knockback(strength, x, z);
-        if (unsent) {
-            setDeltaMovement(motion);
-            needsSync = impulse;
-        }
     }
 
     /** Every jump {@link #aiStep()} takes passes through here, so the driver times its jumps from it. */
