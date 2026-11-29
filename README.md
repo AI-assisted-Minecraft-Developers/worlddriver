@@ -98,11 +98,11 @@ used here as published Maven artifacts: the exact version set as `stagewright_ve
 WorldDriver's shipped jars contain no StageWright class; only its test sources and development runs
 use it.
 
-For every pull request and every push to `master`, CI builds the project, runs the unit tests and
-runs the in-game tests on NeoForge, and a push to `master` that passes is published
-to the same Nexus as `0.1.0-alpha.<build number>+1.21.1`. A `master` run still waiting for an
-earlier one when a newer push arrives is cancelled, and its push is not published under a number of
-its own.
+For every pull request and every push to `master` or to a Minecraft version's branch, such as
+`26.1`, CI builds the project, runs the unit tests and runs the in-game tests on NeoForge, and such
+a push that passes is published to the same Nexus as `0.1.0-alpha.<build number>+<minecraft>`:
+`+1.21.1` from `master`, `+26.1.2` from `26.1`. A run still waiting for an earlier one when a newer
+push to its branch arrives is cancelled, and its push is not published under a number of its own.
 
 One command per loader runs the in-game tests (some start a real client, which needs a display;
 on a headless host run it under `xvfb-run`):

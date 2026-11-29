@@ -1,10 +1,10 @@
 name: CI
 
-# Build, unit tests and the NeoForge in-game test suite; a master push that passes is
-# published to the Nexus.
+# Build, unit tests and the NeoForge in-game test suite; a push to master or to a Minecraft
+# version's branch (26.1) that passes is published to the Nexus.
 on:
   push:
-    branches: [master]
+    branches: [master, '[0-9]+.[0-9]+']
   pull_request:
   workflow_dispatch:
 
@@ -184,7 +184,8 @@ jobs:
 
   publish:
     needs: [build, gate]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    # Only the branches `on.push` names are pushed through here, so every push publishes.
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
