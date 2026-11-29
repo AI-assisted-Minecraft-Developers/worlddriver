@@ -9,6 +9,7 @@ import net.magicterra.worlddriver.config.Mod;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.protocol.game.ServerboundClientCommandPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ClientInformation;
@@ -153,7 +154,18 @@ public final class BotBody extends ServerPlayer {
         }
         connection.handleClientCommand(
                 new ServerboundClientCommandPacket(ServerboundClientCommandPacket.Action.PERFORM_RESPAWN));
-        return (BotBody) connection.player;
+        BotBody next = (BotBody) connection.player;
+        next.reportLoaded();
+        return next;
+    }
+
+    /**
+     * Tell the server this player's world is loaded, as a client does once it has drawn it after joining or respawning.
+     * Until then the server takes no damage to the player but an ender pearl's, and a bot has no client to say so; the
+     * timeout that would say it for a silent client runs in the connection's tick, which a bot's never has.
+     */
+    void reportLoaded() {
+        connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
     }
 
     /**

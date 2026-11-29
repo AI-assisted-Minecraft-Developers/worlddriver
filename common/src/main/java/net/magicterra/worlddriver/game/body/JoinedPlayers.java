@@ -218,6 +218,7 @@ public final class JoinedPlayers {
                 body.loadAndSpawnEnderPearls(in);
                 body.loadAndSpawnParentVehicle(in);
             });
+            body.reportLoaded();
             return body;
         }
     }

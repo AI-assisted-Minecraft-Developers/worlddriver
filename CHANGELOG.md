@@ -28,7 +28,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - A bot that joins again comes back from its save: where, in which dimension and facing which way it left, with
     what it carried, its ender pearls and its vehicle. 26.1 reads a joining player's save in a configuration task of
     its own rather than when the player is placed, and a bot skips vanilla's tasks, so the bot now reads its save as
-    that task does; a new bot starts at the world's spawn rather than at 0, 0, 0.- **A click by a walker's ref waits for a frame that draws the screen, not for any frame.** Dynamic FPS draws an
+    that task does; a new bot starts at the world's spawn rather than at 0, 0, 0.
+  - A bot can be hurt and killed. 26.1 spares a player every damage but an ender pearl's until its client reports
+    its world loaded, after joining and after each respawn, and a bot has no client to; the bot now reports it itself
+    at both.- **A click by a walker's ref waits for a frame that draws the screen, not for any frame.** Dynamic FPS draws an
   unfocused window once a second and lets the other frames return from the renderer having drawn nothing; the click
   took the first of those as the frame that put the cursor on the element, so LDLib2's ModularUI, which picks the
   hovered element only while it draws, sent the press to the element hovered before. A screen-route click on a server
