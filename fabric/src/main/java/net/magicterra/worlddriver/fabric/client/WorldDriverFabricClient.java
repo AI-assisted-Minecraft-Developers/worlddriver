@@ -25,6 +25,7 @@ public final class WorldDriverFabricClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         WorldDriverClientEvents.install();
+        ClientTickEvents.START_CLIENT_TICK.register(mc -> WorldDriverClientEvents.clientTickStart());
         ClientTickEvents.END_CLIENT_TICK.register(mc -> WorldDriverClientEvents.clientTickEnd());
         ClientLifecycleEvents.CLIENT_STOPPING.register(WorldDriverClientEvents::clientStopping);
         // Last, so the "Bot is driving" badge draws over every other HUD element.

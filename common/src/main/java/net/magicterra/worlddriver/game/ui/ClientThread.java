@@ -12,8 +12,11 @@ import java.util.function.Supplier;
  */
 public final class ClientThread {
 
-    /** Tasks waiting for a tick boundary; drained by {@link #drainNextTick()}. */
+    /** Tasks waiting for a tick to end; moved on by {@link #tickEnded()}. */
     private static final Queue<Runnable> NEXT_TICK = new ConcurrentLinkedQueue<>();
+
+    /** Tasks whose tick has ended; run by {@link #tickStarting()}. */
+    private static final Queue<Runnable> READY = new ConcurrentLinkedQueue<>();
 
     private ClientThread() {}
 
@@ -22,6 +25,10 @@ public final class ClientThread {
      * {@code mc.execute} can run within the same tick the caller's previous task ran in, and some client state only
      * advances on a tick boundary — a keybind is consumed per tick, and a screen a key press opened is not the screen
      * the release should reach.
+     *
+     * <p>The boundary is the START of the tick after the next one has ended, not that end itself: a mod that polls a
+     * binding from its own end-of-tick listener (SlashBlade's summon key) may run after ours, and a release run inside
+     * the end would hide the press from it entirely.
      *
      * <p>Holds no thread: the stage completes with the task's value when the tick runs it, or with null when the client
      * did not tick within {@code timeoutMs} (a stopped or hung client), so callers report a half-delivered event
@@ -40,10 +47,18 @@ public final class ClientThread {
         return f.completeOnTimeout(null, timeoutMs, TimeUnit.MILLISECONDS);
     }
 
-    /** Runs what {@link #nextTick} queued. Render thread only, once per client tick. */
-    public static void drainNextTick() {
+    /** A client tick has ended: what {@link #nextTick} queued before it runs at the next tick's start. */
+    public static void tickEnded() {
         Runnable r;
         while ((r = NEXT_TICK.poll()) != null) {
+            READY.add(r);
+        }
+    }
+
+    /** A client tick is starting: run what an ended tick released. Render thread only. */
+    public static void tickStarting() {
+        Runnable r;
+        while ((r = READY.poll()) != null) {
             r.run();
         }
     }
