@@ -23,9 +23,9 @@ public final class HandWords {
         return switch (r) {
             case InteractionResult.Success s ->
                 s.swingSource() == InteractionResult.SwingSource.NONE ? Interaction.CONSUME : Interaction.SUCCESS;
-            case InteractionResult.Fail f -> Interaction.FAIL;
-            case InteractionResult.Pass p -> Interaction.PASS;
-            case InteractionResult.TryEmptyHandInteraction t -> Interaction.PASS;
+            case InteractionResult.Fail _ -> Interaction.FAIL;
+            case InteractionResult.Pass _ -> Interaction.PASS;
+            case InteractionResult.TryEmptyHandInteraction _ -> Interaction.PASS;
         };
     }
 }

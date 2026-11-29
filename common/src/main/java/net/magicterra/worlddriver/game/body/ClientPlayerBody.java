@@ -358,6 +358,7 @@ public final class ClientPlayerBody implements Body, Equipment, Attack, BlockInt
     }
 
     @Override
+    @SuppressWarnings("PMD.CloseResource") // the integrated server is the game's, not this call's to close
     public void placeRecipe(
             int containerId, net.minecraft.world.item.crafting.RecipeHolder<?> recipe, boolean placeAll) {
         var server = mc.getSingleplayerServer();

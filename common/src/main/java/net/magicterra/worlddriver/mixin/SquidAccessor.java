@@ -12,6 +12,7 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 @Mixin(Squid.class)
 public interface SquidAccessor {
 
+    /** Set the swim vector the squid's {@code aiStep} moves it by. */
     @Accessor("movementVector")
     void worlddriver$setMovementVector(Vec3 movement);
 }
