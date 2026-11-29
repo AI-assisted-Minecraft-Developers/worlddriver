@@ -17,10 +17,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class MinecraftDisconnectMixin {
 
     @Inject(
-            method = "disconnect(Lnet/minecraft/client/gui/screens/Screen;Z)V",
+            method = "disconnect(Lnet/minecraft/client/gui/screens/Screen;ZZ)V",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/GameNarrator;clear()V"))
     @SuppressWarnings({"PMD.UnusedPrivateMethod", "PMD.UnusedFormalParameter"}) // Mixin calls it; target fixes params
-    private void worlddriver$reportLeave(Screen screen, boolean keepResourcePacks, CallbackInfo ci) {
+    private void worlddriver$reportLeave(Screen screen, boolean keepResourcePacks, boolean stopSound, CallbackInfo ci) {
         WorldDriverClientEvents.clientPlayerLeft();
     }
 }
