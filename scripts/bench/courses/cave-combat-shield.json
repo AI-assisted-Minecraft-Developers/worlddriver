@@ -8,7 +8,7 @@
     "count": [5, 7],
     "pool": [
       {"type": "minecraft:zombie", "weight": 4},
-      {"type": "minecraft:skeleton", "weight": 3, "nbt": "HandItems:[{id:\"minecraft:bow\",count:1},{}]"},
+      {"type": "minecraft:skeleton", "weight": 3, "nbt": "equipment:{mainhand:{id:\"minecraft:bow\",count:1}}"},
       {"type": "minecraft:creeper", "weight": 2},
       {"type": "minecraft:spider", "weight": 2},
       {"type": "minecraft:zombie_villager", "weight": 1},

@@ -15,8 +15,10 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.entity.monster.skeleton.Skeleton;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
@@ -76,7 +78,8 @@ public record CombatCourse(
 
         /** A skeleton with its bow: a mob summoned with data gets no random equipment. */
         public static Mob archer(double x, double y, double z) {
-            return new Mob("minecraft:skeleton", new Vec3(x, y, z), "HandItems:[{id:\"minecraft:bow\",count:1},{}]");
+            return new Mob(
+                    "minecraft:skeleton", new Vec3(x, y, z), "equipment:{mainhand:{id:\"minecraft:bow\",count:1}}");
         }
     }
 
@@ -158,7 +161,10 @@ public record CombatCourse(
         CourseRecorder rec = new CourseRecorder(game, body).ownEvents(own);
         rec.start();
         // The wave appears on "Go!", not before, so that neither driver can start on it early.
-        game.runOnServer(s -> wave.forEach(m -> command(s, summon(m, tag))));
+        game.runOnServer(s -> {
+            wave.forEach(m -> command(s, summon(m, tag)));
+            requireArchersArmed(s, tag);
+        });
         String[] action = {null};
         List<Integer> splits = new ArrayList<>();
         int[] reissues = {0};
@@ -282,6 +288,21 @@ public record CombatCourse(
                 m.pos().z,
                 tag,
                 extra);
+    }
+
+    /**
+     * Every skeleton of the wave holds its bow. Summon data whose equipment the game no longer reads is dropped without
+     * a word, and a bowless skeleton fights in melee: the course still passes, against a wave it was not written for.
+     */
+    private static void requireArchersArmed(MinecraftServer server, String tag) {
+        List<? extends Skeleton> unarmed = server.overworld()
+                .getEntities(
+                        EntityType.SKELETON,
+                        e -> e.entityTags().contains(tag)
+                                && !e.getMainHandItem().is(Items.BOW));
+        if (!unarmed.isEmpty()) {
+            throw new IllegalStateException(unarmed.size() + " of the wave's skeletons were summoned without a bow");
+        }
     }
 
     private static void command(MinecraftServer server, String command) {

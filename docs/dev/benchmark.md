@@ -110,7 +110,7 @@ A combat course counts three of the four: damage, stalls and bumps.
   "start": [1000.5, 150, 1410.5], "yaw": 180,
   "mobs": [{"type": "minecraft:zombie", "pos": [995.5, 150, 1394.5]},
            {"type": "minecraft:skeleton", "pos": [991.5, 150, 1390.5],
-            "nbt": "HandItems:[{id:\"minecraft:bow\",count:1},{}]"}],
+            "nbt": "equipment:{mainhand:{id:\"minecraft:bow\",count:1}}"}],
   "arena": [[989, 150, 1389], [1011, 155, 1411]],
   "botCombat": {"force": true},
   "terrain": {"kind": "snapshot", "box": [[988, 146, 1388], [1012, 156, 1412]]},
@@ -120,7 +120,8 @@ A combat course counts three of the four: damage, stalls and bumps.
 
 - **mobs** is the wave. It is summoned on "Go!", not before, so that neither driver can start on
   it early. Every mob is tagged `bench_mob` and kept from despawning. `nbt` adds to the summon's
-  data. A mob summoned with data gets no random equipment, so a skeleton needs its bow here.
+  data. A mob summoned with data gets no random equipment, so a skeleton needs its bow here, in
+  the `equipment` field: the game drops a `HandItems` list without a word.
 - **arena** is the inside of the arena. Before and after each run, every tagged mob is killed and
   the items, experience orbs and arrows inside the arena are removed.
 - **botCombat** adds to the bot's `mc.bot.combat` order, which is always `mode: engage`.
@@ -164,7 +165,7 @@ Instead of `mobs`, the course has a `wave` that is drawn from a seed:
     "count": [5, 7],
     "pool": [{"type": "minecraft:zombie", "weight": 4},
              {"type": "minecraft:skeleton", "weight": 3,
-              "nbt": "HandItems:[{id:\"minecraft:bow\",count:1},{}]"}],
+              "nbt": "equipment:{mainhand:{id:\"minecraft:bow\",count:1}}"}],
     "minDistance": 8, "maxDistance": 24, "spacing": 3,
     "cells": [[1069, -9, 1115, 23]]
   },

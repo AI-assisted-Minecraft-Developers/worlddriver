@@ -40,7 +40,7 @@
         150,
         1390.5
       ],
-      "nbt": "HandItems:[{id:\"minecraft:bow\",count:1},{}]"
+      "nbt": "equipment:{mainhand:{id:\"minecraft:bow\",count:1}}"
     },
     {
       "type": "minecraft:skeleton",
@@ -49,7 +49,7 @@
         150,
         1390.5
       ],
-      "nbt": "HandItems:[{id:\"minecraft:bow\",count:1},{}]"
+      "nbt": "equipment:{mainhand:{id:\"minecraft:bow\",count:1}}"
     },
     {
       "type": "minecraft:creeper",
