@@ -385,6 +385,8 @@ public final class ClientBot implements BotApi {
      *       tick's decision): a 1-tick lag on a 20-tick linger, so it never flickers.
      *   <li><b>Focus</b> — while the bot drives, vanilla's pause-on-lost-focus is suppressed so an alt-tab cannot
      *       freeze the world mid-task (see {@link FocusPolicy}).
+     *   <li><b>Frame rate</b> — a tick the bot drives counts as input, so vanilla's inactivity limit, which drops a
+     *       client with no keyboard or mouse input to 30 frames a second after a minute and 10 after ten, leaves it be.
      * </ul>
      */
     private void applyTakeoverPolicies(Minecraft mc) {
@@ -392,6 +394,7 @@ public final class ClientBot implements BotApi {
         boolean botDriving = mouseDriver != null;
         if (botDriving) {
             MouseYield.markDriving(mouseDriver);
+            mc.getFramerateLimitTracker().onInputReceived();
         }
         MouseYield.tick(mc);
         FocusPolicy.apply(mc, botDriving);

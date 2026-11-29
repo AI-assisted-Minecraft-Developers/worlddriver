@@ -42,6 +42,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     is generated from the seed, and 26.1 places the seed's trees, flowers and pale moss elsewhere than the 1.21.1
     world the human ran, differently again on each loader: on NeoForge a birch stand the plan went round on Fabric is
     missing, and the route it took instead is 18 blocks longer, a steady 1% over the human's time.
+  - A client the bot drives keeps its frame rate. 26.1 drops a client that has had no keyboard or mouse input for a
+    minute to 30 frames a second, and after ten minutes to 10, so a long drive slowed the client and its ticks; a tick
+    the bot drives now counts as input.
 - **A key or keybind click stays down until every end-of-tick listener has seen it.** The release ran inside the
   driver's own end-of-tick listener, which NeoForge calls at high priority, so a mod that polls a binding at the end of
   the tick at normal priority found it already up: SlashBlade's summon key, clicked through `mc.client.input.keybind`,
