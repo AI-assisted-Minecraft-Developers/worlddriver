@@ -92,13 +92,13 @@ test("12_use_item", { scene: ["wd.validation", "wd.validationIntegrated"], isola
                         as: meRef,
                     });
                     Driver.invoke("mc.action.runCommand", {
-                        cmd: "summon minecraft:boat " + x + " " + y + " " + z + ' {Tags:["t12_boat"]}',
+                        cmd: "summon minecraft:oak_boat " + x + " " + y + " " + z + ' {Tags:["t12_boat"]}',
                     });
                     try {
                         var rows = Driver.invoke("mc.query", {
                             q: "entities",
                             center: { x: x, y: y, z: z },
-                            filter: { in_radius: 8, type: "boat" },
+                            filter: { in_radius: 8, type: "oak_boat" },
                             select: ["id"],
                         }).entities;
                         t.assertTrue(
@@ -115,7 +115,7 @@ test("12_use_item", { scene: ["wd.validation", "wd.validationIntegrated"], isola
                         }
                         t.assertEqual(res.outcome, "done", "useItem on the boat (got " + JSON.stringify(res) + ")");
                         // The answer rereads the vehicle after the click until the server's mount arrives.
-                        t.assertEqual(res.on.riding, "minecraft:boat", "riding must report the mounted boat type");
+                        t.assertEqual(res.on.riding, "minecraft:oak_boat", "riding must report the mounted boat type");
                     } finally {
                         Driver.invoke("mc.action.runCommand", { cmd: "ride @s dismount", as: meRef });
                         Driver.invoke("mc.action.runCommand", { cmd: "kill @e[tag=t12_boat]" });

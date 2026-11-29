@@ -38,8 +38,8 @@ class CommandTest {
         final String profile = bot.onServer(p -> p.getGameProfile().name());
         ActionBlockingApi action = game.api(ActionBlockingApi::of);
 
-        CommandResult time = action.runCommand(cmd("time query daytime", Optional.empty()));
-        assertTrue(time.success(), "time query daytime with a bot online did not succeed: " + time);
+        CommandResult time = action.runCommand(cmd("time query gametime", Optional.empty()));
+        assertTrue(time.success(), "time query gametime with a bot online did not succeed: " + time);
 
         // The server is no entity, so @s matches nothing; as the first player it matched a bot.
         CommandResult server = action.runCommand(cmd("data get entity @s Pos", Optional.empty()));
@@ -54,7 +54,7 @@ class CommandTest {
 
         assertThrows(
                 ApiException.class,
-                () -> action.runCommand(cmd("time query daytime", Optional.of("player:nobody_here"))),
+                () -> action.runCommand(cmd("time query gametime", Optional.of("player:nobody_here"))),
                 "a command as a player who is not on the server was not refused");
     }
 }
