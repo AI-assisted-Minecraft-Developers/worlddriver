@@ -15,6 +15,7 @@ import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.PlayerSpawnFinder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.network.config.PrepareSpawnTask;
 import net.minecraft.server.players.NameAndId;
@@ -202,8 +203,14 @@ public final class JoinedPlayers {
             BotConfiguration.run(server, connection, profile);
             server.managedBlock(position::isDone);
             Vec3 at = position.join();
-            spawnLevel.waitForEntities(
-                    ChunkPos.containing(BlockPos.containing(at)), PrepareSpawnTask.PREPARE_CHUNK_RADIUS);
+            // Entities are waited for only in loaded chunks: without the spawn ticket the wait never ends.
+            ChunkPos spawnChunk = ChunkPos.containing(BlockPos.containing(at));
+            CompletableFuture<?> chunks = spawnLevel
+                    .getChunkSource()
+                    .addTicketAndLoadWithRadius(
+                            TicketType.PLAYER_SPAWN, spawnChunk, PrepareSpawnTask.PREPARE_CHUNK_RADIUS);
+            server.managedBlock(chunks::isDone);
+            spawnLevel.waitForEntities(spawnChunk, PrepareSpawnTask.PREPARE_CHUNK_RADIUS);
             saved.ifPresent(body::load);
             body.snapTo(at, angle.x, angle.y);
             server.getPlayerList().placeNewPlayer(connection, body, CommonListenerCookie.createInitial(profile, false));
