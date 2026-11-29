@@ -19,6 +19,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
@@ -491,6 +492,25 @@ public final class BotBody extends ServerPlayer {
     protected void markHurt() {
         markedInHurt = true;
         super.markHurt();
+    }
+
+    /**
+     * A move, with the ground under it reread as a client rereads its own. The server keeps a client's player's ground
+     * from a move with no vertical part, since the client says where it stands; this player has no client, so a move
+     * that started still in mid-air would leave it standing on the ground it was last moved from, free to jump.
+     */
+    @Override
+    public void move(MoverType type, Vec3 delta) {
+        double x0 = getX();
+        double y0 = getY();
+        double z0 = getZ();
+        super.move(type, delta);
+        // A piston's push is the server's own and may be cut to nothing before the move; it keeps vanilla's reading.
+        if (delta.y == 0.0 && !noPhysics && type != MoverType.PISTON) {
+            verticalCollision = false;
+            verticalCollisionBelow = false;
+            setOnGroundWithMovement(false, horizontalCollision, new Vec3(getX() - x0, getY() - y0, getZ() - z0));
+        }
     }
 
     /** Every jump {@link #aiStep()} takes passes through here, so the driver times its jumps from it. */

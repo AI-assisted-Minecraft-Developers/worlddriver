@@ -33,7 +33,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     its world loaded, after joining and after each respawn, and a bot has no client to; the bot now reports it itself
     at both.
   - A server bot whose shield takes a melee hit whole stays put, as a connected player does. 26.1 pushes the blocker a
-    second time as the attacker meets the shield, and that push was not undone with the first.- **A click by a walker's ref waits for a frame that draws the screen, not for any frame.** Dynamic FPS draws an
+    second time as the attacker meets the shield, and that push was not undone with the first.
+  - A server bot moved into mid-air stops counting as on the ground with its first move, so it cannot jump there. 26.1
+    rereads a client's player's ground only from a move with a vertical part, since the client reports its own.- **A click by a walker's ref waits for a frame that draws the screen, not for any frame.** Dynamic FPS draws an
   unfocused window once a second and lets the other frames return from the renderer having drawn nothing; the click
   took the first of those as the frame that put the cursor on the element, so LDLib2's ModularUI, which picks the
   hovered element only while it draws, sent the press to the element hovered before. A screen-route click on a server
