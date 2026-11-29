@@ -87,9 +87,14 @@ public final class WorldDriverClientEvents {
         if (b != null) {
             b.clientTick();
         }
-        // Whatever asked for a tick boundary rather than the next render task — the release
-        // half of mc.client.input.key's click, so far.
-        ClientThread.drainNextTick();
+        // Whatever asked for a tick boundary — the release half of a click — becomes due now and
+        // runs at the next tick's start, after every other end-of-tick listener saw the press.
+        ClientThread.tickEnded();
+    }
+
+    /** The start of a client tick. */
+    public static void clientTickStart() {
+        ClientThread.tickStarting();
     }
 
     /**

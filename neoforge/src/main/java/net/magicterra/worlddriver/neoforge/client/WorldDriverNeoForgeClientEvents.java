@@ -23,6 +23,12 @@ import net.neoforged.neoforge.event.GameShuttingDownEvent;
 public final class WorldDriverNeoForgeClientEvents {
     private WorldDriverNeoForgeClientEvents() {}
 
+    /** The start of a client tick. */
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void onClientTickStart(ClientTickEvent.Pre event) {
+        WorldDriverClientEvents.clientTickStart();
+    }
+
     /** The end of a client tick. */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onClientTick(ClientTickEvent.Post event) {

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## 2026-11-29
 
+- **A key or keybind click stays down until every end-of-tick listener has seen it.** The release ran inside the
+  driver's own end-of-tick listener, which NeoForge calls at high priority, so a mod that polls a binding at the end of
+  the tick at normal priority found it already up: SlashBlade's summon key, clicked through `mc.client.input.keybind`,
+  never summoned a blade. The release now runs at the start of the following tick, before that tick reads any binding.
 - **A click by a walker's ref waits for a frame that draws the screen, not for any frame.** Dynamic FPS draws an
   unfocused window once a second and lets the other frames return from the renderer having drawn nothing; the click
   took the first of those as the frame that put the cursor on the element, so LDLib2's ModularUI, which picks the
