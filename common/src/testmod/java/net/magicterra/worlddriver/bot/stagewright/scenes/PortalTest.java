@@ -23,6 +23,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -228,6 +230,9 @@ class PortalTest {
             final ServerLevel level = bot.level();
             ServerPlayer fp = bot.player();
             stockBuilder(fp);
+            // Each scoop stands the bot over the lake's next cell, and it sinks into that lava between ticks. A player
+            // is hurtable as soon as its world has loaded, so without this the bot burns to death mid-cast.
+            fp.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, MobEffectInstance.INFINITE_DURATION));
             // The fluids go down in this same task: the floor has air under it, and a world tick before the bot works
             // would let them run down out of the lake and the well.
             for (BlockPos at : lake) {
