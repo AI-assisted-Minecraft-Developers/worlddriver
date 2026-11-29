@@ -644,7 +644,10 @@ on natural terrain runs at its own positions in a scene that makes a new world f
 | `CombatCourseTest` | `combat`, `cave-combat-shield`, `cave-combat-bare` |
 
 Each test runs the bot once, as `run --driver bot` does, and judges that run against the human's best time and fewest
-errors, baked into the test from the course's recorded human runs. A combat test runs the bench's five bot runs (the
+errors, baked into the test from the course's recorded human runs. `cross-country` is the exception on Minecraft
+26.1: its world is generated from the seed, and 26.1 places the seed's trees, flowers and pale moss differently from
+the 1.21.1 world the human ran (and differently again on each loader), so the test checks only that the bot finishes
+and logs the human's numbers beside its own. A combat test runs the bench's five bot runs (the
 cave waves of seeds 1 to 5, as `draw_wave` draws them) and judges their median.
 
 The race tests (`BuiltCourseRaceTest`, `CombatCourseRaceTest`, `TerrainCourseRaceTest`) run every course on two bodies

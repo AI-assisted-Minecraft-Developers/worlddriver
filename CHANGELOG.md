@@ -38,6 +38,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     rereads a client's player's ground only from a move with a vertical part, since the client reports its own.
   - A driven squid or glow squid only swims again, so its routes stay under water. 26.1 moved both out from under
     `WaterAnimal`, and the bot took them for mobs that also walk and routed them over the water's surface.
+  - The `cross-country` course test checks only that the bot finishes, no longer that it beats the human. Its world
+    is generated from the seed, and 26.1 places the seed's trees, flowers and pale moss elsewhere than the 1.21.1
+    world the human ran, differently again on each loader: on NeoForge a birch stand the plan went round on Fabric is
+    missing, and the route it took instead is 18 blocks longer, a steady 1% over the human's time.
 - **A key or keybind click stays down until every end-of-tick listener has seen it.** The release ran inside the
   driver's own end-of-tick listener, which NeoForge calls at high priority, so a mod that polls a binding at the end of
   the tick at normal priority found it already up: SlashBlade's summon key, clicked through `mc.client.input.keybind`,
