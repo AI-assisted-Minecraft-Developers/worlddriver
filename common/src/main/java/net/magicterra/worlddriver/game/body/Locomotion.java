@@ -14,6 +14,7 @@ import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.ai.navigation.WaterBoundPathNavigation;
 import net.minecraft.world.entity.ambient.Bat;
+import net.minecraft.world.entity.animal.AgeableWaterCreature;
 import net.minecraft.world.entity.animal.FlyingAnimal;
 import net.minecraft.world.entity.animal.fish.WaterAnimal;
 import net.minecraft.world.entity.monster.Blaze;
@@ -112,7 +113,8 @@ public record Locomotion(
                 return EnumSet.of(Mode.WALK, Mode.FLY);
             }
         }
-        if (e instanceof WaterAnimal) {
+        // A squid and a glow squid are ageable water creatures, a branch beside WaterAnimal rather than under it.
+        if (e instanceof WaterAnimal || e instanceof AgeableWaterCreature) {
             return EnumSet.of(Mode.SWIM);
         }
         // Vanilla's two former FlyingMob subclasses, named since that base class is gone.
