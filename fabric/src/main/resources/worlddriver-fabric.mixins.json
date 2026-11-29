@@ -6,7 +6,8 @@
   "mixins": [
     "BlockItemMixin",
     "LivingEntityDeathMixin",
-    "PlayerListMixin"
+    "PlayerListMixin",
+    "RegistrySyncManagerMixin"
   ],
   "client": [
     "client.MinecraftDisconnectMixin"

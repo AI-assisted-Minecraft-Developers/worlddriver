@@ -21,7 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - A sword is an item in the `minecraft:swords` tag, so a mod's sword counts only if its mod tags it.
   - Diagonal walking on a client body is about 1.0 of full speed instead of 0.98: 26.1's client scales a diagonal
     input out to the square's edge. A server body keeps 1.21.1's movement.
-- **A click by a walker's ref waits for a frame that draws the screen, not for any frame.** Dynamic FPS draws an
+  - On Fabric, a bot joins a server with modded content again. Fabric API on 26.1 disconnects a client that cannot
+    take its registry sync whenever a modded registry is synced, where on 1.21.1 it only skipped that client; a bot's
+    registries are the server's own, so its configuration no longer asks. A refusal while a bot's configuration tasks
+    are gathered now says so, instead of naming the first task to run afterwards.- **A click by a walker's ref waits for a frame that draws the screen, not for any frame.** Dynamic FPS draws an
   unfocused window once a second and lets the other frames return from the renderer having drawn nothing; the click
   took the first of those as the frame that put the cursor on the element, so LDLib2's ModularUI, which picks the
   hovered element only while it draws, sent the press to the element hovered before. A screen-route click on a server

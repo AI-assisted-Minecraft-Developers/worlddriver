@@ -55,6 +55,9 @@ public final class BotConfiguration {
 
     private static volatile Gatherer gatherer = (listener, server, tasks) -> {};
 
+    /** The listener {@link #run} is configuring a bot over; server thread only, so no other can be between. */
+    private static ServerConfigurationPacketListenerImpl configuring;
+
     private BotConfiguration() {}
 
     /** Installed by each loader's entry point. */
@@ -63,16 +66,35 @@ public final class BotConfiguration {
     }
 
     /**
+     * Whether {@code listener} is configuring a bot, for a loader's negotiation that would refuse the client it cannot
+     * reach: a bot's client is the server it is on, so it already has what any such negotiation would send it.
+     */
+    public static boolean configuresBot(ServerConfigurationPacketListenerImpl listener) {
+        return listener != null && listener == configuring;
+    }
+
+    /**
      * Run the configuration tasks for {@code profile} joining over {@code connection}. Server thread only.
      *
      * @throws IllegalStateException when a task told the bot to go, with the reason it gave
      */
+    @SuppressWarnings("PMD.UnusedAssignment") // configuring is a field: configuresBot reads it while the gatherer runs
     static void run(MinecraftServer server, SilentConnection connection, GameProfile profile) {
         ServerConfigurationPacketListenerImpl listener = new ServerConfigurationPacketListenerImpl(
                 server, connection, CommonListenerCookie.createInitial(profile, false));
-        ServerConfigurationPacketListenerImplAccessor queue = (ServerConfigurationPacketListenerImplAccessor) listener;
         List<ConfigurationTask> gathered = new ArrayList<>();
-        gatherer.gather(listener, server, gathered::add);
+        configuring = listener;
+        try {
+            gatherer.gather(listener, server, gathered::add);
+        } finally {
+            configuring = null;
+        }
+        Optional<Component> refusedWhileGathering = connection.toldToGo();
+        if (refusedWhileGathering.isPresent()) {
+            throw new IllegalStateException("configuring bot " + profile.name() + " refused it: "
+                    + refusedWhileGathering.get().getString());
+        }
+        ServerConfigurationPacketListenerImplAccessor queue = (ServerConfigurationPacketListenerImplAccessor) listener;
         // A Fabric gatherer adds through the listener, straight into its queue.
         Queue<ConfigurationTask> tasks = queue.worlddriver$tasks();
         gathered.addAll(tasks);
