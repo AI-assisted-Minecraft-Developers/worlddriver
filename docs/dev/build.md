@@ -8,9 +8,9 @@ come from, and what each published jar holds. For the jars other mods compile ag
 
 | Module | Plugin | Minecraft it compiles against | Ships |
 |---|---|---|---|
-| `:api` | ModDevGradle, vanilla only | vanilla in Mojang names | `worlddriver-api` (two jars, below) |
+| `:api` | ModDevGradle, vanilla only | vanilla in Mojang names | `worlddriver-api` (below) |
 | `:common` | ModDevGradle, vanilla only | vanilla in Mojang names, with the access transformer | `worlddriver-common` |
-| `:fabric` | Fabric Loom (`fabric-loom`) | Mojang names, remapped to intermediary for the shipped jar | the Fabric mod |
+| `:fabric` | Fabric Loom (`fabric-loom`) | Mojang names, which 26.1 ships unobfuscated, so nothing is remapped | the Fabric mod |
 | `:neoforge` | ModDevGradle | NeoForge in Mojang names | the NeoForge mod |
 | `:api-processor` | plain `java` | — | nothing; it is an annotation processor |
 
@@ -66,7 +66,7 @@ members are opened twice:
 - `common/src/main/resources/META-INF/accesstransformer.cfg`, applied to `:common`'s Minecraft from
   its default place, named explicitly for `:neoforge`, and read by NeoForge from the jar.
 
-`scripts/check_remap_safety.py` fails when the two lists differ.
+`scripts/check_access_lists.py` fails when the two lists differ.
 
 ModDevGradle normally applies access transformers to the decompiled game and compiles it again. Ours
 opens two methods of `AbstractSliderButton` that vanilla overrides as `protected`, which javac then
@@ -75,9 +75,8 @@ compiled game instead.
 
 ## Mixins
 
-The mixin configs list classes from `:common` and `:fabric`. Loom 1.13 does not run the Mixin
-annotation processor: it rewrites the names in the mixin annotations when it remaps the jar, so the
-Fabric jar has no refmap. NeoForge runs in Mojang names and needs none either.
+The mixin configs list classes from `:common` and `:fabric`. 26.1 runs in the names it ships on both
+loaders and nothing is remapped, so neither jar has a refmap or needs one.
 
 ## Libraries in the shipped jars
 
@@ -93,12 +92,13 @@ Fabric jar has no refmap. NeoForge runs in Mojang names and needs none either.
 
 | Module | Plain artifact | `dev` classifier |
 |---|---|---|
-| `worlddriver-api` | `:fabric:remapApiJar`: `:api`'s jar remapped to intermediary | `:api`'s jar, Mojang names |
-| `worlddriver-common` | `:common`'s jar, Mojang names | the same file |
-| `worlddriver-fabric` | `remapJar`, intermediary | Loom's named jar (`build/devlibs`) |
-| `worlddriver-neoforge` | `shadowJar`, Mojang names | the same file |
+| `worlddriver-api` | `:api`'s jar | the same file |
+| `worlddriver-common` | `:common`'s jar | the same file |
+| `worlddriver-fabric` | `shadowJar` | the same file |
+| `worlddriver-neoforge` | `shadowJar` | the same file |
 
-`dev` always means Mojang names; it is what StageWright compiles against. The POMs declare no
+Every jar is in Mojang names, so `dev` is the plain jar again; it stays published because StageWright
+and the 1.21.1 line's consumers ask for it by that classifier. The POMs declare no
 dependencies, and no Gradle module metadata is published. `scripts/check_packaging.py` checks the
 licence files, POMs, mod metadata and sources jars of all four.
 

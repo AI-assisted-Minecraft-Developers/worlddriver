@@ -148,14 +148,10 @@ and against `BotHooks`, `BotApi`, `EventContracts` and `WorldDriverCommon`. None
 StageWright's own runs do not load the WorldDriver mod, so this
 dependency is invisible to it.
 
-## No reflection on a Mojang-mapped member
+## Opening a Minecraft member
 
-Checked by `python3 scripts/check_remap_safety.py`, which reads the remapped jar and therefore
-needs `./gradlew :fabric:build` first. The build maps to Mojang names, but remapping rewrites the
-shipped Fabric artifact into the intermediary namespace and does not rewrite string constants,
-so a reflective lookup by field name throws at runtime in the shipped jar. NeoForge is
-unaffected, its runtime namespace already being Mojang-mapped, and no test run ever loads a
-remapped jar — which is why the existing sites went unnoticed.
+A member opened through the access lists is called directly, so a release that renames or removes
+it fails the compile; a reflective lookup by name compiles and fails only when that line runs.
 
 To open a member, add it to **both** of these and call it directly:
 
@@ -163,10 +159,9 @@ To open a member, add it to **both** of these and call it directly:
 - `common/src/main/resources/META-INF/accesstransformer.cfg` — `common` and NeoForge
 
 They are separate because Fabric Loom applies only access wideners and ModDevGradle only access
-transformers, and neither converts one into the other ([build.md](build.md)). The check asserts the two stay in step; nothing in the build does, and a
-member opened on one loader only is a runtime `IllegalAccessError` on the other. Remaining
-reflection sites are baselined in the script with a per-site reason. Shrink that list, never grow
-it; if you must add one, make the degradation loud and say so in the entry.
+transformers, and neither converts one into the other ([build.md](build.md)).
+`python3 scripts/check_access_lists.py` asserts the two stay in step; nothing in the build does, and
+a member opened on one loader only is a runtime `IllegalAccessError` on the other.
 
 ## No client type handed to a wider parameter from a class a dedicated server loads
 

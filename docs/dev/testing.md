@@ -182,7 +182,7 @@ violation; this table is the full list. The remap check's reasoning is in
 
 | Script | What it verifies |
 |---|---|
-| `scripts/check_remap_safety.py` | No reflective member lookup uses a Mojang-mapped name against a class the shipped jar remaps. Development runs and the in-game suites see Mojang names; the published Fabric jar does not, and a string constant is not rewritten with the reference around it. |
+| `scripts/check_access_lists.py` | The access widener and the access transformer open exactly the same members. Each loader applies only one of the two, so a member opened in one alone works on that loader and throws `IllegalAccessError` on the other. |
 | `scripts/check_packaging.py` | Every `maven.latvian.dev` repository the build declares is fenced to `dev.latvian.mods`. Gradle takes the first repository that answers, so an unfenced one whose domain starts answering 200 to every path shadows every repository declared after it. Every published jar carries `META-INF/COPYING` and `META-INF/COPYING.LESSER`, and every POM declares the licence, url and scm. The loader jars' mod metadata carries the licence, description, authors and dependency ranges `gradle.properties` gives, and both templates expand them rather than repeating a literal. Each loader's `-sources` jar holds every source file of `:common`'s, which its binary bundles. All but the repository check read built artifacts; the script's docstring names the tasks to run first. |
 
 No tool parses the game log. The `[navigator]` and `[expect]` lines are for a person reading it; a program that needs

@@ -46,10 +46,10 @@ links to; read that page before arguing with the rule.
 7. **No fully-qualified names where there is no conflict.** Import and use the simple name.
 8. **No method, class or file over Checkstyle's JavaNCSS limits.** They count statements, so
    comments cost nothing. Check: `./gradlew checkstyleMain` (`docs/dev/code-style.md`).
-9. **No new reflection on a Mojang-mapped Minecraft member.** Open members through both
+9. **Open a Minecraft member through both access lists, not reflection.** Add it to
    `common/src/main/resources/worlddriver.accesswidener` and
-   `neoforge/src/main/resources/META-INF/accesstransformer.cfg`.
-   Check: `./gradlew :fabric:build && python3 scripts/check_remap_safety.py`.
+   `common/src/main/resources/META-INF/accesstransformer.cfg`, and call it directly.
+   Check: `python3 scripts/check_access_lists.py`.
    Why: `docs/dev/loader-glue.md`.
 10. **Never hand a client type to a wider parameter (`Player`, `Entity`) from a class a
     dedicated server loads.** Check: `./gradlew :common:test` (`SchedulerClientCallSurfaceTest`)

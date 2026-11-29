@@ -36,17 +36,16 @@ against `net.magicterra:worlddriver-api`, not against the whole mod. It is the `
 classes under `api/`, the generated bindings included. `:common` depends on it and
 each loader compiles its sources into the loader jar, so the module boundary is what keeps the api
 from using the rest of the driver. It is published like the other modules, under the mod's version,
-in two mappings. `:api` itself compiles in Mojang names, and that jar is the `dev` one; `:fabric`'s
-`remapApiJar` task remaps it to intermediary for the plain one ([build.md](build.md)):
+in Mojang names, which Minecraft 26.1 ships unobfuscated, so nothing is remapped ([build.md](build.md)):
 
-| Artifact | Minecraft names | For |
-|---|---|---|
-| `worlddriver-api` | intermediary | Fabric with Loom: `modCompileOnly`, which remaps it to whatever the mod uses, Mojang or Yarn |
-| `worlddriver-api:dev` | Mojang | NeoForge (ModDevGradle, NeoGradle), which has no intermediary, and any other plain `compileOnly` against Mojang names |
-| `worlddriver-api:sources` | — | an IDE |
-| `worlddriver-api:artifacts@zip` | — | the generated files above, for a client that is not Java |
+| Artifact | For |
+|---|---|
+| `worlddriver-api` | any mod build, on either loader: `compileOnly` |
+| `worlddriver-api:dev` | the same jar, for a build that already asks for this classifier |
+| `worlddriver-api:sources` | an IDE |
+| `worlddriver-api:artifacts@zip` | the generated files above, for a client that is not Java |
 
-Only `api/game` names Minecraft types, so the two jars differ only there; a consumer still needs
+Only `api/game` names Minecraft types; a consumer still needs
 Minecraft (and DataFixerUpper, Gson) on its compile classpath, which a mod build has anyway, and the
 POM declares no dependencies. At run time the classes come from the installed WorldDriver mod, so a
 consumer depends on the api for compiling only and must not bundle it.

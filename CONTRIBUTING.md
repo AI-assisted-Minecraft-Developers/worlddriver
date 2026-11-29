@@ -66,11 +66,11 @@ code out. See [docs/dev/code-style.md](docs/dev/code-style.md).
 **Source checks** under `scripts/` are run by hand; nothing in the build invokes them.
 
 ```bash
-python3 scripts/check_remap_safety.py    # no new reflection on a Mojang-mapped member
+python3 scripts/check_access_lists.py   # the access widener and transformer open the same members
 python3 scripts/check_packaging.py       # what the published jars and POMs carry; repository fences
 ```
 
-`check_remap_safety.py` reads the remapped jar, so run `./gradlew :fabric:build` first.
+`check_access_lists.py` reads only the two source files.
 `check_packaging.py` reads the assembled jars and generated POMs; its docstring names the tasks
 that produce them.
 
