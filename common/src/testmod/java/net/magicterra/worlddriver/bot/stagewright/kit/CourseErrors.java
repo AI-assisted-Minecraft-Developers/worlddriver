@@ -51,6 +51,18 @@ public final class CourseErrors {
     /** The sample rate of bench.py; the climb test looks back this many samples, in two halves. */
     private static final int HZ = CourseRecorder.TICKS_PER_SECOND;
 
+    // Spans are timed in ticks: the difference of two sample times in seconds can land a rounding error past the bound,
+    // so that a contact of exactly 4 ticks comes to 0.20000000000000284 s and misses a 0.2 s bound it meets.
+    private static final int STALL_TICKS = (int) Math.round(STALL_S * HZ);
+
+    private static final int WORK_SLACK_TICKS = (int) Math.round(WORK_SLACK_S * HZ);
+
+    private static final int LADDER_TICKS = (int) Math.round(LADDER_S * HZ);
+
+    private static final int GRAZE_TICKS = (int) Math.round(GRAZE_S * HZ);
+
+    private static final int GRAZE_CLIMB_TICKS = (int) Math.round(GRAZE_CLIMB_S * HZ);
+
     private CourseErrors() {}
 
     /**
@@ -153,13 +165,13 @@ public final class CourseErrors {
 
     /** Score {@code rows} under {@code rules}. */
     public static Score score(List<Sample> rows, Rules rules) {
-        List<Double> work = new ArrayList<>();
+        List<Integer> work = new ArrayList<>();
         int placed = 0;
         int broken = 0;
         for (Sample r : rows) {
             for (BlockEvent e : r.events()) {
                 if (rules.work().contains(e.type())) {
-                    work.add(r.seconds());
+                    work.add(r.tick());
                 }
                 placed += "block.place".equals(e.type()) ? 1 : 0;
                 broken += "block.break".equals(e.type()) ? 1 : 0;
@@ -201,14 +213,14 @@ public final class CourseErrors {
     }
 
     /**
-     * Whether the slow spell over samples {@code from..to + 1}, which started at {@code start} seconds, was work: a
-     * work event within half a second of it; or, on a combat course, a living mob of the wave in reach on every sample
-     * of it {@code from..to}, where a sample on which a mob that was in reach on the sample before died still counts as
-     * in reach (a creeper's blast that kills the pack ends the fight rather than stalling it).
+     * Whether the slow spell over samples {@code from..to + 1}, which started at tick {@code start}, was work: a work
+     * event within half a second of it; or, on a combat course, a living mob of the wave in reach on every sample of it
+     * {@code from..to}, where a sample on which a mob that was in reach on the sample before died still counts as in
+     * reach (a creeper's blast that kills the pack ends the fight rather than stalling it).
      */
-    private static boolean excused(List<Sample> rows, Rules rules, List<Double> work, double start, int from, int to) {
-        double end = rows.get(to + 1).seconds();
-        if (work.stream().anyMatch(t -> start - WORK_SLACK_S <= t && t <= end + WORK_SLACK_S)) {
+    private static boolean excused(List<Sample> rows, Rules rules, List<Integer> work, int start, int from, int to) {
+        int end = rows.get(to + 1).tick();
+        if (work.stream().anyMatch(t -> start - WORK_SLACK_TICKS <= t && t <= end + WORK_SLACK_TICKS)) {
             return true;
         }
         if (!rules.fighting()) {
@@ -225,9 +237,9 @@ public final class CourseErrors {
         return true;
     }
 
-    private static Walk walk(List<Sample> rows, Rules rules, List<Double> work) {
+    private static Walk walk(List<Sample> rows, Rules rules, List<Integer> work) {
         Walk w = new Walk();
-        Double runStart = null;
+        Integer runStart = null;
         int spellFrom = 0;
         Double best = null;
         int half = HZ / 2;
@@ -246,14 +258,14 @@ public final class CourseErrors {
                     Math.min(y1 - y0, y2 - y1) >= CLIMB_HALF_S || Math.max(y1 - y0, y2 - y1) <= -CLIMB_HALF_S;
             boolean slow = step / dt < STALL_SPEED && !climbing;
             if (slow && runStart == null) {
-                runStart = a.seconds();
+                runStart = a.tick();
                 spellFrom = i;
             }
             if (!slow && runStart != null) {
-                double span = b.seconds() - runStart;
-                if (span >= STALL_S && !excused(rows, rules, work, runStart, spellFrom, i)) {
+                int span = b.tick() - runStart;
+                if (span >= STALL_TICKS && !excused(rows, rules, work, runStart, spellFrom, i)) {
                     w.stalls++;
-                    w.stallSeconds += span;
+                    w.stallSeconds += (double) span / HZ;
                 }
                 runStart = null;
             }
@@ -307,16 +319,16 @@ public final class CourseErrors {
             while (j < n && rows.get(j).collided()) {
                 j++;
             }
-            boolean brief = rows.get(Math.min(j, n - 1)).seconds() - r.seconds() <= GRAZE_S;
+            boolean brief = rows.get(Math.min(j, n - 1)).tick() - r.tick() <= GRAZE_TICKS;
             boolean climbed = false;
-            for (int k = i; floor != null && k < n && rows.get(k).seconds() - r.seconds() <= GRAZE_CLIMB_S; k++) {
+            for (int k = i; floor != null && k < n && rows.get(k).tick() - r.tick() <= GRAZE_CLIMB_TICKS; k++) {
                 climbed |= rows.get(k).onGround() && rows.get(k).y() >= floor + GRAZE_RISE;
             }
             boolean rising = true;
             for (int k = i + 1; k < j; k++) {
                 rising &= rows.get(k).y() >= rows.get(k - 1).y() - 1e-3;
             }
-            boolean ladder = rows.get(j - 1).seconds() - r.seconds() >= LADDER_S
+            boolean ladder = rows.get(j - 1).tick() - r.tick() >= LADDER_TICKS
                     && rows.get(j - 1).y() - r.y() >= LADDER_RISE
                     && rising;
             if (!ladder && brief && climbed) {
