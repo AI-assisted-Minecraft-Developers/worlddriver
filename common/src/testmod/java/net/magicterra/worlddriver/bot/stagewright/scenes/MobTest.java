@@ -321,6 +321,8 @@ class MobTest {
                 .as("the mobs settle")
                 .until(() -> Staging.settled(wolf) && hunter.tickCount > 5 && idle.tickCount > 5);
         int ok = game.onServer(s -> {
+            // A mob refuses an invulnerable target (Mob.asValidTarget), and the zombies have no AI to hurt it.
+            wolf.setInvulnerable(false);
             hunter.setTarget(wolf);
             return command(s, "worlddriver mob " + wolf.getUUID() + " scene-prey");
         });
