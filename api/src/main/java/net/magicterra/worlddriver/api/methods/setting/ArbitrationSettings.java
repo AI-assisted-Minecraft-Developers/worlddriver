@@ -51,7 +51,7 @@ public record ArbitrationSettings(
                 + "pure vertical, breaks a solid lid overhead when allowBreak is on — until air >= "
                 + "drownEscapeReleaseAir or the head surfaces and air recovers. Complements the idle-only "
                 + "autoFloatWhenDrowning (gap#76)")
-        @Default("true")
+        @Default("false")
         boolean autoDrownEscape,
 
         @Doc("Air ticks at/above which DrownEscapeChain hands the channel back (wide hysteresis; values >300 clamp "

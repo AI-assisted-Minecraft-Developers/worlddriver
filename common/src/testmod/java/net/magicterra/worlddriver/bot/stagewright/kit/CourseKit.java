@@ -32,6 +32,18 @@ public record CourseKit(List<ItemStack> hotbar, ItemStack offhand, List<ItemStac
     /** How many ticks the bench let the chunks settle after the teleport to the start. */
     static final int SETTLE_TICKS = 40;
 
+    /**
+     * The reflexes that ship off because they would act for a player at the keyboard, on for a bot run as bench.py
+     * turns them on: the courses race a bot that saves itself.
+     */
+    public static final Map<String, Object> BOT_REFLEXES = Map.of(
+            "antiSuffocate", true,
+            "contactDamageEscape", true,
+            "lavaProximityEscape", true,
+            "autoFloatWhenDrowning", true,
+            "autoDrownEscape", true,
+            "allowWaterBucketFall", true);
+
     /** The bench's saturation effect, ten levels for a second: the most saturation the food level allows. */
     private static final float FULL_SATURATION = 20f;
 
@@ -91,8 +103,9 @@ public record CourseKit(List<ItemStack> hotbar, ItemStack offhand, List<ItemStac
 
     /**
      * Stage the real player for a bot run: the bench's world ({@link CourseWorld#bench}), the player at {@code start}
-     * facing {@code yaw} with this kit, this build's shipped settings in both JVMs with {@code botSettings} on top, and
-     * the chunks given time to settle. Answers the rig to drive it with. Only from the test's own thread.
+     * facing {@code yaw} with this kit, this build's shipped settings in both JVMs with {@link #BOT_REFLEXES} and then
+     * {@code botSettings} on top, and the chunks given time to settle. Answers the rig to drive it with. Only from the
+     * test's own thread.
      */
     public ClientRig stage(
             Game game, Client client, Player player, Vec3 start, float yaw, Map<String, Object> botSettings) {
@@ -105,6 +118,7 @@ public record CourseKit(List<ItemStack> hotbar, ItemStack offhand, List<ItemStac
             Game game, Client client, Player player, Vec3 start, float yaw, Map<String, Object> botSettings) {
         ClientRig rig = ClientRig.adopt(
                 game, client, player, Level.OVERWORLD, BlockPos.containing(start), yaw, Baseline.COMPILED);
+        rig.settings().set(BOT_REFLEXES);
         if (!botSettings.isEmpty()) {
             rig.settings().set(botSettings);
         }

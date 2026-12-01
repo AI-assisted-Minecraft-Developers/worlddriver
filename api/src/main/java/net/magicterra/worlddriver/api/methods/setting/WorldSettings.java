@@ -40,8 +40,9 @@ public record WorldSettings(
         boolean allowParkourPlace,
 
         @Doc("Baritone maxFallHeightBucket; A* may fall >3 blocks by placing a water bucket on the landing (MLG) "
-                + "then scooping it back. Needs a water bucket in the hotbar.")
-        @Default("true")
+                + "then scooping it back. Needs a water bucket in the hotbar. Also arms the clutch, which catches any "
+                + "fall with the bucket, a player's too.")
+        @Default("false")
         boolean allowWaterBucketFall,
 
         @Doc("Tallest drop committed to with a water-bucket fall when allowWaterBucketFall is on.")
