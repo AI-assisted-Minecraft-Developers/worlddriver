@@ -236,13 +236,16 @@ public final class LookController {
         float yaw = p.getYRot();
         float pitch = p.getXRot();
         boolean snap = snapThisTick || !GameConfig.cameraSlew || !havePrev;
+        // observe() took any turn of the player's own, so an unchanged rotation means no bot turned it this tick; the
+        // body is then left to vanilla, which lets it trail the head instead of pinning it there.
+        boolean botTurned = !havePrev || yaw != prevYaw || pitch != prevPitch;
         snapThisTick = false;
         logRenderJump(snap, yaw, pitch);
         float rendered;
         if (snap) {
             // Same heading, but the VALUE nearest last tick's: the renderer lerps yRotO→yRot by value, so a dig
             // snap from -547 to 56 (117° of real turn) drew a 603° spin, twice a run on the cross-country cliff.
-            if (havePrev) {
+            if (havePrev && botTurned) {
                 yaw = prevYaw + Mth.degreesDifference(prevYaw, yaw);
                 p.setYRot(yaw);
                 p.yHeadRot = yaw;
@@ -251,6 +254,8 @@ public final class LookController {
             prevYaw = yaw;
             prevPitch = pitch;
             havePrev = true;
+            rendered = yaw;
+        } else if (!botTurned) {
             rendered = yaw;
         } else {
             // Shortest arc, at most the slew per tick: MC yaw is unwrapped.
