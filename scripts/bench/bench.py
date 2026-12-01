@@ -100,7 +100,8 @@ class Rpc:
 
 async def connect():
     uri = f"ws://{rpc.resolve_host(None)}:{rpc.resolve_port(None)}/rpc"
-    return await websockets.connect(uri, max_size=16 * 1024 * 1024, ping_interval=None)
+    return await websockets.connect(uri, max_size=16 * 1024 * 1024, ping_interval=None,
+                                    additional_headers=rpc.auth_headers(rpc.resolve_token()))
 
 
 def read_course(path):

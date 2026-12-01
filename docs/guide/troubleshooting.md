@@ -56,6 +56,22 @@ their ports, because the number changes every launch.
 contents against what the game prints for `/worlddriver mcp`. When those disagree, the file
 is stale and the game is right.
 
+## Every request is refused with 401
+
+**Symptom.** `/mcp` answers `401 missing or wrong token`, or the WebSocket upgrade to `/rpc`
+fails with HTTP 401.
+
+**Cause.** The request did not carry `Authorization: Bearer <token>` with the token in
+`worlddriver.token` beside the port files. Either the client sends none — a client
+configuration written before the mod asked for one, or a hand-written `curl` — or it sends
+the token of another game directory, or of a file since deleted and recreated with a new
+token.
+
+**The check.** Compare what the client sends against the file of the game it is talking to,
+`cat fabric/run/worlddriver.token`. `rpc.py` and `scripts/agent_channel_bridge.py` read the
+file beside the port file they found, so running them from another directory, or with
+`AGENT_RPC_PORT` pointing at another game, picks the wrong one; set `WORLDDRIVER_TOKEN` then.
+
 ## `tools/call` returns `isError` although `tools/list` worked
 
 **Symptom.** The tool list comes back fine, and then calling a tool gives a result with

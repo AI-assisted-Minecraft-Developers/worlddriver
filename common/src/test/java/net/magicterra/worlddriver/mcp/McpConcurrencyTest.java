@@ -16,6 +16,7 @@ import net.magicterra.worlddriver.TestJson;
 import net.magicterra.worlddriver.api.ProbeMethods;
 import net.magicterra.worlddriver.api.schema.ApiError;
 import net.magicterra.worlddriver.application.DriverApplication;
+import net.magicterra.worlddriver.application.TestTransports;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
@@ -34,6 +35,7 @@ class McpConcurrencyTest {
         String body = "{\"jsonrpc\":\"2.0\",\"id\":" + id + ",\"method\":\"tools/call\",\"params\":{"
                 + "\"name\":\"probe.slow\",\"arguments\":{\"ms\":3000}}}";
         return HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/mcp"))
+                .header("Authorization", TestTransports.AUTHORIZATION)
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(body))
                 .build();
@@ -73,6 +75,7 @@ class McpConcurrencyTest {
         try (McpServer server = mcp(new DriverApplication())) {
             HttpClient http = HttpClient.newHttpClient();
             HttpRequest get = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + server.port() + "/mcp"))
+                    .header("Authorization", TestTransports.AUTHORIZATION)
                     .header("Accept", "text/event-stream")
                     .GET()
                     .build();

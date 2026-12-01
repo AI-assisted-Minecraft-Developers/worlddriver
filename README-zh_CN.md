@@ -112,6 +112,10 @@ WorldDriver 发布的 jar 里没有任何 StageWright 类，只有测试源码�
 有效。需要让两个客户端共存时，用 `-PagentMcpPort=` 与 `-PagentRpcPort=` 覆盖。在普通安装环境
 中端口由操作系统分配，并写入游戏目录下的 `worlddriver-mcp.port` 与 `worlddriver-rpc.port`。
 
+每个客户端都必须带上 `Authorization: Bearer <令牌>`，令牌就是端口文件旁边 `worlddriver.token`
+的内容。游戏第一次启动时生成它，只有当前用户可读，之后每次启动沿用同一个；本机其它进程不带令牌
+连接会得到 401。随附的客户端会自己读取这个文件。
+
 两个端点都在客户端初始化阶段开启，因此你可以在标题界面、尚未加载任何世界时就连上。需要世界
 的方法在存档打开之前返回错误；`mc.client.*` 与 `mc.script.eval` 立即可用。
 
@@ -129,7 +133,8 @@ WorldDriver 发布的 jar 里没有任何 StageWright 类，只有测试源码�
   "mcpServers": {
     "worlddriver": {
       "type": "http",
-      "url": "http://127.0.0.1:39800/mcp"
+      "url": "http://127.0.0.1:39800/mcp",
+      "headers": {"Authorization": "Bearer <令牌>"}
     }
   }
 }
@@ -143,6 +148,7 @@ WorldDriver 发布的 jar 里没有任何 StageWright 类，只有测试源码�
 PORT=$(cat fabric/run/worlddriver-mcp.port)
 curl -s http://127.0.0.1:$PORT/mcp \
   -H 'Content-Type: application/json' \
+  -H "Authorization: Bearer $(cat fabric/run/worlddriver.token)" \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call",
        "params":{"name":"mc.system.version","arguments":{}}}' | jq
 ```

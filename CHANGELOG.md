@@ -16,6 +16,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   walked off cactus and lava, and had their falls caught with a water bucket. A bot meant to look after itself turns
   them on in one `mc.bot.setting` patch (`docs/guide/capabilities.md`). The scene baseline turns them on, as the
   scenes were written against them; course tests and `bench.py` bot runs turn them on, and human runs off.
+- **Both transports ask for a token.** The game writes `worlddriver.token` beside its port files, before them,
+  readable by its own user only and kept across launches; every `/mcp` request and the `/rpc` upgrade must carry
+  `Authorization: Bearer <token>`, or get 401. The sockets bind loopback, but loopback is shared by every process
+  on the machine, and a connected client can run any code the game can. `-Dworlddriver.token` chooses the token.
+  `rpc.py`, `event_tail.py`, `agent_channel_bridge.py`, `bench.py` and the smoke scripts read the file, or
+  `$WORLDDRIVER_TOKEN`; a hand-written client configuration needs the header added (`docs/guide/mcp-clients.md`).
 
 ## 2026-11-29
 

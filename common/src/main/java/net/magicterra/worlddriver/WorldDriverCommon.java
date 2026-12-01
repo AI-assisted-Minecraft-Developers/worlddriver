@@ -18,6 +18,7 @@ import net.magicterra.worlddriver.config.BotConfigFile;
 import net.magicterra.worlddriver.config.Mod;
 import net.magicterra.worlddriver.debug.PathDebugBootstrap;
 import net.magicterra.worlddriver.mcp.McpServer;
+import net.magicterra.worlddriver.rpc.AccessToken;
 import net.magicterra.worlddriver.rpc.RpcServer;
 import net.magicterra.worlddriver.script.HostedScripts;
 import net.magicterra.worlddriver.script.McpBridge;
@@ -48,6 +49,8 @@ public final class WorldDriverCommon {
     private static RpcServer rpcServer;
 
     private static McpServer mcpServer;
+
+    private static AccessToken accessToken;
 
     /** Set by the test run tasks to a millisecond budget; unset (and inert) in production. */
     public static final String STARTUP_WATCHDOG = "worlddriver.startupWatchdogMs";
@@ -93,8 +96,9 @@ public final class WorldDriverCommon {
             if (api != null && rpcServer == null) {
                 int wantPort = Integer.getInteger("worlddriver.rpcPort", 0);
                 String bindHost = System.getProperty("worlddriver.rpcHost", LOOPBACK);
+                AccessToken token = accessToken();
                 try {
-                    rpcServer = new RpcServer(api.registry(), api, bindHost, wantPort);
+                    rpcServer = new RpcServer(api.registry(), api, token, bindHost, wantPort);
                 } catch (Exception bindFail) {
                     // A pinned port already held (e.g. another instance's runClient)
                     // used to be a hard ERROR with no server at all; consumers only
@@ -109,7 +113,7 @@ public final class WorldDriverCommon {
                             MOD_ID,
                             wantPort,
                             bindFail.getMessage());
-                    rpcServer = new RpcServer(api.registry(), api, bindHost, 0);
+                    rpcServer = new RpcServer(api.registry(), api, token, bindHost, 0);
                 }
                 int rpcPort = rpcServer.port();
                 WorldDriver.rpcListening(rpcPort);
@@ -134,8 +138,9 @@ public final class WorldDriverCommon {
         try {
             int wantPort = Integer.getInteger("worlddriver.mcpPort", 0);
             String bindHost = System.getProperty("worlddriver.mcpHost", LOOPBACK);
+            AccessToken token = accessToken();
             try {
-                mcpServer = new McpServer(api.registry(), api, bindHost, wantPort);
+                mcpServer = new McpServer(api.registry(), api, token, bindHost, wantPort);
             } catch (IOException bindFail) {
                 // Same ephemeral-port fallback as the RPC server above; the real
                 // port lands in run/worlddriver-mcp.port.
@@ -147,7 +152,7 @@ public final class WorldDriverCommon {
                         MOD_ID,
                         wantPort,
                         bindFail.getMessage());
-                mcpServer = new McpServer(api.registry(), api, bindHost, 0);
+                mcpServer = new McpServer(api.registry(), api, token, bindHost, 0);
             }
             int mcpPort = mcpServer.port();
             WorldDriver.mcpListening(mcpPort);
@@ -173,6 +178,21 @@ public final class WorldDriverCommon {
         } catch (UnknownHostException e) {
             return LOOPBACK;
         }
+    }
+
+    /**
+     * The token both servers ask for, loaded or created in the working directory on first use, so it is on disk before
+     * either port file: a client that found a port can always find the token.
+     */
+    private static synchronized AccessToken accessToken() throws IOException {
+        if (accessToken == null) {
+            accessToken = AccessToken.load(Path.of(""));
+            LOG.info(
+                    "[{}] clients authenticate with the token in {}",
+                    MOD_ID,
+                    Path.of(AccessToken.FILE_NAME).toAbsolutePath());
+        }
+        return accessToken;
     }
 
     private static void writePortFile(String name, int port) {
@@ -400,11 +420,12 @@ public final class WorldDriverCommon {
                 LOG.warn("[{}] user scripts path is not a directory: {}", MOD_ID, dir);
                 return 0;
             }
-            RpcBridge bridge = new RpcBridge(LOOPBACK, WorldDriver.rpcPort());
+            AccessToken token = accessToken();
+            RpcBridge bridge = new RpcBridge(LOOPBACK, WorldDriver.rpcPort(), token);
             ApiRegistry a = api.registry();
             int mcpPort = WorldDriver.mcpPort();
             McpBridge mcpBridge = mcpPort > 0
-                    ? new McpBridge(LOOPBACK, mcpPort, name -> {
+                    ? new McpBridge(LOOPBACK, mcpPort, token, name -> {
                         var spec = a.spec(name);
                         return spec == null ? null : spec.image();
                     })

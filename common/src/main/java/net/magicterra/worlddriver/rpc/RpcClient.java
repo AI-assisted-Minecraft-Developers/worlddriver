@@ -18,6 +18,7 @@ import io.netty.channel.socket.nio.NioSocketChannel;
 import io.netty.handler.codec.http.DefaultHttpHeaders;
 import io.netty.handler.codec.http.FullHttpResponse;
 import io.netty.handler.codec.http.HttpClientCodec;
+import io.netty.handler.codec.http.HttpHeaderNames;
 import io.netty.handler.codec.http.HttpObjectAggregator;
 import io.netty.handler.codec.http.websocketx.CloseWebSocketFrame;
 import io.netty.handler.codec.http.websocketx.PingWebSocketFrame;
@@ -62,10 +63,10 @@ public final class RpcClient implements Closeable {
     private final AtomicLong nextId = new AtomicLong(1);
 
     /**
-     * Connects to {@code ws://host:port/rpc} and completes the WebSocket handshake, waiting at most ten seconds for it.
-     * Must not be called on the server thread, which it would block.
+     * Connects to {@code ws://host:port/rpc} with {@code token} and completes the WebSocket handshake, waiting at most
+     * ten seconds for it. Must not be called on the server thread, which it would block.
      */
-    public RpcClient(String host, int port) throws IOException {
+    public RpcClient(String host, int port, AccessToken token) throws IOException {
         ServerThreadGuard.refuseBlocking("an RPC round-trip");
         URI uri = URI.create("ws://" + host + ":" + port + "/rpc");
         // The inbound limit matters at least as much here as on the server: responses
@@ -73,7 +74,12 @@ public final class RpcClient implements Closeable {
         // Netty's 64 KiB default would drop such a frame with no error — the call would
         // simply time out. Same ceiling as every other transport.
         WebSocketClientHandshaker hs = WebSocketClientHandshakerFactory.newHandshaker(
-                uri, WebSocketVersion.V13, null, false, new DefaultHttpHeaders(), RequestLimits.MAX_REQUEST_BYTES);
+                uri,
+                WebSocketVersion.V13,
+                null,
+                false,
+                new DefaultHttpHeaders().set(HttpHeaderNames.AUTHORIZATION, token.header()),
+                RequestLimits.MAX_REQUEST_BYTES);
         this.handler = new ClientHandler(hs);
 
         Bootstrap b = new Bootstrap();

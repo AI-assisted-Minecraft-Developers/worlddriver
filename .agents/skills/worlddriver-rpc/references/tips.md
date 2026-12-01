@@ -17,7 +17,9 @@ the pitfalls learned the hard way, and the test-only methods the generator never
 - Fabric's dev `runClient`/`runServer` and the lab client request 39801 (RPC) and 39800 (MCP); the
   test and suite runs always take ephemeral ports. **Read the port file; treat 39801 as a guess.**
 - The bind address is `127.0.0.1` unless `-Dworlddriver.rpcHost` / `-Dworlddriver.mcpHost` say
-  otherwise. There is no authentication: anything that can reach the port can run commands and scripts.
+  otherwise. Every client sends `Authorization: Bearer <token>`, the content of `worlddriver.token`
+  beside the port files (`rpc.py` reads it; `$WORLDDRIVER_TOKEN` overrides); without it the
+  WebSocket upgrade and every MCP request get 401. Anything with the token can run commands and scripts.
 - Probe with `mc.system.version` first. To tell whether the game is running the build you just made,
   compare `loadedFrom` / `builtAt`, never `version`.
 

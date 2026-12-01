@@ -129,6 +129,11 @@ configuration below keeps working across restarts. Override them with `-PagentMc
 chosen by the operating system and written to `worlddriver-mcp.port` and `worlddriver-rpc.port`
 in the game directory.
 
+Every client has to send `Authorization: Bearer <token>`, where `<token>` is the content of
+`worlddriver.token` beside the port files. The game creates it on first start, readable by its
+own user only, and keeps it across launches; any other process on the machine is refused with
+401. The bundled clients read the file themselves.
+
 Both endpoints open at client initialisation, so you can connect at the title screen before any
 world is loaded. Methods that need a world return an error until a save is open; `mc.client.*`
 and `mc.script.eval` work immediately.
@@ -149,7 +154,8 @@ spec-conformant client discovers the server automatically:
   "mcpServers": {
     "worlddriver": {
       "type": "http",
-      "url": "http://127.0.0.1:39800/mcp"
+      "url": "http://127.0.0.1:39800/mcp",
+      "headers": {"Authorization": "Bearer <token>"}
     }
   }
 }
@@ -163,6 +169,7 @@ Clients that speak only stdio need a bridge; see [`docs/guide/mcp-clients.md`](d
 PORT=$(cat fabric/run/worlddriver-mcp.port)
 curl -s http://127.0.0.1:$PORT/mcp \
   -H 'Content-Type: application/json' \
+  -H "Authorization: Bearer $(cat fabric/run/worlddriver.token)" \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call",
        "params":{"name":"mc.system.version","arguments":{}}}' | jq
 ```

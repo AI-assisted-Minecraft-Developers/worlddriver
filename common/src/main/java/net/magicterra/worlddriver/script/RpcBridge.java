@@ -6,6 +6,7 @@ import com.google.gson.JsonParser;
 import net.magicterra.worlddriver.api.registry.ApiErrors;
 import net.magicterra.worlddriver.api.schema.ApiError;
 import net.magicterra.worlddriver.api.thread.ServerThreadGuard;
+import net.magicterra.worlddriver.rpc.AccessToken;
 import net.magicterra.worlddriver.rpc.RpcCallException;
 import net.magicterra.worlddriver.rpc.RpcClient;
 
@@ -19,10 +20,13 @@ public final class RpcBridge {
 
     private final int port;
 
-    /** A bridge that opens a new connection to {@code ws://host:port/rpc} for every call. */
-    public RpcBridge(String host, int port) {
+    private final AccessToken token;
+
+    /** A bridge that opens a new connection to {@code ws://host:port/rpc} with {@code token} for every call. */
+    public RpcBridge(String host, int port, AccessToken token) {
         this.host = host;
         this.port = port;
+        this.token = token;
     }
 
     /** {@code {"result":…}} or {@code {"error":ApiError}}; {@code paramsJson} null sends no params. */
@@ -30,7 +34,7 @@ public final class RpcBridge {
         // Outside the envelope: a refusal is the script's mistake, not an outcome of the call.
         ServerThreadGuard.refuseBlocking("an RPC round-trip");
         JsonObject envelope = new JsonObject();
-        try (RpcClient c = new RpcClient(host, port)) {
+        try (RpcClient c = new RpcClient(host, port, token)) {
             JsonElement params = paramsJson == null ? null : JsonParser.parseString(paramsJson);
             envelope.add("result", c.call(method, params, RpcClient.DEFAULT_CALL_TIMEOUT_MS));
         } catch (RpcCallException e) {

@@ -8,14 +8,21 @@ cover the clients this project is exercised against.
 Everything here assumes the endpoint is already up. If it is not, start at
 [Getting started](getting-started.md).
 
-## Finding the port
+## Finding the port and the token
 
-The port is chosen when the server starts and written to the process working directory:
+The port is chosen when the server starts and written to the process working directory,
+beside the access token every request has to carry:
 
 ```
+worlddriver.token      # the access token, written first and kept across launches
 worlddriver-mcp.port   # the MCP HTTP port
 worlddriver-rpc.port   # the WebSocket RPC port
 ```
+
+Every request to `/mcp` needs `Authorization: Bearer <token>`, where `<token>` is the
+content of `worlddriver.token`; without it the answer is `401`. The token stays the same
+from one launch to the next, so a client configuration written with it keeps working until
+you delete the file. The recipes below write it as `<token>`.
 
 For a development run that directory is `fabric/run/` or `neoforge/run/`. You can also read
 the endpoint in the game with `/worlddriver mcp`, which requires permission level 2.
@@ -41,7 +48,8 @@ npx @modelcontextprotocol/inspector
 ```
 
 In the Inspector, choose the **Streamable HTTP** transport, set the URL to
-`http://127.0.0.1:39800/mcp`, leave the headers empty and connect. Open the tools list and
+`http://127.0.0.1:39800/mcp`, add the header `Authorization` with the value
+`Bearer <token>` and connect. Open the tools list and
 call `mc.system.version`.
 
 ## Claude Code
@@ -49,7 +57,8 @@ call `mc.system.version`.
 Claude Code speaks Streamable HTTP directly. Register the server once:
 
 ```bash
-claude mcp add worlddriver http://127.0.0.1:39800/mcp --transport http
+claude mcp add worlddriver http://127.0.0.1:39800/mcp --transport http \
+  --header "Authorization: Bearer $(cat fabric/run/worlddriver.token)"
 ```
 
 `claude mcp list` then shows it, and the `mc.*` tools appear in the session.
@@ -69,7 +78,9 @@ through `mcp-remote`:
         "mcp-remote",
         "http://127.0.0.1:39800/mcp",
         "--transport",
-        "http-only"
+        "http-only",
+        "--header",
+        "Authorization: Bearer <token>"
       ]
     }
   }
@@ -94,7 +105,8 @@ Several clients read a `.mcp.json` from the project directory. The direct HTTP f
   "mcpServers": {
     "worlddriver": {
       "type": "http",
-      "url": "http://127.0.0.1:39800/mcp"
+      "url": "http://127.0.0.1:39800/mcp",
+      "headers": {"Authorization": "Bearer <token>"}
     }
   }
 }
@@ -107,11 +119,15 @@ For a client that only understands stdio, the bridged form works as well:
   "mcpServers": {
     "worlddriver": {
       "command": "npx",
-      "args": ["-y", "mcp-remote", "http://127.0.0.1:39800/mcp", "--transport", "http-only"]
+      "args": ["-y", "mcp-remote", "http://127.0.0.1:39800/mcp", "--transport", "http-only",
+               "--header", "Authorization: Bearer <token>"]
     }
   }
 }
 ```
+
+A `.mcp.json` is often committed with the project; keep the token out of it, or use the
+stdio bridge below, which reads the token file itself.
 
 ## The stdio bridge
 
@@ -148,11 +164,12 @@ What it does, and why you might want it over a direct HTTP connection:
 - While the mod is offline, a tool call returns an `isError` result saying so rather than
   failing the transport.
 
-It takes two settings, each as a flag or an environment variable:
+It takes these settings, each as a flag or an environment variable:
 
 | Flag | Environment variable | Default |
 |---|---|---|
 | `--mcp-port N` | `AGENT_MCP_PORT` | The nearest `worlddriver-mcp.port` found by walking up from the working directory, else 39800 |
+| | `WORLDDRIVER_TOKEN` | The `worlddriver.token` beside that port file, re-read on every request |
 | `--types a,b` | `AGENT_CHANNEL_TYPES` | `all` — every event the mod does not mute |
 
 Stdout carries only MCP messages, as the specification requires; every log line goes to
@@ -161,26 +178,28 @@ feature needs, which is a property of the client rather than of this mod.
 
 ## Plain HTTP
 
-The endpoint is plain JSON-RPC 2.0 over POST, and no headers beyond `Content-Type` are
-required on loopback. There is no session to establish first, so a single `tools/call` works
-on its own.
+The endpoint is plain JSON-RPC 2.0 over POST; the only headers it needs are `Content-Type`
+and the token. There is no session to establish first, so a single `tools/call` works on
+its own.
 
 ```bash
+AUTH="Authorization: Bearer $(cat fabric/run/worlddriver.token)"
+
 # Negotiate a protocol version, if you want to see what the server supports.
 curl -s http://127.0.0.1:39800/mcp \
-  -H 'Content-Type: application/json' \
+  -H 'Content-Type: application/json' -H "$AUTH" \
   -d '{"jsonrpc":"2.0","id":1,"method":"initialize",
        "params":{"protocolVersion":"2025-06-18",
                  "capabilities":{},"clientInfo":{"name":"curl","version":"0"}}}'
 
 # List every tool.
 curl -s http://127.0.0.1:39800/mcp \
-  -H 'Content-Type: application/json' \
+  -H 'Content-Type: application/json' -H "$AUTH" \
   -d '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' | jq
 
 # Call one.
 curl -s http://127.0.0.1:39800/mcp \
-  -H 'Content-Type: application/json' \
+  -H 'Content-Type: application/json' -H "$AUTH" \
   -d '{"jsonrpc":"2.0","id":3,"method":"tools/call",
        "params":{"name":"mc.system.version","arguments":{}}}' | jq
 ```
@@ -194,7 +213,7 @@ declared route conditions, and any custom event a script emits.
 Open the stream with a `GET` on the same URL:
 
 ```bash
-curl -N http://127.0.0.1:39800/mcp -H 'Accept: text/event-stream'
+curl -N http://127.0.0.1:39800/mcp -H 'Accept: text/event-stream' -H "$AUTH"
 ```
 
 ```
@@ -266,6 +285,8 @@ none is loaded) counts as "not true" and the watcher keeps running.
 - The `Origin` header is validated against a loopback allowlist. A request with no `Origin`
   passes, which covers curl, `mcp-remote` and the Inspector; a browser page on a
   non-loopback origin, or one sending the literal `Origin: null`, is rejected with 403.
+- A request without `Authorization: Bearer` and the token is rejected with 401 and a
+  `WWW-Authenticate: Bearer` header. The tool list at `/` is the one page left open.
 - A failing tool comes back as a result with `isError: true` and a text content block. Only
   transport-level failures become JSON-RPC error envelopes.
 - `mc.client.screenshot` returns two content blocks over MCP, a text block of metadata and

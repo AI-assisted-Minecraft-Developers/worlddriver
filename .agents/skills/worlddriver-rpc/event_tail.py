@@ -19,6 +19,7 @@ TUNE (env):
                      world.restore, plus any custom type you emit (e.g. a bot.lowhp
                      watcher — see SKILL.md). Keep block.* OUT of the tail: they flood.
   AGENT_RPC_PORT / AGENT_RPC_HOST  override (else rpc.py finds fabric/run/worlddriver-rpc.port).
+  WORLDDRIVER_TOKEN  override (else rpc.py reads worlddriver.token beside the port file).
 """
 import asyncio
 import json
@@ -55,8 +56,8 @@ async def stream():
     rid = 0
     while True:  # outer reconnect loop — a client restart just blips and reseeds
         try:
-            async with websockets.connect(uri, max_size=16 * 1024 * 1024,
-                                          ping_interval=None) as ws:
+            async with websockets.connect(uri, max_size=16 * 1024 * 1024, ping_interval=None,
+                                          additional_headers=rpc.auth_headers(rpc.resolve_token())) as ws:
                 rid += 1
                 ok, seed = await rpc.call(ws, rid, "mc.observe.cursor", {}, 15)
                 if not ok:

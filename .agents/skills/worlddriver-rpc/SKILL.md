@@ -79,7 +79,9 @@ EOF
 Useful flags: `--jq <dotted.path>` projects the result (`--jq blockPos.y`),
 `--raw` prints the full envelope, `--compact` for one-line JSON, `--port N` /
 `$AGENT_RPC_PORT` override (default resolves the live `worlddriver-rpc.port` file, else
-falls back to 39801, the port the dev launchers ask for), `--keep-going` to continue a batch past errors. `python3 rpc.py -h` for
+falls back to 39801, the port the dev launchers ask for), `--token T` / `$WORLDDRIVER_TOKEN`
+override (default reads the `worlddriver.token` beside that port file; the mod answers 401
+without it), `--keep-going` to continue a batch past errors. `python3 rpc.py -h` for
 the rest. The mod binds **`127.0.0.1`** by default; if it was launched with
 `-Dworlddriver.rpcHost=0.0.0.0` (or an IPv6 `::`) to accept remote clients, reach it
 with `--host <addr>` / `$AGENT_RPC_HOST` (IPv6 literals are auto-bracketed). For
