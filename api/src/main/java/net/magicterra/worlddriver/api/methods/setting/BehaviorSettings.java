@@ -195,11 +195,14 @@ public record BehaviorSettings(
         @Default("true")
         boolean combatSwingRoom,
 
-        @Doc("Break the block choking the bot's head (falling sand in a dig pit); needs allowBreak.") @Default("true")
+        @Doc("Break the block choking the bot's head (falling sand in a dig pit); needs allowBreak.") @Default("false")
         boolean antiSuffocate,
 
-        @Default("true") boolean contactDamageEscape,
-        @Default("true") boolean lavaProximityEscape,
+        @Doc("Turn and walk out of a block that hurt the bot (cactus, berry bush, fire, magma).") @Default("false")
+        boolean contactDamageEscape,
+
+        @Doc("Walk away from flowing lava close by, and into water when still burning.") @Default("false")
+        boolean lavaProximityEscape,
 
         @Doc("Still burning once clear of lava, lavaProximityEscape walks into water this close and waits there "
                 + "until the fire is out; 0 hands back at once.")
@@ -355,7 +358,7 @@ public record BehaviorSettings(
 
         @Doc("Idle-only pure-vertical float reflex (hold jump, no movement) when air <= drownFloatAirThreshold; "
                 + "independent of autoSwim (gap#70)")
-        @Default("true")
+        @Default("false")
         boolean autoFloatWhenDrowning,
 
         @Doc("Air-supply ticks (max 300) at/below which autoFloatWhenDrowning takes over (12s air reserve, "

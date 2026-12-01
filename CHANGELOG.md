@@ -10,6 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A tick no bot turned the player leaves the body's yaw to the game.** The camera clamp at the end of every client
   tick set the body's yaw to the head's even when nothing had turned it, so a player who only installed the mod saw
   their body follow the view at once in third person instead of trailing it as in vanilla.
+- **The reflexes that act unasked ship off.** `antiSuffocate`, `contactDamageEscape`, `lavaProximityEscape`,
+  `autoFloatWhenDrowning`, `autoDrownEscape` and `allowWaterBucketFall` default to false. They run every client tick
+  with no process running, so a player who only installed the mod was floated up for air, had their swim taken over,
+  walked off cactus and lava, and had their falls caught with a water bucket. A bot meant to look after itself turns
+  them on in one `mc.bot.setting` patch (`docs/guide/capabilities.md`). The scene baseline turns them on, as the
+  scenes were written against them; course tests and `bench.py` bot runs turn them on, and human runs off.
 
 ## 2026-11-30
 

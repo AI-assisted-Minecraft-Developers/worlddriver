@@ -413,7 +413,12 @@ public final class BotConfig {
     public static void applyGameTestBaseline() {
         WorldConfig.allowBreak = false;
         WorldConfig.allowPlace = false;
-        WorldConfig.allowWaterBucketFall = false;
+        // Off for a player who only installed the mod, but the scenes were written against a bot that saves itself.
+        BehaviorConfig.antiSuffocate = true;
+        BehaviorConfig.contactDamageEscape = true;
+        BehaviorConfig.lavaProximityEscape = true;
+        BehaviorConfig.autoFloatWhenDrowning = true;
+        ArbitrationConfig.autoDrownEscape = true;
         ControlConfig.navigatorStepUpBackoffRetry = false;
         ControlConfig.navigatorCarrotBodyLos = false;
         ControlConfig.navigatorBankDigGroundBlip = false;

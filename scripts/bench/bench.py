@@ -33,8 +33,11 @@ OUT = os.path.join(HERE, "..", "..", "fabric", "run", "bench")
 KIT = ("clear @s", "give @s minecraft:iron_pickaxe", "give @s minecraft:iron_shovel",
        "give @s minecraft:iron_axe", "give @s minecraft:dirt 64", "give @s minecraft:cobblestone 64",
        "give @s minecraft:cooked_beef 16", "give @s minecraft:water_bucket")
-# Bot reflexes that move the player on their own; off for a human run.
-HUMAN_OFF = {"autoFloatWhenDrowning": False, "autoDrownEscape": False}
+# Bot reflexes that move the player on their own. They ship off, so that they never act for a person who only installed
+# the mod; a bot run turns them on, under the course's own botSettings, and a human run makes sure they are off.
+BOT_REFLEXES = {"antiSuffocate": True, "contactDamageEscape": True, "lavaProximityEscape": True,
+                "autoFloatWhenDrowning": True, "autoDrownEscape": True, "allowWaterBucketFall": True}
+HUMAN_OFF = {k: False for k in BOT_REFLEXES}
 # The glass under a marker's feet cell tints its beam: the checkpoint to reach next is red.
 NEXT, LATER, DONE, GOAL = "red_stained_glass", "white_stained_glass", "lime_stained_glass", "yellow_stained_glass"
 BEAM_CLEAR = 48          # cells above a marker cleared of beam-blocking blocks
@@ -760,7 +763,8 @@ async def run(args):
         restore = None
         if args.driver == "human":
             # The bot's reflexes act on the player even with no goto running: floating up for air or escaping
-            # water would steer the person's swim. They go back once the run ends.
+            # water would steer the person's swim. They ship off, but a saved setting may have turned them on; they go
+            # back once the run ends.
             restore = (await r.call("mc.bot.setting", {"op": "read", "keys": list(HUMAN_OFF)}))["values"]
             await r.call("mc.bot.setting", {"op": "patch", "values": HUMAN_OFF})
             if combat:
@@ -798,10 +802,10 @@ async def run(args):
             await spawn_wave(r, mobs)
         # A course can forbid the bot moves that would bypass what it tests (botSettings, e.g. allowBreak).
         # A patch is saved across restarts, so the old values go back once the run ends.
-        if args.driver == "bot" and course.get("botSettings"):
-            restore = (await r.call("mc.bot.setting", {"op": "read",
-                                                       "keys": list(course["botSettings"])}))["values"]
-            await r.call("mc.bot.setting", {"op": "patch", "values": course["botSettings"]})
+        if args.driver == "bot":
+            patch = {**BOT_REFLEXES, **course.get("botSettings", {})}
+            restore = (await r.call("mc.bot.setting", {"op": "read", "keys": list(patch)}))["values"]
+            await r.call("mc.bot.setting", {"op": "patch", "values": patch})
         if args.driver == "bot" and mine:
             await order_mine(r, course)
         elif args.driver == "bot" and clear:

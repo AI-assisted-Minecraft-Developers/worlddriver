@@ -16,11 +16,11 @@ import org.junit.jupiter.api.Test;
  *
  * <p><b>The failure this guards is not a skipped test — it is a rewritten subject.</b>
  * {@link BotConfig#applyGameTestBaseline()} runs under every scene that takes {@link BotConfig#pinnedBaseline()} and
- * writes 38 fields, the first two of which are {@code allowBreak = false} and {@code allowPlace = false}. So a scene
- * suite that is green over a behaviour proves nothing about a live client, and a live client's behaviour proves nothing
- * about the suite — the two run different bots. Nothing announces this. There is no SKIP line, no warning, no absent
- * scene; the assertions run, pass, and describe a bot that had two of its capabilities removed by the process measuring
- * it.
+ * writes dozens of fields, the first two of which are {@code allowBreak = false} and {@code allowPlace = false}. So a
+ * scene suite that is green over a behaviour proves nothing about a live client, and a live client's behaviour proves
+ * nothing about the suite — the two run different bots. Nothing announces this. There is no SKIP line, no warning, no
+ * absent scene; the assertions run, pass, and describe a bot that had two of its capabilities removed by the process
+ * measuring it.
  *
  * <p>2026-08-22 cost of the version of this with one flag: {@code navigatorDigAimPriority} is pinned off here, so two
  * successive fixes to the dig-claim release were authored, landed and judged against a branch that never executed on
@@ -44,7 +44,7 @@ class GameTestBaselineManifestTest {
     //
     // PINNED — the fields applyGameTestBaseline() writes. Each was ON (or a live-tuned number)
     // for real play and is forced back to the historical value the arena assertions were authored
-    // against. Three are capability permissions rather than behaviour tweaks; scenes that need
+    // against. Two are capability permissions rather than behaviour tweaks; scenes that need
     // them turn them on themselves (see JourneyPortalEntryScenes' note about exactly this).
 
     private static final Map<String, String> PINNED = new TreeMap<>(Map.ofEntries(
@@ -54,10 +54,6 @@ class GameTestBaselineManifestTest {
                     "permission: the pathfinder may mine obstructing blocks. OFF here, so any "
                             + "arena assertion about digging is about a bot that cannot dig unless the scene says so"),
             entry("allowPlace", "permission: the pathfinder may place a throwaway block to bridge a gap"),
-            entry(
-                    "allowWaterBucketFall",
-                    "permission: the planner may route a fall taller than the dry cap "
-                            + "because the bot carries a water bucket"),
 
             // --- §78 flip wave: ON for live play after the arena assertions were written
             entry("navigatorStepUpBackoffRetry", "§78 — stepUp mount backoff-retry (#47 problem-6 grind)"),
@@ -155,13 +151,8 @@ class GameTestBaselineManifestTest {
     // judge whether a NEW flag belongs beside it or in PINNED.
 
     private static final Map<String, String> LIVE = new TreeMap<>(Map.ofEntries(
-            // survival reflexes and safety gates — a scene that removed these would be testing
-            // a bot that cannot save itself, which is not the bot that plays
-            entry("antiSuffocate", "suffocation backstop"),
-            entry("autoDrownEscape", "active-process drowning-escape chain"),
-            entry("autoFloatWhenDrowning", "idle drowning float"),
-            entry("contactDamageEscape", "step out of a damaging block"),
-            entry("lavaProximityEscape", "walk away from an advancing lava front"),
+            // safety gates — a scene that removed these would be testing a bot that cannot keep
+            // itself safe, which is not the bot that plays
             entry("avoidDanger", "A* keeps a one-block buffer from lava/fire"),
             entry("deepDarkOpenSkyNearby", "no underground penalty for a foot a few cells from a shallow surface"),
             entry("deepDarkClientSurface", "a client reads the underground penalty's surface from its own blocks"),
@@ -419,13 +410,26 @@ class GameTestBaselineManifestTest {
                     "a no-path search waits only for stuck penalties near the cells it reached"),
             entry("duskUrgent", "urgent dusk securing")));
 
+    // RAISED — default-OFF booleans the baseline turns ON. They ship off because they act without
+    // being asked, so a player who only installed the mod would meet them; the scenes were written
+    // against a bot that saves itself, which is the bot an API user switches on.
+
+    private static final Map<String, String> RAISED = new TreeMap<>(Map.ofEntries(
+            entry("antiSuffocate", "suffocation backstop"),
+            entry("autoDrownEscape", "active-process drowning-escape chain"),
+            entry("autoFloatWhenDrowning", "idle drowning float"),
+            entry("contactDamageEscape", "step out of a damaging block"),
+            entry("lavaProximityEscape", "walk away from an advancing lava front")));
+
     // ------------------------------------------------------------------ the assertions
 
     @Test
     void theBaselineWritesExactlyTheManifest() {
         Set<String> written = fieldsWrittenByBaseline();
+        Set<String> manifest = new TreeSet<>(PINNED.keySet());
+        manifest.addAll(RAISED.keySet());
         assertEquals(
-                new TreeSet<>(PINNED.keySet()),
+                manifest,
                 written,
                 "applyGameTestBaseline() and this manifest disagree about which fields it pins. "
                         + "If you added a line there, add a row here saying why the arena must not run "
@@ -456,6 +460,17 @@ class GameTestBaselineManifestTest {
                         + "deleted), so its row is stale — drop it, and if it is in PINNED drop the "
                         + "baseline line too, because pinning a flag that is already OFF is a no-op that "
                         + "reads like a decision.");
+    }
+
+    @Test
+    void everyRaisedFlagShipsOff() {
+        Set<String> notOff = new TreeSet<>(RAISED.keySet());
+        notOff.removeIf(name -> isBoolean(name) && !defaultOnBooleans().contains(name));
+        assertEquals(
+                Set.of(),
+                notOff,
+                "a RAISED row is not a default-OFF boolean: one that ships ON belongs in PINNED or LIVE, "
+                        + "and one that is gone has a stale row and a stale baseline line.");
     }
 
     /**

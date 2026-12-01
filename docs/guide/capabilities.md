@@ -457,9 +457,9 @@ inconvenienced:
 - `allowSwimEscapePlace`, on by default, lets the navigator place one block on the water
   surface when it is bobbing against a bank whose top is above the waterline, independently
   of `allowPlace`.
-- `antiSuffocate`, on by default, breaks the block suffocating the player at head height — falling sand in
-  a dig pit — and needs `allowBreak`.
-- `autoDrownEscape`, on by default, breaks a solid lid overhead while floating up out of
+- `antiSuffocate`, when turned on, breaks the block suffocating the player at head height — falling sand
+  in a dig pit — and needs `allowBreak`.
+- `autoDrownEscape`, when turned on, breaks a solid lid overhead while floating up out of
   drowning water, and also needs `allowBreak`.
 
 So a scene that must be strictly non-destructive has to turn off the narrower flags as well,
@@ -471,3 +471,17 @@ Two further capabilities are **off** by default and are opt-in for the same reas
 they widen what the planner may commit to. `allowParkourPlace` lets it cross a
 two-block gap by placing a block mid-air during a sprint jump, and `allowParkour4` enables
 four-block cardinal leaps, which sit at the edge of vanilla physics.
+
+**Reflexes that act unasked are off by default.** They run every tick whether or not any
+process is running, so on a client they would act for a person who only installed the mod
+and is playing: floating them up for air, taking over their swim, catching their falls with
+a water bucket. A bot meant to look after itself turns them on with one `mc.bot.setting`
+patch:
+
+```json
+{"op": "patch", "values": {"antiSuffocate": true, "contactDamageEscape": true, "lavaProximityEscape": true,
+                           "autoFloatWhenDrowning": true, "autoDrownEscape": true, "allowWaterBucketFall": true}}
+```
+
+`allowWaterBucketFall` is in the list because it arms both the planner's water-bucket falls
+and the clutch that catches any fall with the bucket in the hotbar.

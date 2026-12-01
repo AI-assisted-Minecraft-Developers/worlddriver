@@ -662,7 +662,7 @@ The keys of `mc.bot.setting`, in the order a read without `keys` answers. A defa
 | `autoFight` | `boolean` | `false` | Auto-attack nearby hostiles scoring above autoFightThreatThreshold (CombatChain) |
 | `autoFightThreatThreshold` | number 0–1 | `0.05` | Threat score a hostile must reach to trigger autoFight. |
 | `autoSecureAtDusk` | `boolean` | `false` | Idle-only dusk shelter: when sky-exposed at dusk/night with no user task, dig a "dig three, fill one" bunker (DuskSecureChain, priority IDLE_SECURE=40). Enable for fully autonomous survival runs. |
-| `autoDrownEscape` | `boolean` | `true` | ACTIVE-process drowning reflex (DrownEscapeChain, priority 500): underwater with air <= drownEscapeAirThreshold PREEMPTS the running process (mine/goto/...) and floats straight up — pure vertical, breaks a solid lid overhead when allowBreak is on — until air >= drownEscapeReleaseAir or the head surfaces and air recovers. Complements the idle-only autoFloatWhenDrowning (gap#76) |
+| `autoDrownEscape` | `boolean` | `false` | ACTIVE-process drowning reflex (DrownEscapeChain, priority 500): underwater with air <= drownEscapeAirThreshold PREEMPTS the running process (mine/goto/...) and floats straight up — pure vertical, breaks a solid lid overhead when allowBreak is on — until air >= drownEscapeReleaseAir or the head surfaces and air recovers. Complements the idle-only autoFloatWhenDrowning (gap#76) |
 | `drownEscapeReleaseAir` | `number` | `280` | Air ticks at/above which DrownEscapeChain hands the channel back (wide hysteresis; values >300 clamp to vanilla max) |
 | `combatFrailThreshold` | `number` | `6.0` |  |
 | `duskUrgent` | `boolean` | `true` |  |
@@ -710,9 +710,9 @@ The keys of `mc.bot.setting`, in the order a read without `keys` answers. A defa
 | `combatWalkInPastArrival` | `boolean` | `true` | A fight whose route ends short of sword reach walks the rest straight at the target. |
 | `combatKeepSpacing` | `boolean` | `true` | In melee, step back from a mob inside its strike distance instead of standing in it. |
 | `combatSwingRoom` | `boolean` | `true` | In melee, keep a walking mob out of its strike distance at the next swing, and do not walk in on it. |
-| `antiSuffocate` | `boolean` | `true` | Break the block choking the bot's head (falling sand in a dig pit); needs allowBreak. |
-| `contactDamageEscape` | `boolean` | `true` |  |
-| `lavaProximityEscape` | `boolean` | `true` |  |
+| `antiSuffocate` | `boolean` | `false` | Break the block choking the bot's head (falling sand in a dig pit); needs allowBreak. |
+| `contactDamageEscape` | `boolean` | `false` | Turn and walk out of a block that hurt the bot (cactus, berry bush, fire, magma). |
+| `lavaProximityEscape` | `boolean` | `false` | Walk away from flowing lava close by, and into water when still burning. |
 | `lavaEscapeWaterRadius` | integer 0–16 | `8` | Still burning once clear of lava, lavaProximityEscape walks into water this close and waits there until the fire is out; 0 hands back at once. |
 | `autoBackfillBlock` | `string` | `"minecraft:cobblestone"` | Block placed by autoBackfill. |
 | `autoBackfillRadius` | integer 1–16 | `6` | Chebyshev radius around player considered for backfill. |
@@ -743,7 +743,7 @@ The keys of `mc.bot.setting`, in the order a read without `keys` answers. A defa
 | `clearAreaHoldDigOnTheWay` | `boolean` | `true` | While clearArea walks to its next stand, the dig stays held on a block in reach, so vanilla's five-tick cooldown after a break runs out on the way. |
 | `buildPlansStands` | `boolean` | `true` | build walks to the reachable floor cell from which the most remaining blocks can be placed, places every block it can from there, lowest first and hopping for a wall's top course, then moves on. |
 | `farmPlansStands` | `boolean` | `true` | farm plans the fewest stands that reach every crop and walks them in the shortest order; at each it harvests and replants all it can, breaking ripe crops between seeds while the use delay runs. |
-| `autoFloatWhenDrowning` | `boolean` | `true` | Idle-only pure-vertical float reflex (hold jump, no movement) when air <= drownFloatAirThreshold; independent of autoSwim (gap#70) |
+| `autoFloatWhenDrowning` | `boolean` | `false` | Idle-only pure-vertical float reflex (hold jump, no movement) when air <= drownFloatAirThreshold; independent of autoSwim (gap#70) |
 | `drownFloatAirThreshold` | `number` | `240` | Air-supply ticks (max 300) at/below which autoFloatWhenDrowning takes over (12s air reserve, final-review M2) |
 | `manualSlotGraceTicks` | `number` | `100` |  |
 | `navigator.repathEveryTicks` | integer 20–1000000 | `200` | Lower=more responsive; a value past any trip's length keeps the first route. |
@@ -940,7 +940,7 @@ The keys of `mc.bot.setting`, in the order a read without `keys` answers. A defa
 | `allowSwimEscapeBreak` | `boolean` | `true` | When STUCK IN WATER (flooded pit / high lake-or-ocean bank too tall to step out of), A* may mine the BANK blocks to climb ashore even with allowBreak off. Fires only at the water's edge so dry-land routes never tunnel. |
 | `allowPlace` | `boolean` | `true` | Baritone allowPlace; A* may PLACE a throwaway hotbar block to bridge a 1-block gap. Needs a BlockItem in the hotbar (or creative) |
 | `allowParkourPlace` | `boolean` | `false` | Baritone allowParkourPlace; A* may cross a 2-block gap with a sprint-jump onto a block placed mid-air (when the landing has a solid neighbour to place against). Faster than two sneak-bridges. Needs a BlockItem in the hotbar (or creative) |
-| `allowWaterBucketFall` | `boolean` | `true` | Baritone maxFallHeightBucket; A* may fall >3 blocks by placing a water bucket on the landing (MLG) then scooping it back. Needs a water bucket in the hotbar. |
+| `allowWaterBucketFall` | `boolean` | `false` | Baritone maxFallHeightBucket; A* may fall >3 blocks by placing a water bucket on the landing (MLG) then scooping it back. Needs a water bucket in the hotbar. Also arms the clutch, which catches any fall with the bucket, a player's too. |
 | `maxWaterBucketFall` | integer 4–256 | `20` | Tallest drop committed to with a water-bucket fall when allowWaterBucketFall is on. |
 | `avoidDanger` | `boolean` | `true` | Baritone avoidance; A* adds a soft cost to stand next to lava/fire so routes keep a 1-block buffer. Still threads a forced corridor. |
 | `hazardGridRadius` | integer 4–32 | `12` | Chebyshev radius of the HazardField grid recomputed each decimated tick by WorldModel.update. |
@@ -2225,7 +2225,7 @@ interface SettingValues {
     autoFightThreatThreshold?: number;
     /** Idle-only dusk shelter: when sky-exposed at dusk/night with no user task, dig a "dig three, fill one" bunker (DuskSecureChain, priority IDLE_SECURE=40). Enable for fully autonomous survival runs. @default false */
     autoSecureAtDusk?: boolean;
-    /** ACTIVE-process drowning reflex (DrownEscapeChain, priority 500): underwater with air <= drownEscapeAirThreshold PREEMPTS the running process (mine/goto/...) and floats straight up — pure vertical, breaks a solid lid overhead when allowBreak is on — until air >= drownEscapeReleaseAir or the head surfaces and air recovers. Complements the idle-only autoFloatWhenDrowning (gap#76) @default true */
+    /** ACTIVE-process drowning reflex (DrownEscapeChain, priority 500): underwater with air <= drownEscapeAirThreshold PREEMPTS the running process (mine/goto/...) and floats straight up — pure vertical, breaks a solid lid overhead when allowBreak is on — until air >= drownEscapeReleaseAir or the head surfaces and air recovers. Complements the idle-only autoFloatWhenDrowning (gap#76) @default false */
     autoDrownEscape?: boolean;
     /** Air ticks at/above which DrownEscapeChain hands the channel back (wide hysteresis; values >300 clamp to vanilla max) @default 280 */
     drownEscapeReleaseAir?: number;
@@ -2321,11 +2321,11 @@ interface SettingValues {
     combatKeepSpacing?: boolean;
     /** In melee, keep a walking mob out of its strike distance at the next swing, and do not walk in on it. @default true */
     combatSwingRoom?: boolean;
-    /** Break the block choking the bot's head (falling sand in a dig pit); needs allowBreak. @default true */
+    /** Break the block choking the bot's head (falling sand in a dig pit); needs allowBreak. @default false */
     antiSuffocate?: boolean;
-    /** @default true */
+    /** Turn and walk out of a block that hurt the bot (cactus, berry bush, fire, magma). @default false */
     contactDamageEscape?: boolean;
-    /** @default true */
+    /** Walk away from flowing lava close by, and into water when still burning. @default false */
     lavaProximityEscape?: boolean;
     /** Still burning once clear of lava, lavaProximityEscape walks into water this close and waits there until the fire is out; 0 hands back at once. @default 8 */
     lavaEscapeWaterRadius?: number;
@@ -2387,7 +2387,7 @@ interface SettingValues {
     buildPlansStands?: boolean;
     /** farm plans the fewest stands that reach every crop and walks them in the shortest order; at each it harvests and replants all it can, breaking ripe crops between seeds while the use delay runs. @default true */
     farmPlansStands?: boolean;
-    /** Idle-only pure-vertical float reflex (hold jump, no movement) when air <= drownFloatAirThreshold; independent of autoSwim (gap#70) @default true */
+    /** Idle-only pure-vertical float reflex (hold jump, no movement) when air <= drownFloatAirThreshold; independent of autoSwim (gap#70) @default false */
     autoFloatWhenDrowning?: boolean;
     /** Air-supply ticks (max 300) at/below which autoFloatWhenDrowning takes over (12s air reserve, final-review M2) @default 240 */
     drownFloatAirThreshold?: number;
@@ -2781,7 +2781,7 @@ interface SettingValues {
     allowPlace?: boolean;
     /** Baritone allowParkourPlace; A* may cross a 2-block gap with a sprint-jump onto a block placed mid-air (when the landing has a solid neighbour to place against). Faster than two sneak-bridges. Needs a BlockItem in the hotbar (or creative) @default false */
     allowParkourPlace?: boolean;
-    /** Baritone maxFallHeightBucket; A* may fall >3 blocks by placing a water bucket on the landing (MLG) then scooping it back. Needs a water bucket in the hotbar. @default true */
+    /** Baritone maxFallHeightBucket; A* may fall >3 blocks by placing a water bucket on the landing (MLG) then scooping it back. Needs a water bucket in the hotbar. Also arms the clutch, which catches any fall with the bucket, a player's too. @default false */
     allowWaterBucketFall?: boolean;
     /** Tallest drop committed to with a water-bucket fall when allowWaterBucketFall is on. @default 20 */
     maxWaterBucketFall?: number;
