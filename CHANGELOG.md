@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2026-12-02
+
+- **A tick no bot turned the player leaves the body's yaw to the game.** The camera clamp at the end of every client
+  tick set the body's yaw to the head's even when nothing had turned it, so a player who only installed the mod saw
+  their body follow the view at once in third person instead of trailing it as in vanilla.
+
 ## 2026-11-29
 
 - **Minecraft 26.1.2.** The mod now runs on Minecraft 26.1.2 and Java 25, and no longer nests netty's WebSocket
