@@ -41,6 +41,8 @@ Config (flags or env)
 ---------------------
   --mcp-port N / AGENT_MCP_PORT     mod MCP HTTP port
                                     (default: nearest worlddriver-mcp.port file, else 39800)
+  WORLDDRIVER_TOKEN                 the mod's access token
+                                    (default: the worlddriver.token beside that port file)
   --types a,b / AGENT_CHANNEL_TYPES event types to forward, or "all"
                                     (default: all — every non-muted event reaches the
                                     channel; the mod's `mutedEvents` setting is the single
@@ -104,17 +106,35 @@ def resolve_port():
             return int(env)
         except ValueError:
             pass
+    f = find_port_file()
+    if f:
+        try:
+            return int(f.read_text().strip())
+        except (ValueError, OSError):
+            pass
+    return 39800
+
+
+def find_port_file():
+    """The nearest worlddriver-mcp.port file, searching upward from cwd, or None."""
     here = Path.cwd()
     for base in [here, *here.parents]:
         for rel in ("worlddriver-mcp.port", "fabric/run/worlddriver-mcp.port",
                     "run/worlddriver-mcp.port", "neoforge/run/worlddriver-mcp.port"):
             f = base / rel
             if f.exists():
-                try:
-                    return int(f.read_text().strip())
-                except (ValueError, OSError):
-                    pass
-    return 39800
+                return f
+    return None
+
+
+def auth_headers():
+    """$WORLDDRIVER_TOKEN, else the worlddriver.token the mod writes beside its port file, as the
+    header every /mcp request needs. Re-read on every request, like the port."""
+    token = os.environ.get("WORLDDRIVER_TOKEN", "").strip()
+    port_file = find_port_file()
+    if not token and port_file and (port_file.parent / "worlddriver.token").is_file():
+        token = (port_file.parent / "worlddriver.token").read_text().strip()
+    return {"Authorization": f"Bearer {token}"} if token else {}
 
 
 def mod_post(port, method, params, timeout=15):
@@ -122,7 +142,7 @@ def mod_post(port, method, params, timeout=15):
     body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method,
                        "params": params or {}}).encode("utf-8")
     req = Request(f"http://127.0.0.1:{port}/mcp", data=body,
-                  headers={"Content-Type": "application/json"})
+                  headers={"Content-Type": "application/json", **auth_headers()})
     with urlopen(req, timeout=timeout) as resp:
         d = json.loads(resp.read().decode("utf-8"))
     if isinstance(d, dict) and d.get("error") is not None:
@@ -181,7 +201,7 @@ def consume_events(port):
     channel event. Blocks until the stream drops (mod restart / network) — the mod's
     15 s heartbeat keeps a healthy stream under the 30 s read timeout, so a timeout
     means the peer is gone → return and let the caller reconnect."""
-    req = Request(f"http://127.0.0.1:{port}/mcp", headers={"Accept": "text/event-stream"})
+    req = Request(f"http://127.0.0.1:{port}/mcp", headers={"Accept": "text/event-stream", **auth_headers()})
     resp = urlopen(req, timeout=30)
     try:
         for raw in resp:

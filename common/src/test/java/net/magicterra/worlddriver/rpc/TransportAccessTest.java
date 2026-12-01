@@ -1,5 +1,6 @@
 package net.magicterra.worlddriver.rpc;
 
+import static net.magicterra.worlddriver.application.TestTransports.AUTHORIZATION;
 import static net.magicterra.worlddriver.application.TestTransports.mcp;
 import static net.magicterra.worlddriver.application.TestTransports.rpc;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -21,14 +22,14 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
 /**
- * Both network transports apply one Origin policy.
+ * Both network transports apply one Origin policy and ask for one token.
  *
  * <p>A browser page can open a WebSocket to loopback (WebSockets are outside CORS) and can send an {@code Origin: null}
- * POST from a sandboxed iframe. Either reaches {@code mc.script.eval}, which owns the process, so the handshake and the
- * POST are the only places the page can be refused.
+ * POST from a sandboxed iframe; any other process on the machine can connect without a browser at all. Either reaches
+ * {@code mc.script.eval}, which owns the process, so the handshake and the POST are the only places to refuse them.
  */
 @Timeout(30)
-class TransportOriginTest {
+class TransportAccessTest {
 
     @Test
     void policyAllowsOnlyAbsentOrLoopbackHttpOrigins() {
@@ -51,27 +52,39 @@ class TransportOriginTest {
     @Test
     void rpcHandshakeFromForeignOriginIsRefused() throws Exception {
         try (RpcServer server = rpc(new DriverApplication())) {
-            assertEquals(403, handshakeStatus(server.port(), "https://evil.example"));
+            assertEquals(403, handshakeStatus(server.port(), "https://evil.example", AUTHORIZATION));
         }
     }
 
     @Test
     void rpcHandshakeFromTheNullOriginIsRefused() throws Exception {
         try (RpcServer server = rpc(new DriverApplication())) {
-            assertEquals(403, handshakeStatus(server.port(), "null"));
+            assertEquals(403, handshakeStatus(server.port(), "null", AUTHORIZATION));
         }
     }
 
     @Test
     void rpcHandshakeWithoutOriginOrFromLoopbackIsAccepted() throws Exception {
         try (RpcServer server = rpc(new DriverApplication())) {
-            assertEquals(101, handshakeStatus(server.port(), null));
-            assertEquals(101, handshakeStatus(server.port(), "http://127.0.0.1:5173"));
+            assertEquals(101, handshakeStatus(server.port(), null, AUTHORIZATION));
+            assertEquals(101, handshakeStatus(server.port(), "http://127.0.0.1:5173", AUTHORIZATION));
         }
     }
 
-    /** Status code of a raw RFC 6455 upgrade request; {@code origin == null} sends none. */
-    static int handshakeStatus(int port, String origin) throws Exception {
+    @Test
+    void rpcHandshakeWithoutTheTokenIsRefused() throws Exception {
+        try (RpcServer server = rpc(new DriverApplication())) {
+            assertEquals(401, handshakeStatus(server.port(), null, null));
+            assertEquals(401, handshakeStatus(server.port(), null, "Bearer wrong-token"));
+            assertEquals(401, handshakeStatus(server.port(), null, "test-token"), "a token without its scheme");
+        }
+    }
+
+    /**
+     * Status code of a raw RFC 6455 upgrade request; a null {@code origin} or {@code authorization} sends no such
+     * header.
+     */
+    static int handshakeStatus(int port, String origin, String authorization) throws Exception {
         try (Socket s = new Socket("127.0.0.1", port)) {
             s.setSoTimeout(10_000);
             StringBuilder req = new StringBuilder()
@@ -85,6 +98,9 @@ class TransportOriginTest {
                     .append("Sec-WebSocket-Version: 13\r\n");
             if (origin != null) {
                 req.append("Origin: ").append(origin).append("\r\n");
+            }
+            if (authorization != null) {
+                req.append("Authorization: ").append(authorization).append("\r\n");
             }
             req.append("\r\n");
             OutputStream os = s.getOutputStream();
@@ -104,31 +120,59 @@ class TransportOriginTest {
     @Test
     void mcpPostFromForeignOriginIsRefused() throws Exception {
         try (McpServer server = mcp(new DriverApplication())) {
-            assertEquals(403, ping(server.port(), "https://evil.example").statusCode());
+            assertEquals(
+                    403,
+                    ping(server.port(), "https://evil.example", AUTHORIZATION).statusCode());
         }
     }
 
     @Test
     void mcpPostFromTheNullOriginIsRefused() throws Exception {
         try (McpServer server = mcp(new DriverApplication())) {
-            assertEquals(403, ping(server.port(), "null").statusCode());
+            assertEquals(403, ping(server.port(), "null", AUTHORIZATION).statusCode());
         }
     }
 
     @Test
     void mcpPostWithoutOriginOrFromLoopbackIsAccepted() throws Exception {
         try (McpServer server = mcp(new DriverApplication())) {
-            assertEquals(200, ping(server.port(), null).statusCode());
-            assertEquals(200, ping(server.port(), "http://localhost:6274").statusCode());
+            assertEquals(200, ping(server.port(), null, AUTHORIZATION).statusCode());
+            assertEquals(
+                    200,
+                    ping(server.port(), "http://localhost:6274", AUTHORIZATION).statusCode());
         }
     }
 
-    private static HttpResponse<String> ping(int port, String origin) throws Exception {
+    @Test
+    void mcpPostWithoutTheTokenIsRefusedWithAChallenge() throws Exception {
+        try (McpServer server = mcp(new DriverApplication())) {
+            HttpResponse<String> none = ping(server.port(), null, null);
+            assertEquals(401, none.statusCode());
+            assertTrue(none.headers().firstValue("WWW-Authenticate").orElse("").startsWith("Bearer"));
+            assertEquals(401, ping(server.port(), null, "Bearer wrong-token").statusCode());
+            assertEquals(401, ping(server.port(), null, "bearer").statusCode(), "a scheme without a token");
+        }
+    }
+
+    @Test
+    void tokenSchemeIsCaseInsensitive() {
+        AccessToken token = AccessToken.of("test-token");
+        assertTrue(token.admits("Bearer test-token"));
+        assertTrue(token.admits("bearer test-token"));
+        assertFalse(token.admits("Basic test-token"));
+        assertFalse(token.admits("Bearer test-token-and-more"));
+        assertFalse(token.admits(null));
+    }
+
+    private static HttpResponse<String> ping(int port, String origin, String authorization) throws Exception {
         HttpRequest.Builder b = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/mcp"))
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}"));
         if (origin != null) {
             b.header("Origin", origin);
+        }
+        if (authorization != null) {
+            b.header("Authorization", authorization);
         }
         return HttpClient.newHttpClient().send(b.build(), HttpResponse.BodyHandlers.ofString());
     }

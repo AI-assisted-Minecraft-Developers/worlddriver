@@ -32,6 +32,7 @@ import net.magicterra.worlddriver.api.schema.ApiException;
 import net.magicterra.worlddriver.api.schema.JsonValue;
 import net.magicterra.worlddriver.api.thread.ServerThreadHop;
 import net.magicterra.worlddriver.application.DriverApplication;
+import net.magicterra.worlddriver.application.TestTransports;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -79,7 +80,7 @@ class RpcFramingTest {
     void pushedEventDoesNotBecomeTheResponse() throws Exception {
         try (ScriptedServer server = new ScriptedServer()) {
             server.script = List.of(NOTIFICATION, "{\"id\":{ID},\"result\":{\"hp\":20}}");
-            try (RpcClient c = new RpcClient(CODE_127_0_0_1, server.port)) {
+            try (RpcClient c = new RpcClient(CODE_127_0_0_1, server.port, TestTransports.TOKEN)) {
                 Object r = TestJson.plain(c.call("mc.observe.player", new JsonObject()));
                 Map<?, ?> m = assertInstanceOf(Map.class, r, "an event was returned as the response");
                 assertEquals("20", String.valueOf(m.get("hp")));
@@ -98,7 +99,7 @@ class RpcFramingTest {
     void severalPushedEventsAreSkipped() throws Exception {
         try (ScriptedServer server = new ScriptedServer()) {
             server.script = List.of(NOTIFICATION, NOTIFICATION, NOTIFICATION, "{\"id\":{ID},\"result\":\"after3\"}");
-            try (RpcClient c = new RpcClient(CODE_127_0_0_1, server.port)) {
+            try (RpcClient c = new RpcClient(CODE_127_0_0_1, server.port, TestTransports.TOKEN)) {
                 assertEquals("after3", TestJson.plain(c.call(MC_X, new JsonObject())));
             }
         }
@@ -108,7 +109,7 @@ class RpcFramingTest {
     void idLessErrorFrameFailsTheCallInsteadOfTimingOut() throws Exception {
         try (ScriptedServer server = new ScriptedServer()) {
             server.script = List.of("{\"id\":null,\"error\":{\"code\":-32700,\"message\":\"parse: boom\"}}");
-            try (RpcClient c = new RpcClient(CODE_127_0_0_1, server.port)) {
+            try (RpcClient c = new RpcClient(CODE_127_0_0_1, server.port, TestTransports.TOKEN)) {
                 RpcCallException e =
                         assertThrows(RpcCallException.class, () -> TestJson.plain(c.call(MC_X, new JsonObject())));
                 assertTrue(String.valueOf(e.getMessage()).contains("boom"), e.getMessage());
@@ -121,7 +122,7 @@ class RpcFramingTest {
     void staleResponseFromAnEarlierCallIsDropped() throws Exception {
         try (ScriptedServer server = new ScriptedServer()) {
             server.script = List.of("{\"id\":999999,\"result\":\"stale\"}", "{\"id\":{ID},\"result\":\"fresh\"}");
-            try (RpcClient c = new RpcClient(CODE_127_0_0_1, server.port)) {
+            try (RpcClient c = new RpcClient(CODE_127_0_0_1, server.port, TestTransports.TOKEN)) {
                 assertEquals("fresh", TestJson.plain(c.call(MC_X, new JsonObject())));
             }
         }

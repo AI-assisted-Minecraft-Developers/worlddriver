@@ -29,6 +29,7 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.magicterra.worlddriver.TestJson;
+import net.magicterra.worlddriver.application.TestTransports;
 
 /**
  * Minimal WS client that hands back frames VERBATIM — the point of the server tests is to inspect the bytes, which
@@ -51,7 +52,7 @@ final class WsTestClient implements AutoCloseable {
                 WebSocketVersion.V13,
                 null,
                 false,
-                new DefaultHttpHeaders(),
+                new DefaultHttpHeaders().set("Authorization", TestTransports.AUTHORIZATION),
                 RequestLimits.MAX_REQUEST_BYTES);
         Handler handler = new Handler(hs);
         Bootstrap b = new Bootstrap();

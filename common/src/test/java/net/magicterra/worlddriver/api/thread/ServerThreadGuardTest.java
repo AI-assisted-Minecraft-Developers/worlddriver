@@ -12,6 +12,7 @@ import net.magicterra.worlddriver.api.ProbeMethods;
 import net.magicterra.worlddriver.api.registry.ApiRegistry;
 import net.magicterra.worlddriver.api.schema.ApiException;
 import net.magicterra.worlddriver.application.DriverApplication;
+import net.magicterra.worlddriver.application.TestTransports;
 import net.magicterra.worlddriver.rpc.RpcClient;
 import net.magicterra.worlddriver.script.McpBridge;
 import org.junit.jupiter.api.AfterEach;
@@ -59,13 +60,14 @@ class ServerThreadGuardTest {
     @Test
     void anRpcRoundTripIsRefused() throws IOException {
         int port = deadPort();
-        assertRefusedFast("RpcClient", () -> new RpcClient("127.0.0.1", port));
+        assertRefusedFast("RpcClient", () -> new RpcClient("127.0.0.1", port, TestTransports.TOKEN));
     }
 
     @Test
     void anMcpRoundTripIsRefused() throws IOException {
         int port = deadPort();
-        assertRefusedFast("McpBridge", () -> new McpBridge("127.0.0.1", port).callJson("mc.events", "{}"));
+        assertRefusedFast(
+                "McpBridge", () -> new McpBridge("127.0.0.1", port, TestTransports.TOKEN).callJson("mc.events", "{}"));
     }
 
     @Test
@@ -106,7 +108,7 @@ class ServerThreadGuardTest {
         int port = deadPort();
         assertThrows(
                 IOException.class,
-                () -> new RpcClient("127.0.0.1", port),
+                () -> new RpcClient("127.0.0.1", port, TestTransports.TOKEN),
                 "a worker thread gets the ordinary connect failure");
     }
 }

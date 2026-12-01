@@ -213,7 +213,8 @@ async def main():
     last = None
     for _ in range(30):
         try:
-            ws = await websockets.connect(uri, max_size=8 * 1024 * 1024, ping_interval=None)
+            ws = await websockets.connect(uri, max_size=8 * 1024 * 1024, ping_interval=None,
+                                          additional_headers=rs.auth_headers())
             break
         except Exception as e:
             last = e

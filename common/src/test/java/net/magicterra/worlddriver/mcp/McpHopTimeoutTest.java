@@ -15,6 +15,7 @@ import net.magicterra.worlddriver.api.ProbeMethods;
 import net.magicterra.worlddriver.api.registry.ApiRegistry;
 import net.magicterra.worlddriver.api.thread.ServerThreadHop;
 import net.magicterra.worlddriver.application.DriverApplication;
+import net.magicterra.worlddriver.application.TestTransports;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -38,7 +39,7 @@ class McpHopTimeoutTest {
                 "probe.outcomeUnknown",
                 () -> new RuntimeException(new ServerThreadHop.OutcomeUnknownException("still running")));
         ProbeMethods.failing(api, "probe.badArg", () -> new IllegalArgumentException("bad arg"));
-        try (McpServer server = new McpServer(api, app, 0)) {
+        try (McpServer server = new McpServer(api, app, TestTransports.TOKEN, 0)) {
             HttpClient http = HttpClient.newBuilder()
                     .connectTimeout(Duration.ofSeconds(5))
                     .build();
@@ -63,6 +64,7 @@ class McpHopTimeoutTest {
         String body = "{\"jsonrpc\":\"2.0\",\"id\":" + id + ",\"method\":\"tools/call\"," + "\"params\":{\"name\":\""
                 + tool + "\",\"arguments\":{}}}";
         HttpRequest req = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/mcp"))
+                .header("Authorization", TestTransports.AUTHORIZATION)
                 .timeout(Duration.ofSeconds(10))
                 .header("Content-Type", "application/json")
                 .header("Accept", "application/json, text/event-stream")

@@ -20,6 +20,7 @@ import net.magicterra.worlddriver.api.registry.ApiErrors;
 import net.magicterra.worlddriver.api.schema.ApiError;
 import net.magicterra.worlddriver.api.schema.MethodSpec;
 import net.magicterra.worlddriver.api.thread.ServerThreadGuard;
+import net.magicterra.worlddriver.rpc.AccessToken;
 
 /**
  * The body of {@code Driver.system.mcpRoundtrip(method, params)}: the same call as an MCP {@code tools/call} over HTTP,
@@ -36,14 +37,17 @@ public final class McpBridge {
 
     private final Function<String, MethodSpec.ImageHint> images;
 
+    private final AccessToken token;
+
     /** A bridge to the MCP server at {@code http://host:port/mcp} that puts no image bytes back into results. */
-    public McpBridge(String host, int port) {
-        this(host, port, name -> null);
+    public McpBridge(String host, int port, AccessToken token) {
+        this(host, port, token, name -> null);
     }
 
     /** {@code images} names, per method, where an image's bytes belong in the in-JVM result. */
-    public McpBridge(String host, int port, Function<String, MethodSpec.ImageHint> images) {
+    public McpBridge(String host, int port, AccessToken token, Function<String, MethodSpec.ImageHint> images) {
         this.endpoint = URI.create("http://" + host + ":" + port + "/mcp");
+        this.token = token;
         this.client =
                 HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
         this.images = images;
@@ -96,6 +100,7 @@ public final class McpBridge {
         HttpRequest httpReq = HttpRequest.newBuilder(endpoint)
                 .timeout(Duration.ofSeconds(30))
                 .header("Content-Type", "application/json")
+                .header("Authorization", token.header())
                 .POST(HttpRequest.BodyPublishers.ofString(req.toString(), StandardCharsets.UTF_8))
                 .build();
         HttpResponse<String> resp = client.send(httpReq, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));

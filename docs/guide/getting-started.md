@@ -101,7 +101,11 @@ neoforge/run/worlddriver-mcp.port
 neoforge/run/worlddriver-rpc.port
 ```
 
-Each file holds the port number as plain text and nothing else. Read the file rather than
+Beside them is `worlddriver.token`, the access token every client has to send as
+`Authorization: Bearer <token>`. It is written before the port files and kept across
+launches; [Transports](transports.md#security) explains it.
+
+Each port file holds the port number as plain text and nothing else. Read the file rather than
 assuming the number, because a pinned port that is already taken **does not fail the
 launch**: the server logs a warning and falls back to an ephemeral port. Your
 `-Dworlddriver.rpcPort=39801` is a request; the port file is the answer. The usual cause is
@@ -119,6 +123,7 @@ own version. This is one POST; the endpoint speaks JSON-RPC 2.0 and does not req
 ```bash
 curl -s http://127.0.0.1:39800/mcp \
   -H 'Content-Type: application/json' \
+  -H "Authorization: Bearer $(cat fabric/run/worlddriver.token)" \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call",
        "params":{"name":"mc.system.version","arguments":{}}}'
 ```
@@ -132,6 +137,7 @@ If you let the port float, substitute the real one:
 ```bash
 curl -s http://127.0.0.1:$(cat fabric/run/worlddriver-mcp.port)/mcp \
   -H 'Content-Type: application/json' \
+  -H "Authorization: Bearer $(cat fabric/run/worlddriver.token)" \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call",
        "params":{"name":"mc.system.version","arguments":{}}}'
 ```

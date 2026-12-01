@@ -14,6 +14,7 @@ import java.util.stream.Collectors;
 import net.magicterra.worlddriver.TestJson;
 import net.magicterra.worlddriver.api.ProbeMethods;
 import net.magicterra.worlddriver.application.DriverApplication;
+import net.magicterra.worlddriver.application.TestTransports;
 import net.magicterra.worlddriver.application.WaitService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -26,7 +27,7 @@ class RpcServerLifecycleTest {
 
     /** Pings every 200 ms and hangs up after a second of silence. */
     private static RpcServer impatient(DriverApplication app) {
-        return new RpcServer(app.registry(), app, CODE_127_0_0_1, 0, 200, 1_000);
+        return new RpcServer(app.registry(), app, TestTransports.TOKEN, CODE_127_0_0_1, 0, 200, 1_000);
     }
 
     @Test
@@ -38,7 +39,7 @@ class RpcServerLifecycleTest {
         try (ServerSocket taken = new ServerSocket(0, 1, InetAddress.getByName(CODE_127_0_0_1))) {
             assertThrows(Exception.class, () -> {
                 DriverApplication app = new DriverApplication();
-                new RpcServer(app.registry(), app, CODE_127_0_0_1, taken.getLocalPort());
+                new RpcServer(app.registry(), app, TestTransports.TOKEN, CODE_127_0_0_1, taken.getLocalPort());
             });
         }
         List<String> leaked = List.of();
@@ -87,7 +88,7 @@ class RpcServerLifecycleTest {
         // Driver.invokeRpc opens one RpcClient per call, and an awaitMs call may block for
         // minutes; the client must answer pings meanwhile or the server hangs up on it.
         try (RpcServer server = impatient(ProbeMethods.install(new DriverApplication()));
-                RpcClient client = new RpcClient(CODE_127_0_0_1, server.port())) {
+                RpcClient client = new RpcClient(CODE_127_0_0_1, server.port(), TestTransports.TOKEN)) {
             Object r = TestJson.plain(client.call(
                     "mc.wait.condition",
                     TestJson.obj(Map.of("invoke", "probe.echo", "field", "nope", "timeoutMs", 2_500, "pollMs", 100))));

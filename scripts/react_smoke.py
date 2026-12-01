@@ -29,6 +29,14 @@ import websockets
 REPO = pathlib.Path(__file__).resolve().parents[1]
 RUN_DIR = REPO / "fabric" / "run"
 PORT_FILE = RUN_DIR / "worlddriver-rpc.port"
+# Written before the port file, so it is there once discover_port() has a port.
+TOKEN_FILE = RUN_DIR / "worlddriver.token"
+
+
+def auth_headers():
+    """The header that carries the access token: $WORLDDRIVER_TOKEN, else the run dir's file."""
+    token = os.environ.get("WORLDDRIVER_TOKEN") or (TOKEN_FILE.read_text().strip() if TOKEN_FILE.is_file() else "")
+    return {"Authorization": f"Bearer {token}"} if token else {}
 SHOTS = RUN_DIR / "smoke"
 SHOTS.mkdir(parents=True, exist_ok=True)
 TRACE_FILE = SHOTS / "react-trace.json"
@@ -271,7 +279,8 @@ async def main():
     last_err = None
     for attempt in range(30):
         try:
-            ws = await websockets.connect(uri, max_size=8 * 1024 * 1024, ping_interval=None)
+            ws = await websockets.connect(uri, max_size=8 * 1024 * 1024, ping_interval=None,
+                                          additional_headers=auth_headers())
             break
         except Exception as e:
             last_err = e

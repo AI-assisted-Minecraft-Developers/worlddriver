@@ -53,7 +53,9 @@ Options
                     writes, else 39801, the port the dev launchers ask for with -Dworlddriver.rpcPort)
     --host H        RPC host (default: $AGENT_RPC_HOST, else 127.0.0.1; the mod binds
                     127.0.0.1 unless launched with -Dworlddriver.rpcHost). IPv6 literals OK.
-    --raw           print the full {id,result|error} envelope, not just result
+    --token T       the access token (default: $WORLDDRIVER_TOKEN, else the worlddriver.token file
+                    beside the port file; the mod refuses a connection without it)
+    --raw          print the full {id,result|error} envelope, not just result
     --compact       single-line JSON (default is indent=2)
     --jq EXPR       project the result with a dotted path, e.g. --jq blockPos.y
     --keep-going    in --batch mode, continue after an errored call
@@ -92,18 +94,46 @@ def resolve_port(explicit):
     env = os.environ.get("AGENT_RPC_PORT")
     if env:
         return int(env)
-    # The mod writes the live port to fabric/run/worlddriver-rpc.port — search upward
-    # from cwd so this works whether run from scripts/, the repo root, or the run dir.
+    f = find_run_file("worlddriver-rpc.port")
+    if f:
+        try:
+            return int(f.read_text().strip())
+        except ValueError:
+            pass
+    return 39801
+
+
+def find_run_file(name):
+    """The nearest file `name` the mod wrote into its run directory, or None. Searched upward
+    from cwd so this works whether run from scripts/, the repo root, or the run dir."""
     here = Path.cwd()
     for base in [here, *here.parents]:
-        for rel in ("worlddriver-rpc.port", "fabric/run/worlddriver-rpc.port", "run/worlddriver-rpc.port"):
+        for rel in (name, f"fabric/run/{name}", f"run/{name}"):
             f = base / rel
             if f.is_file():
-                try:
-                    return int(f.read_text().strip())
-                except ValueError:
-                    pass
-    return 39801
+                return f
+    return None
+
+
+def resolve_token(explicit=None):
+    """--token > $WORLDDRIVER_TOKEN > the worlddriver.token beside the nearest worlddriver-rpc.port
+    file > None. The mod refuses a connection without it; it writes the file, readable by its
+    own user only, before either port file."""
+    if explicit:
+        return explicit
+    env = os.environ.get("WORLDDRIVER_TOKEN")
+    if env:
+        return env.strip()
+    port_file = find_run_file("worlddriver-rpc.port")
+    token_file = port_file.parent / "worlddriver.token" if port_file else None
+    if token_file and token_file.is_file():
+        return token_file.read_text().strip()
+    return None
+
+
+def auth_headers(token):
+    """The header that carries `token` on the WebSocket upgrade, or none without one."""
+    return {"Authorization": f"Bearer {token}"} if token else {}
 
 
 def dig(value, path):
@@ -180,11 +210,14 @@ async def run(args):
         calls.append((args.method, params))
 
     try:
-        ws = await websockets.connect(uri, max_size=16 * 1024 * 1024, ping_interval=None)
+        ws = await websockets.connect(uri, max_size=16 * 1024 * 1024, ping_interval=None,
+                                      additional_headers=auth_headers(resolve_token(args.token)))
     except Exception as e:  # noqa: BLE001 — surface a clear, actionable message
         sys.exit(f"could not connect to {uri}: {e}\n"
                  f"  • is the client/server up? probe with: python3 rpc.py mc.system.version\n"
                  f"  • wrong port? pass --port or set AGENT_RPC_PORT; the mod writes its port to worlddriver-rpc.port\n"
+                 f"  • HTTP 401? the token is in worlddriver.token beside the port file; pass --token or set "
+                 f"WORLDDRIVER_TOKEN when this is run from elsewhere\n"
                  f"  • bound to a non-loopback host? pass --host or set AGENT_RPC_HOST")
 
     failed = False
@@ -213,6 +246,7 @@ def main():
     ap.add_argument("--batch", metavar="FILE", help="run '<method> [json]' lines from FILE ('-' = stdin)")
     ap.add_argument("--port", type=int, help="RPC port (default: env/port-file/39801)")
     ap.add_argument("--host", help="RPC host (default: $AGENT_RPC_HOST, else 127.0.0.1)")
+    ap.add_argument("--token", help="access token (default: $WORLDDRIVER_TOKEN, else worlddriver.token)")
     ap.add_argument("--raw", action="store_true", help="print the full {id,result|error} envelope")
     ap.add_argument("--compact", action="store_true", help="single-line JSON output")
     ap.add_argument("--jq", metavar="PATH", help="project result with a dotted path, e.g. blockPos.y")

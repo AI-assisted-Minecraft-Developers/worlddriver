@@ -78,8 +78,8 @@ import net.magicterra.worlddriver.api.schema.DecodeContext;
  * guaranteeing structural parity between paths. A call that suspends (an awaited action) hands its worker back; its
  * answer is written when its stage completes.
  *
- * <p>The upgrade request is refused with 403 when its {@code Origin} fails {@link OriginPolicy}, the same check the MCP
- * transport applies to a POST.
+ * <p>The upgrade request is refused with 403 when its {@code Origin} fails {@link OriginPolicy}, and with 401 when it
+ * does not carry the {@link AccessToken}: the same checks the MCP transport applies to every request.
  *
  * <h2>Event push channel (driver→agent)</h2>
  *
@@ -167,18 +167,19 @@ public final class RpcServer implements Closeable {
      */
     // The loopback literal is the security boundary itself: the server must never bind anything else by default.
     @SuppressWarnings("PMD.AvoidUsingHardCodedIP")
-    public RpcServer(ApiRegistry api, EventFeed events, int requestedPort) {
-        this(api, events, "127.0.0.1", requestedPort);
+    public RpcServer(ApiRegistry api, EventFeed events, AccessToken token, int requestedPort) {
+        this(api, events, token, "127.0.0.1", requestedPort);
     }
 
     /**
      * Starts serving on {@code bindHost} with the default liveness timings and subscribes to {@code events} for the
-     * push channel. Binding anything but loopback exposes every method to that network.
+     * push channel. Binding anything but loopback exposes every method to that network, to whoever has the token.
      */
-    public RpcServer(ApiRegistry api, EventFeed events, String bindHost, int requestedPort) {
+    public RpcServer(ApiRegistry api, EventFeed events, AccessToken token, String bindHost, int requestedPort) {
         this(
                 api,
                 events,
+                token,
                 bindHost,
                 requestedPort,
                 TransportLimits.WS_PING_INTERVAL_MS,
@@ -189,6 +190,7 @@ public final class RpcServer implements Closeable {
     RpcServer(
             ApiRegistry api,
             EventFeed events,
+            AccessToken token,
             String bindHost,
             int requestedPort,
             long pingIntervalMs,
@@ -210,7 +212,7 @@ public final class RpcServer implements Closeable {
                                 .addLast(new IdleStateHandler(pingIntervalMs, 0, 0, TimeUnit.MILLISECONDS))
                                 .addLast(new HttpServerCodec())
                                 .addLast(new HttpObjectAggregator(1 << 20))
-                                .addLast(new OriginGate())
+                                .addLast(new AccessGate(token))
                                 .addLast(new WebSocketServerProtocolHandler(
                                         "/rpc", null, true, RequestLimits.MAX_REQUEST_BYTES))
                                 // A fragmented message reaches FrameHandler as one frame; without this
@@ -310,31 +312,48 @@ public final class RpcServer implements Closeable {
     }
 
     /**
-     * Refuses the upgrade request of a browser page from a foreign origin. WebSockets are outside CORS, so without this
-     * any page the user opens can drive the socket.
+     * Refuses the upgrade request of a browser page from a foreign origin, and of any client without the token.
+     * WebSockets are outside CORS, so without the first any page the user opens can drive the socket; without the
+     * second, any process on the machine can.
      */
-    private static final class OriginGate extends ChannelInboundHandlerAdapter {
+    private static final class AccessGate extends ChannelInboundHandlerAdapter {
+        private final AccessToken token;
+
+        AccessGate(AccessToken token) {
+            this.token = token;
+        }
+
         @Override
         public void channelRead(ChannelHandlerContext ctx, Object msg) {
             if (msg instanceof FullHttpRequest req) {
                 String origin = req.headers().get(HttpHeaderNames.ORIGIN);
                 if (!OriginPolicy.isAllowed(origin)) {
                     req.release();
-                    FullHttpResponse res = new DefaultFullHttpResponse(
-                            HttpVersion.HTTP_1_1,
-                            HttpResponseStatus.FORBIDDEN,
-                            Unpooled.copiedBuffer("forbidden origin: " + origin, StandardCharsets.UTF_8));
-                    res.headers().set(HttpHeaderNames.CONTENT_TYPE, "text/plain; charset=utf-8");
-                    res.headers()
-                            .setInt(
-                                    HttpHeaderNames.CONTENT_LENGTH,
-                                    res.content().readableBytes());
-                    res.headers().set(HttpHeaderNames.CONNECTION, HttpHeaderValues.CLOSE);
-                    ctx.writeAndFlush(res).addListener(ChannelFutureListener.CLOSE);
+                    refuse(ctx, HttpResponseStatus.FORBIDDEN, "forbidden origin: " + origin);
+                    return;
+                }
+                if (!token.admits(req.headers().get(HttpHeaderNames.AUTHORIZATION))) {
+                    req.release();
+                    refuse(
+                            ctx,
+                            HttpResponseStatus.UNAUTHORIZED,
+                            "missing or wrong token: see " + AccessToken.FILE_NAME);
                     return;
                 }
             }
             ctx.fireChannelRead(msg);
+        }
+
+        private static void refuse(ChannelHandlerContext ctx, HttpResponseStatus status, String text) {
+            FullHttpResponse res = new DefaultFullHttpResponse(
+                    HttpVersion.HTTP_1_1, status, Unpooled.copiedBuffer(text, StandardCharsets.UTF_8));
+            res.headers().set(HttpHeaderNames.CONTENT_TYPE, "text/plain; charset=utf-8");
+            res.headers().setInt(HttpHeaderNames.CONTENT_LENGTH, res.content().readableBytes());
+            res.headers().set(HttpHeaderNames.CONNECTION, HttpHeaderValues.CLOSE);
+            if (status == HttpResponseStatus.UNAUTHORIZED) {
+                res.headers().set(HttpHeaderNames.WWW_AUTHENTICATE, AccessToken.challenge());
+            }
+            ctx.writeAndFlush(res).addListener(ChannelFutureListener.CLOSE);
         }
     }
 

@@ -35,6 +35,7 @@ import net.magicterra.worlddriver.api.registry.EventFeed;
 import net.magicterra.worlddriver.api.schema.ApiError;
 import net.magicterra.worlddriver.api.schema.MethodSpec;
 import net.magicterra.worlddriver.config.BuildStamp;
+import net.magicterra.worlddriver.rpc.AccessToken;
 import net.magicterra.worlddriver.rpc.EventNotifications;
 import net.magicterra.worlddriver.rpc.JsonRpcFrames;
 import net.magicterra.worlddriver.rpc.OriginPolicy;
@@ -54,9 +55,10 @@ import net.magicterra.worlddriver.rpc.RequestLimits;
  * notification (no id, any method) → 202 Accepted with empty body. It is acknowledged, not dispatched;
  * {@code notifications/cancelled} therefore does not interrupt the request it names. - POST whose Content-Type is not
  * {@code application/json} → 415. - {@code Origin} header is validated to defend against DNS rebinding (spec MUST) by
- * {@link OriginPolicy}: absent or loopback passes, the literal {@code null} and everything else get 403. - Bound to
- * 127.0.0.1 only. - Protocol version is negotiated in {@code initialize}: we echo the client's requested version if we
- * know it, otherwise return our latest.
+ * {@link OriginPolicy}: absent or loopback passes, the literal {@code null} and everything else get 403. - A request to
+ * {@code /mcp} without {@code Authorization: Bearer} and the {@link AccessToken} gets 401. - Bound to 127.0.0.1 only. -
+ * Protocol version is negotiated in {@code initialize}: we echo the client's requested version if we know it, otherwise
+ * return our latest.
  *
  * <p><b>Server push (driver→agent event notifications).</b> Per the Streamable HTTP spec, a client opens an SSE stream
  * with {@code GET /mcp} (Accept: text/event-stream); the server then sends server-initiated JSON-RPC messages on it. We
@@ -99,6 +101,8 @@ public final class McpServer implements Closeable {
 
     private final ApiRegistry api;
 
+    private final AccessToken token;
+
     private final HttpServer http;
 
     private final ThreadPoolExecutor executor;
@@ -122,16 +126,19 @@ public final class McpServer implements Closeable {
      */
     // The loopback literal is the security boundary itself: the server must never bind anything else by default.
     @SuppressWarnings("PMD.AvoidUsingHardCodedIP")
-    public McpServer(ApiRegistry api, EventFeed events, int port) throws IOException {
-        this(api, events, "127.0.0.1", port);
+    public McpServer(ApiRegistry api, EventFeed events, AccessToken token, int port) throws IOException {
+        this(api, events, token, "127.0.0.1", port);
     }
 
     /**
      * Starts serving on {@code bindHost}, subscribes to {@code events} for the SSE push, and announces later registry
-     * changes on open streams. Binding anything but loopback exposes every tool to that network.
+     * changes on open streams. Binding anything but loopback exposes every tool to that network, to whoever has the
+     * token.
      */
-    public McpServer(ApiRegistry api, EventFeed events, String bindHost, int port) throws IOException {
+    public McpServer(ApiRegistry api, EventFeed events, AccessToken token, String bindHost, int port)
+            throws IOException {
         this.api = api;
+        this.token = token;
         this.http = HttpServer.create(new InetSocketAddress(bindHost, port), 0);
         this.http.createContext("/mcp", this::handle);
         this.http.createContext("/", this::handleRoot);
@@ -217,7 +224,7 @@ public final class McpServer implements Closeable {
     }
 
     private void handle(HttpExchange ex) throws IOException {
-        if (!checkOrigin(ex) || !acceptsJsonPost(ex)) {
+        if (!checkOrigin(ex) || !checkToken(ex) || !acceptsJsonPost(ex)) {
             return;
         }
         Optional<JsonObject> req = readRequest(ex);
@@ -730,6 +737,19 @@ public final class McpServer implements Closeable {
             return true;
         }
         send(ex, 403, "forbidden origin: " + origin);
+        return false;
+    }
+
+    /**
+     * Whether the request carries the {@link AccessToken}; false when a 401 has already been written. The tool list at
+     * {@code /} is left open: it is what the published manual says, and a browser cannot send the header.
+     */
+    private boolean checkToken(HttpExchange ex) throws IOException {
+        if (token.admits(ex.getRequestHeaders().getFirst("Authorization"))) {
+            return true;
+        }
+        ex.getResponseHeaders().set("WWW-Authenticate", AccessToken.challenge());
+        send(ex, 401, "missing or wrong token: see " + AccessToken.FILE_NAME);
         return false;
     }
 

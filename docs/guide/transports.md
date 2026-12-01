@@ -54,10 +54,12 @@ Ports and the other transport-level knobs are system properties:
 | `worlddriver.maxRequestBytes` | `8388608` (8 MiB) | Largest inbound request on either transport |
 | `worlddriver.scriptsDir` | `config/worlddriver/scripts` | Where user `.js` scripts are loaded from |
 | `worlddriver.sandbox` | `off` | `on` enables the script class filter; see [Security](#security) |
+| `worlddriver.token` | a random token kept in `worlddriver.token` | The access token both transports ask for; see [Security](#security) |
 
 Whatever port each server actually received is written to `worlddriver-mcp.port` and
 `worlddriver-rpc.port` in the process working directory, which for a development run is
-`fabric/run/` or `neoforge/run/`. Read the file; do not assume the number.
+`fabric/run/` or `neoforge/run/`. Read the file; do not assume the number. The access
+token is in `worlddriver.token` in the same directory, written before either port file.
 
 > **Note**
 > A pinned port that is already taken does not fail the launch. The server logs a warning
@@ -374,11 +376,22 @@ stalling the game until a hop timeout. Start the work and poll it from a later t
 
 Read this before moving anything off loopback.
 
-**None of the three transports authenticates.** There is no token, no handshake and no
-per-client identity. The trust model is positional: whoever can reach the socket is
-trusted. That is why both servers bind `127.0.0.1` by default, through
-`worlddriver.rpcHost` and `worlddriver.mcpHost`, and it is why `mc.action.runCommand` runs
-any Brigadier verb at operator level with no allowlist.
+**Both network transports ask for a token.** Every request to `/mcp`, and the upgrade
+request to `/rpc`, must carry `Authorization: Bearer <token>`; without it the answer is
+`401` with a `WWW-Authenticate: Bearer` header. The token is in `worlddriver.token` in the
+game's working directory, beside the port files. The game creates it on first start from 32
+random bytes, readable by its own user only where the file system has POSIX permissions,
+and keeps it across launches, so a client configured with it once keeps working. Delete the
+file to get a new one; set `-Dworlddriver.token=<value>` to choose it. The bundled clients
+(`rpc.py`, `scripts/agent_channel_bridge.py`, StageWright) read the file themselves, or
+`$WORLDDRIVER_TOKEN` when it is set.
+
+Loopback is shared by every process and every user on the machine, so binding `127.0.0.1`
+alone would let any of them drive the game. The token narrows that to whoever can read the
+file. There is still no per-client identity: everyone with the token is trusted equally,
+and `mc.action.runCommand` runs any Brigadier verb at operator level with no allowlist.
+The page at `/` that lists the tools stays open, because a browser cannot send the header
+and the list is the published manual.
 
 **The script class filter is off by default.** `ScriptClassFilter` is a denylist covering
 `Runtime`, `ProcessBuilder`, `Thread`, file and socket I/O, reflection, method handles and
@@ -392,18 +405,18 @@ endpoint that accepts the script already owns the process, so a filter in front 
 protects nothing that was not already reachable. Security is the caller's responsibility,
 at the same layer as the decision to open the socket at all.
 
-Put the two together. **Anyone who can reach `/rpc` or `/mcp` can run arbitrary JavaScript
-with full JVM access inside your game process.** That is a fine bargain on loopback and a
-bad one anywhere else. If you set `worlddriver.rpcHost` or `worlddriver.mcpHost` to a
-wildcard or a LAN address, you are publishing a remote shell on an unauthenticated port.
-Put a real boundary in front of it — an SSH tunnel, or a reverse proxy that authenticates —
-rather than relying on the class filter, and treat `-Dworlddriver.sandbox=on` as hardening
-that you add on top, not as the thing that makes the exposure safe. A class filter is not
-an authentication mechanism.
+Put the two together. **Anyone with the token who can reach `/rpc` or `/mcp` can run
+arbitrary JavaScript with full JVM access inside your game process.** That is a fine bargain
+on loopback and a bad one anywhere else. If you set `worlddriver.rpcHost` or
+`worlddriver.mcpHost` to a wildcard or a LAN address, the token crosses the network in plain
+HTTP, readable by anyone on the path. Put a real boundary in front of it — an SSH tunnel, or
+a reverse proxy that terminates TLS — rather than relying on the class filter, and treat
+`-Dworlddriver.sandbox=on` as hardening that you add on top, not as the thing that makes the
+exposure safe.
 
-The same reasoning applies to the `Origin` check on both network transports: it defends a browser on your own
-machine against being used to reach the endpoint, and it does nothing at all about a client
-that simply connects.
+The `Origin` check on both network transports is a second line: it defends a browser on
+your own machine against being used to reach the endpoint, even by a page that somehow
+learned the token. The token is what stops a client that simply connects.
 
 ## In-game commands
 

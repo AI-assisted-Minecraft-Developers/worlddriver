@@ -16,6 +16,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import net.magicterra.worlddriver.api.ProbeMethods;
 import net.magicterra.worlddriver.api.registry.ApiRegistry;
 import net.magicterra.worlddriver.application.DriverApplication;
+import net.magicterra.worlddriver.application.TestTransports;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
@@ -97,6 +98,7 @@ class McpHttpTest {
         ApiRegistry api = app.registry();
         try (McpServer server = mcp(app)) {
             HttpRequest get = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + server.port() + "/mcp"))
+                    .header("Authorization", TestTransports.AUTHORIZATION)
                     .header("Accept", "text/event-stream")
                     .GET()
                     .build();
@@ -144,6 +146,7 @@ class McpHttpTest {
 
     static HttpResponse<String> post(int port, String contentType, String body) throws Exception {
         HttpRequest.Builder b = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/mcp"))
+                .header("Authorization", TestTransports.AUTHORIZATION)
                 .POST(HttpRequest.BodyPublishers.ofString(body));
         if (contentType != null) {
             b.header("Content-Type", contentType);
