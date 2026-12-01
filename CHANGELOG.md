@@ -45,9 +45,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - A client the bot drives keeps its frame rate. 26.1 drops a client that has had no keyboard or mouse input for a
     minute to 30 frames a second, and after ten minutes to 10, so a long drive slowed the client and its ticks; a tick
     the bot drives now counts as input.
-- **A course test times a contact in ticks.** A contact of four samples, 0.2 s, came to a hair over 0.2 s in seconds
-  and was scored a bump where the rule makes it a graze; `bench.py` allows for the same rounding, and rescoring the
-  human runs with it changes none of their counts.
+- **A course test times its spans in ticks.** Two sample times subtracted in seconds can land a rounding error past
+  the bound, so a 4-tick contact came to a hair over 0.2 s and was scored a bump where the rule makes it a graze; an
+  8-tick climb could likewise miss the 0.4 s ladder bound, and a 10-tick slow spell the 0.5 s stall bound. Contacts,
+  ladder climbs, stalls and the work window around a stall now compare ticks. `bench.py` gives every such comparison
+  the same room, and rescoring every recorded run with it changes none of their counts.
 - **A key or keybind click stays down until every end-of-tick listener has seen it.** The release ran inside the
   driver's own end-of-tick listener, which NeoForge calls at high priority, so a mod that polls a binding at the end of
   the tick at normal priority found it already up: SlashBlade's summon key, clicked through `mc.client.input.keybind`,

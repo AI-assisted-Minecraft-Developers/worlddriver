@@ -46,7 +46,8 @@ LADDER_S, LADDER_RISE = 0.4, 0.8   # a contact this long that rose this far with
 CLIMB_HALF_S = 0.4     # blocks of height in each half second that make a sideways-still body a climbing one
 BACKTRACK = 2.0
 GRAZE_S, GRAZE_CLIMB_S, GRAZE_RISE = 0.2, 1.0, 0.9
-# Sample times are sums of 0.05 s: four of them come to 0.20000000000000284, past a 0.2 s bound they should meet.
+# The difference of two sample times can land a rounding error past a bound it meets: 4 ticks apart can come to
+# 0.20000000000000284 s, so every span compared with a bound is given this much room.
 TIME_SLACK = 1e-6
 # A combat course: the wave is tagged so that the end condition and the cleanup touch only it.
 MOB_TAG = "bench_mob"
@@ -1358,13 +1359,13 @@ def analyse(path):
             run_start, spell_i = a["t"], i
         if not slow and run_start is not None:
             span = b["t"] - run_start
-            mining = any(run_start - 0.5 <= t <= b["t"] + 0.5 for t in breaks)
+            mining = any(run_start - 0.5 - TIME_SLACK <= t <= b["t"] + 0.5 + TIME_SLACK for t in breaks)
             # Standing still to swing at a mob is fighting, but only while one is in reach on every sample of the
             # spell: a mob passing by for a moment does not excuse the rest of it. The spell is rows[spell_i..i]. A
             # sample with nothing in reach still counts as fighting when a mob that was in reach on the sample
             # before died on it: a creeper's blast that kills the pack around the bot ends the fight, not a stall.
             fighting = combat and all(in_reach_or_just_killed(rows, j) for j in range(spell_i, i + 1))
-            if span >= STALL_S and not mining and not fighting:
+            if span >= STALL_S - TIME_SLACK and not mining and not fighting:
                 stalls += 1
                 stall_t += span
             run_start = None
