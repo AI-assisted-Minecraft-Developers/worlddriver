@@ -186,11 +186,17 @@ public final class WorldDriverCommon {
      */
     private static synchronized AccessToken accessToken() throws IOException {
         if (accessToken == null) {
-            accessToken = AccessToken.load(Path.of(""));
-            LOG.info(
-                    "[{}] clients authenticate with the token in {}",
-                    MOD_ID,
-                    Path.of(AccessToken.FILE_NAME).toAbsolutePath());
+            Path file = Path.of(AccessToken.FILE_NAME).toAbsolutePath();
+            try {
+                accessToken = AccessToken.load(Path.of(""));
+            } catch (IOException e) {
+                // Neither server starts without it: serving with no token would let any local process drive the game.
+                throw new IOException(
+                        "cannot read or write the access token " + file + " (" + e + "); fix its owner or"
+                                + " permissions, or delete it so a new one is written",
+                        e);
+            }
+            LOG.info("[{}] clients authenticate with the token in {}", MOD_ID, file);
         }
         return accessToken;
     }

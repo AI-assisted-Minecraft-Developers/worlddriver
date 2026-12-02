@@ -9,7 +9,12 @@ import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -71,6 +76,48 @@ class AccessTokenTest {
         assertEquals(
                 "rw-------",
                 PosixFilePermissions.toString(Files.getPosixFilePermissions(dir.resolve(AccessToken.FILE_NAME))));
+    }
+
+    @Test
+    void aTokenFileOthersCanReadIsNarrowedAndKept() throws Exception {
+        if (!FileSystems.getDefault().supportedFileAttributeViews().contains("posix")) {
+            return;
+        }
+        Path file = Files.writeString(dir.resolve(AccessToken.FILE_NAME), "by-hand\n");
+        Files.setPosixFilePermissions(file, PosixFilePermissions.fromString("rw-r--r--"));
+        assertTrue(AccessToken.load(dir).admits("Bearer by-hand"));
+        assertEquals("rw-------", PosixFilePermissions.toString(Files.getPosixFilePermissions(file)));
+    }
+
+    @Test
+    void gamesStartingTogetherInOneDirectoryShareOneToken() throws Exception {
+        int games = 8;
+        ExecutorService pool = Executors.newFixedThreadPool(games);
+        try {
+            CountDownLatch start = new CountDownLatch(1);
+            List<Future<AccessToken>> loads = new ArrayList<>();
+            for (int i = 0; i < games; i++) {
+                loads.add(pool.submit(() -> {
+                    start.await();
+                    return AccessToken.load(dir);
+                }));
+            }
+            start.countDown();
+            List<AccessToken> tokens = new ArrayList<>();
+            for (Future<AccessToken> load : loads) {
+                tokens.add(load.get());
+            }
+            String header = "Bearer "
+                    + Files.readString(dir.resolve(AccessToken.FILE_NAME)).strip();
+            for (AccessToken token : tokens) {
+                assertTrue(token.admits(header), "every game holds the token in the file");
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+        try (var files = Files.list(dir)) {
+            assertEquals(List.of(dir.resolve(AccessToken.FILE_NAME)), files.toList());
+        }
     }
 
     @Test

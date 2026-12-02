@@ -380,9 +380,11 @@ Read this before moving anything off loopback.
 request to `/rpc`, must carry `Authorization: Bearer <token>`; without it the answer is
 `401` with a `WWW-Authenticate: Bearer` header. The token is in `worlddriver.token` in the
 game's working directory, beside the port files. The game creates it on first start from 32
-random bytes, readable by its own user only where the file system has POSIX permissions,
-and keeps it across launches, so a client configured with it once keeps working. Delete the
-file to get a new one; set `-Dworlddriver.token=<value>` to choose it. The bundled clients
+random bytes, readable by its own user only (POSIX permissions, or an access list naming only
+the owner on Windows), narrows an existing file the same way, and keeps it across launches, so
+a client configured with it once keeps working. Games started in the same directory share it.
+Delete the file while the game is stopped to get a new one at the next start; set
+`-Dworlddriver.token=<value>` to choose it. The bundled clients
 (`rpc.py`, `scripts/agent_channel_bridge.py`, StageWright) read the file themselves, or
 `$WORLDDRIVER_TOKEN` when it is set.
 

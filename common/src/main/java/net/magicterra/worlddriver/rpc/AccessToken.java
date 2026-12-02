@@ -2,14 +2,21 @@ package net.magicterra.worlddriver.rpc;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.AclEntry;
+import java.nio.file.attribute.AclEntryPermission;
+import java.nio.file.attribute.AclEntryType;
+import java.nio.file.attribute.AclFileAttributeView;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.Base64;
+import java.util.EnumSet;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -18,8 +25,9 @@ import java.util.Locale;
  *
  * <p>The sockets bind loopback, but loopback is shared by every process and every user on the machine, and a connected
  * client can run any code the game can. So a client has to show it can read {@value #FILE_NAME}, which the game writes
- * beside its port files readable by its own user only, before the port files, so that a client that found a port can
- * find the token. The token is kept across launches, so a client configured with it once keeps working.
+ * beside its port files readable by its own user only (POSIX permissions, or an ACL naming only the owner where the
+ * file system has ACLs instead), before the port files, so that a client that found a port can find the token. The
+ * token is kept across launches, so a client configured with it once keeps working.
  */
 public final class AccessToken {
 
@@ -50,38 +58,69 @@ public final class AccessToken {
     /**
      * The token for a game whose working directory is {@code dir}: the {@value #PROPERTY} property when set, else the
      * one already in {@value #FILE_NAME}, else a new random one. The file is written whenever it does not already hold
-     * the token, readable by the owner only where the file system has POSIX permissions.
+     * the token, and is made readable by its owner only, also when it already held it.
      */
     public static AccessToken load(Path dir) throws IOException {
         Path file = dir.resolve(FILE_NAME);
         String wanted = System.getProperty(PROPERTY);
         String stored = Files.isRegularFile(file) ? Files.readString(file).strip() : "";
-        String value = wanted != null && !wanted.isBlank() ? wanted.strip() : stored;
-        if (value.isEmpty()) {
+        if (wanted != null && !wanted.isBlank()) {
+            if (!wanted.strip().equals(stored)) {
+                write(dir, file, wanted.strip(), true);
+            }
+        } else if (stored.isEmpty()) {
             byte[] random = new byte[RANDOM_BYTES];
             new SecureRandom().nextBytes(random);
-            value = Base64.getUrlEncoder().withoutPadding().encodeToString(random);
+            // Another game starting in the same directory may write first; then both use its token.
+            stored = write(dir, file, Base64.getUrlEncoder().withoutPadding().encodeToString(random), false);
         }
-        if (!value.equals(stored)) {
-            write(file, value);
-        }
-        return new AccessToken(value);
+        ownerOnly(file);
+        return new AccessToken(wanted != null && !wanted.isBlank() ? wanted.strip() : stored);
     }
 
-    private static void write(Path file, String value) throws IOException {
-        // Written beside it and moved over it, so a client reading it meanwhile sees the old token or the new one,
-        // never a missing or empty file.
-        Path partial = file.resolveSibling(FILE_NAME + ".partial");
-        Files.deleteIfExists(partial);
-        if (FileSystems.getDefault().supportedFileAttributeViews().contains("posix")) {
-            // Created owner-only rather than narrowed after writing, so the token is never readable by others.
-            Files.createFile(
-                    partial, PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")));
-        } else {
-            Files.createFile(partial);
+    /**
+     * Put {@code value} in {@code file}: over what it holds when {@code replace}, else only if there is no file yet.
+     * Answers the token the file holds afterwards.
+     */
+    private static String write(Path dir, Path file, String value, boolean replace) throws IOException {
+        // Written to a file of its own, narrowed before the token goes in, and moved or linked into place: a client
+        // reading meanwhile sees a whole token, never a missing or empty file, and no one else ever sees it.
+        Path partial = Files.createTempFile(dir, FILE_NAME, ".partial");
+        try {
+            ownerOnly(partial);
+            Files.writeString(partial, value);
+            if (replace) {
+                Files.move(partial, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+                return value;
+            }
+            try {
+                // A link fails if the file exists, where a move would overwrite a token another game already uses.
+                Files.createLink(file, partial);
+            } catch (UnsupportedOperationException e) {
+                Files.move(partial, file);
+            }
+            return value;
+        } catch (FileAlreadyExistsException e) {
+            return Files.readString(file).strip();
+        } finally {
+            Files.deleteIfExists(partial);
         }
-        Files.writeString(partial, value);
-        Files.move(partial, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+    }
+
+    /** Leave {@code file} readable and writable by its owner alone, on POSIX and on ACL file systems. */
+    private static void ownerOnly(Path file) throws IOException {
+        if (FileSystems.getDefault().supportedFileAttributeViews().contains("posix")) {
+            Files.setPosixFilePermissions(file, PosixFilePermissions.fromString("rw-------"));
+            return;
+        }
+        AclFileAttributeView acl = Files.getFileAttributeView(file, AclFileAttributeView.class);
+        if (acl != null) {
+            acl.setAcl(List.of(AclEntry.newBuilder()
+                    .setType(AclEntryType.ALLOW)
+                    .setPrincipal(Files.getOwner(file))
+                    .setPermissions(EnumSet.allOf(AclEntryPermission.class))
+                    .build()));
+        }
     }
 
     /** Whether {@code authorization}, an {@code Authorization} header or null, carries this token. */
