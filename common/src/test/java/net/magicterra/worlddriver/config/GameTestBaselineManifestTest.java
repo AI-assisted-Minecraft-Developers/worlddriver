@@ -421,6 +421,13 @@ class GameTestBaselineManifestTest {
             entry("contactDamageEscape", "step out of a damaging block"),
             entry("lavaProximityEscape", "walk away from an advancing lava front")));
 
+    // HELD_OFF — default-OFF booleans the baseline still writes OFF. A pin starts from the live values,
+    // and a bot run saves these on in the settings file; the scenes were written without them.
+
+    private static final Map<String, String> HELD_OFF = new TreeMap<>(Map.ofEntries(entry(
+            "allowWaterBucketFall",
+            "capability: plan a water-bucket fall and arm the clutch; bench.py bot runs turn it on and persist it")));
+
     // ------------------------------------------------------------------ the assertions
 
     @Test
@@ -428,6 +435,7 @@ class GameTestBaselineManifestTest {
         Set<String> written = fieldsWrittenByBaseline();
         Set<String> manifest = new TreeSet<>(PINNED.keySet());
         manifest.addAll(RAISED.keySet());
+        manifest.addAll(HELD_OFF.keySet());
         assertEquals(
                 manifest,
                 written,
@@ -463,14 +471,15 @@ class GameTestBaselineManifestTest {
     }
 
     @Test
-    void everyRaisedFlagShipsOff() {
+    void everyRaisedOrHeldOffFlagShipsOff() {
         Set<String> notOff = new TreeSet<>(RAISED.keySet());
+        notOff.addAll(HELD_OFF.keySet());
         notOff.removeIf(name -> isBoolean(name) && !defaultOnBooleans().contains(name));
         assertEquals(
                 Set.of(),
                 notOff,
-                "a RAISED row is not a default-OFF boolean: one that ships ON belongs in PINNED or LIVE, "
-                        + "and one that is gone has a stale row and a stale baseline line.");
+                "a RAISED or HELD_OFF row is not a default-OFF boolean: one that ships ON belongs in PINNED or "
+                        + "LIVE, and one that is gone has a stale row and a stale baseline line.");
     }
 
     /**

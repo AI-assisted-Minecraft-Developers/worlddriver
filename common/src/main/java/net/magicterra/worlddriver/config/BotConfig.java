@@ -419,6 +419,8 @@ public final class BotConfig {
         BehaviorConfig.lavaProximityEscape = true;
         BehaviorConfig.autoFloatWhenDrowning = true;
         ArbitrationConfig.autoDrownEscape = true;
+        // Ships off too, but a pin starts from the live values and a bot run saves this on in the settings file.
+        WorldConfig.allowWaterBucketFall = false;
         ControlConfig.navigatorStepUpBackoffRetry = false;
         ControlConfig.navigatorCarrotBodyLos = false;
         ControlConfig.navigatorBankDigGroundBlip = false;
