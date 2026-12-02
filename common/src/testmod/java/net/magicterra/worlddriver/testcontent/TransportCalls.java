@@ -13,6 +13,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.net.http.WebSocket;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
@@ -22,7 +23,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.magicterra.worlddriver.api.registry.ApiErrors;
 import net.magicterra.worlddriver.api.schema.ApiError;
-import net.magicterra.worlddriver.rpc.AccessToken;
 
 /**
  * One call over the driver's WebSocket RPC server or its MCP HTTP server, made as an outside client makes it, answered
@@ -39,6 +39,9 @@ final class TransportCalls {
     private static final String RESULT = "result";
 
     private static final long BUDGET_MS = 30_000L;
+
+    /** The token file the game writes in its working directory, named as the transports guide names it. */
+    private static final String TOKEN_FILE = "worlddriver.token";
 
     private static final HttpClient HTTP =
             HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
@@ -59,7 +62,8 @@ final class TransportCalls {
 
     /** The {@code Authorization} header an outside client sends: the token the game wrote in its working directory. */
     private static String authorization() throws IOException {
-        return AccessToken.load(Path.of("")).header();
+        // Read from the file beside the port files, as an outside client reads it.
+        return "Bearer " + Files.readString(Path.of(TOKEN_FILE)).strip();
     }
 
     /** {@code method} with {@code paramsJson} (null: none) over a fresh WebSocket connection to {@code port}. */
