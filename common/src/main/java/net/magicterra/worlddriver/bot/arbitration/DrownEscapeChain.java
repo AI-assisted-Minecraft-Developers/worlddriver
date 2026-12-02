@@ -58,8 +58,9 @@ import net.minecraft.world.phys.AABB;
  * <p>Entry/release live in the pure {@link DrownEscapeGate} (matrix-tested with no client): enter at {@code air <=
  * }{@link ControlConfig#drownEscapeAirThreshold} (100 — far below the idle float's 240, so a planned dive/crossing is
  * not preempted), release with WIDE hysteresis at {@code air >= } {@link ArbitrationConfig#drownEscapeReleaseAir} (280)
- * or head-out-and-recovering. Gated on {@link ArbitrationConfig#autoDrownEscape} (default ON — it saves the bot's life
- * and touches nothing but its own vertical motion).
+ * or head-out-and-recovering. Gated on {@link ArbitrationConfig#autoDrownEscape}, which ships off because it acts on a
+ * player no bot is driving; a bot client turns it on, as it saves the bot's life and touches nothing but its own
+ * vertical motion.
  *
  * <p>gap#72 lifecycle: the latch is the episode ({@link #episodePhase} = {@code "FLOATING"}), reachable by
  * {@code mc.bot.cancel} and the player-death hook via {@link #cancelEpisode}; it holds no {@code BotProcess}, so
