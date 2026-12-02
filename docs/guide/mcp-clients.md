@@ -80,12 +80,17 @@ through `mcp-remote`:
         "--transport",
         "http-only",
         "--header",
-        "Authorization: Bearer <token>"
-      ]
+        "Authorization:${AUTH_HEADER}"
+      ],
+      "env": {"AUTH_HEADER": "Bearer <token>"}
     }
   }
 }
 ```
+
+The header goes through an environment variable, and `Authorization:` has no space after the
+colon, because Claude Desktop on Windows passes `args` to `npx` without escaping spaces, which
+would split `Bearer <token>` into separate arguments. `mcp-remote` puts the variable's value in.
 
 The same content is in [`claude-desktop-config.example.json`](claude-desktop-config.example.json)
 next to this file. Save it as your Claude Desktop configuration:
@@ -120,7 +125,8 @@ For a client that only understands stdio, the bridged form works as well:
     "worlddriver": {
       "command": "npx",
       "args": ["-y", "mcp-remote", "http://127.0.0.1:39800/mcp", "--transport", "http-only",
-               "--header", "Authorization: Bearer <token>"]
+               "--header", "Authorization:${AUTH_HEADER}"],
+      "env": {"AUTH_HEADER": "Bearer <token>"}
     }
   }
 }
