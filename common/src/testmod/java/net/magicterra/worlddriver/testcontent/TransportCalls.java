@@ -6,12 +6,14 @@ import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
+import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.net.http.WebSocket;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -20,6 +22,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.magicterra.worlddriver.api.registry.ApiErrors;
 import net.magicterra.worlddriver.api.schema.ApiError;
+import net.magicterra.worlddriver.rpc.AccessToken;
 
 /**
  * One call over the driver's WebSocket RPC server or its MCP HTTP server, made as an outside client makes it, answered
@@ -54,6 +57,11 @@ final class TransportCalls {
         }
     }
 
+    /** The {@code Authorization} header an outside client sends: the token the game wrote in its working directory. */
+    private static String authorization() throws IOException {
+        return AccessToken.load(Path.of("")).header();
+    }
+
     /** {@code method} with {@code paramsJson} (null: none) over a fresh WebSocket connection to {@code port}. */
     static String rpc(int port, String method, String paramsJson) {
         return envelope("rpcRoundtrip", () -> {
@@ -71,6 +79,7 @@ final class TransportCalls {
             CompletableFuture<JsonObject> reply = new CompletableFuture<>();
             WebSocket ws = HTTP.newWebSocketBuilder()
                     .connectTimeout(Duration.ofSeconds(10))
+                    .header("Authorization", authorization())
                     .buildAsync(URI.create("ws://127.0.0.1:" + port + "/rpc"), new WebSocket.Listener() {
                         private final StringBuilder text = new StringBuilder();
 
@@ -138,6 +147,7 @@ final class TransportCalls {
             HttpRequest httpReq = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/mcp"))
                     .timeout(Duration.ofMillis(BUDGET_MS))
                     .header("Content-Type", "application/json")
+                    .header("Authorization", authorization())
                     .POST(HttpRequest.BodyPublishers.ofString(req.toString(), StandardCharsets.UTF_8))
                     .build();
             String body = HTTP.send(httpReq, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8))
