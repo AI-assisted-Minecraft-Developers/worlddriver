@@ -201,6 +201,12 @@ public final class McpServer implements Closeable {
         if (!checkOrigin(ex)) {
             return;
         }
+        // This context catches every path. A client answered 401 looks for OAuth metadata under /.well-known/; the tool
+        // page there would read as malformed metadata instead of "there is none".
+        if (!"/".equals(ex.getRequestURI().getPath())) {
+            send(ex, 404, "not found");
+            return;
+        }
         if (!"GET".equals(ex.getRequestMethod())) {
             send(ex, 405, "method not allowed");
             return;

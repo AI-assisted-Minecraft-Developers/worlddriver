@@ -155,6 +155,28 @@ class TransportAccessTest {
     }
 
     @Test
+    void theToolPageIsOpenAndNoOtherPathAnswers() throws Exception {
+        try (McpServer server = mcp(new DriverApplication())) {
+            HttpClient client = HttpClient.newHttpClient();
+            URI base = URI.create("http://127.0.0.1:" + server.port());
+            assertEquals(
+                    200,
+                    client.send(
+                                    HttpRequest.newBuilder(base.resolve("/")).build(),
+                                    HttpResponse.BodyHandlers.discarding())
+                            .statusCode());
+            // Where a client answered 401 looks for OAuth metadata: there is none.
+            assertEquals(
+                    404,
+                    client.send(
+                                    HttpRequest.newBuilder(base.resolve("/.well-known/oauth-protected-resource"))
+                                            .build(),
+                                    HttpResponse.BodyHandlers.discarding())
+                            .statusCode());
+        }
+    }
+
+    @Test
     void tokenSchemeIsCaseInsensitive() {
         AccessToken token = AccessToken.of("test-token");
         assertTrue(token.admits("Bearer test-token"));
