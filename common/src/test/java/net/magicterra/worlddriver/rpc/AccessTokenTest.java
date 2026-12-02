@@ -9,6 +9,7 @@ import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
+import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -53,6 +54,12 @@ class AccessTokenTest {
         AccessToken token = AccessToken.load(dir);
         assertTrue(token.admits("Bearer chosen"));
         assertEquals("chosen", Files.readString(dir.resolve(AccessToken.FILE_NAME)));
+        try (var files = Files.list(dir)) {
+            assertEquals(
+                    List.of(dir.resolve(AccessToken.FILE_NAME)),
+                    files.toList(),
+                    "the rewrite leaves nothing beside it");
+        }
     }
 
     @Test
