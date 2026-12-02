@@ -795,18 +795,19 @@ async def run(args):
             await r.cmd(f"tp @s {sx} {sy} {sz} {course.get('yaw', 0)} 0")
             await asyncio.sleep(0.5)
             rest = (sx, sz)
+        # A course can forbid the bot moves that would bypass what it tests (botSettings, e.g. allowBreak).
+        # A patch is saved across restarts, so the old values go back once the run ends. Patched before the
+        # countdown, as the human's are, so the round trips are not on the clock.
+        if args.driver == "bot":
+            patch = {**BOT_REFLEXES, **course.get("botSettings", {})}
+            restore = (await r.call("mc.bot.setting", {"op": "read", "keys": list(patch)}))["values"]
+            await r.call("mc.bot.setting", {"op": "patch", "values": patch})
         rest = await countdown(r, rest, course.get("title", course["id"]))
         cursor = (await r.call("mc.observe.cursor"))["cursor"]
         t0 = time.monotonic()
         if combat:
             # The wave appears on Go!, not before, so that neither driver can start on it early.
             await spawn_wave(r, mobs)
-        # A course can forbid the bot moves that would bypass what it tests (botSettings, e.g. allowBreak).
-        # A patch is saved across restarts, so the old values go back once the run ends.
-        if args.driver == "bot":
-            patch = {**BOT_REFLEXES, **course.get("botSettings", {})}
-            restore = (await r.call("mc.bot.setting", {"op": "read", "keys": list(patch)}))["values"]
-            await r.call("mc.bot.setting", {"op": "patch", "values": patch})
         if args.driver == "bot" and mine:
             await order_mine(r, course)
         elif args.driver == "bot" and clear:
