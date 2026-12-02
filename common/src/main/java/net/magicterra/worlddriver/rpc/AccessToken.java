@@ -5,6 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
@@ -68,14 +69,19 @@ public final class AccessToken {
     }
 
     private static void write(Path file, String value) throws IOException {
-        Files.deleteIfExists(file);
+        // Written beside it and moved over it, so a client reading it meanwhile sees the old token or the new one,
+        // never a missing or empty file.
+        Path partial = file.resolveSibling(FILE_NAME + ".partial");
+        Files.deleteIfExists(partial);
         if (FileSystems.getDefault().supportedFileAttributeViews().contains("posix")) {
             // Created owner-only rather than narrowed after writing, so the token is never readable by others.
-            Files.createFile(file, PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")));
+            Files.createFile(
+                    partial, PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")));
         } else {
-            Files.createFile(file);
+            Files.createFile(partial);
         }
-        Files.writeString(file, value);
+        Files.writeString(partial, value);
+        Files.move(partial, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
     }
 
     /** Whether {@code authorization}, an {@code Authorization} header or null, carries this token. */
