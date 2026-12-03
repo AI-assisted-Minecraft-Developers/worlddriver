@@ -110,6 +110,45 @@ class CoverageTest {
         });
     }
 
+    /**
+     * The same escape with no route at all: a one-wide well with no way ashore, so every search comes back empty and
+     * the walk only waits. It must still come up for air; nothing leads out, so it may end back at the bottom.
+     */
+    @Test
+    void drownEscapeWithoutRoute(Game game, @Plot.Centered Plot plot) {
+        BlockPos o = plot.at(0, 0, 0);
+        SceneArena.buildFloor(plot, 0, 0, 0);
+        plot.fill(-1, -3, -1, 1, 3, 1, Blocks.BEDROCK);
+        plot.fill(0, -2, 0, 0, 0, 0, Blocks.WATER);
+        plot.fill(0, 1, 0, 0, 3, 0, Blocks.AIR);
+        Settings.pin(game)
+                .set("navigatorDrowningEscape", true)
+                .set("allowBreak", false)
+                .set("allowPlace", false)
+                .set("autoDrownEscape", false)
+                .set("autoFloatWhenDrowning", false);
+        SceneBot bot = SceneBot.spawn(game, Level.OVERWORLD, o.getX() + 0.5, o.getY() - 1, o.getZ() + 0.5);
+
+        game.runOnServer(s -> {
+            ServerPlayer fp = bot.player();
+            int air = 60;
+            fp.setAirSupply(air);
+            walkTo(bot, o.offset(4, 1, 0));
+            int maxAir = air;
+            int t = 0;
+            for (; t < 200 && bot.busy() && air > 0 && maxAir < 100; t++) {
+                bot.tick();
+                air = fp.isEyeInFluid(FluidTags.WATER) ? air - 1 : air + 4;
+                fp.setAirSupply(air);
+                maxAir = Math.max(maxAir, air);
+            }
+            if (maxAir < 100) {
+                fail("drownEscapeWithoutRoute: never came up for air: t=" + t + " air=" + air + " step=" + ending(bot)
+                        + POS + fp.position());
+            }
+        });
+    }
+
     // ---------------------------------------------------------------- the walking bot
 
     /** The bot's empty-handed walk to {@code goal} started; its player. Server thread. */

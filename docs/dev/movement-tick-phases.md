@@ -62,6 +62,11 @@ nothing to do and let go, and the next one down gets its channels the same tick.
 channel goes to the highest-priority running controller that claims it. The phases only ask
 a controller for something; they do not drive the body themselves.
 
+A tick with no route to walk ends in Search or Progress, which let go of the keys and wait for
+the search. On such a tick `Arbiter` runs only the controllers that ask for it
+(`Controller#runsWhileWaiting`), which is `DrownEscape`; the others are left as they are,
+unless it takes a channel one of them holds, which stops that one.
+
 | Priority | Controller | Channels | What it does |
 |---|---|---|---|
 | 1 | `DrownEscape` | all | Surfaces for air when the air runs low under water |

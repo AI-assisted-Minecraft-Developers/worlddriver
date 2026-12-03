@@ -673,11 +673,13 @@ public final class Navigator implements Locomotor {
             return r;
         }
         r = search.run(this, c, a, world);
-        if (r != null) {
-            return r;
+        if (r == null) {
+            r = progress.run(this, c, a, world);
         }
-        r = progress.run(this, c, a, world);
         if (r != null) {
+            if (r == TickStep.WALKING) {
+                arbiter.tickWaiting(this, c, a, world); // no route to walk this tick, but air still runs out
+            }
             return r;
         }
         // The route is settled for this tick; now the controllers.

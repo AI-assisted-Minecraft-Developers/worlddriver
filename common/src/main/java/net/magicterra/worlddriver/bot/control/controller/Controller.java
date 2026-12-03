@@ -28,9 +28,18 @@ interface Controller {
     int priority();
 
     /**
+     * Whether it also runs on a tick the walk only waits for a search, with no route to follow. Most controllers work
+     * on the route and are left as they are on such a tick; see {@link Arbiter#tickWaiting}.
+     */
+    default boolean runsWhileWaiting() {
+        return false;
+    }
+
+    /**
      * Read the world for this tick, whether running or not. Called for every controller before any of them is asked
      * anything, so the counters a controller keeps about its situation (how long it has been stalled, whether it was in
-     * water lately) advance on every tick, not only on ticks it runs.
+     * water lately) advance on every tick, not only on ticks it runs. On a tick the walk only waits, it is called just
+     * for those that {@link #runsWhileWaiting}.
      */
     default void sense(Navigator nav, TickCtx cx, WorldView world) {
         // Nothing to sense by default; a controller that watches the world overrides this.
