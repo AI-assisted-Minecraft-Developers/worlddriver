@@ -37,6 +37,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   aside during a fight and takes the main hand only outside one.
 - **`mc.bot.equip` and `autoEquip` put a shield in an empty offhand.** They equipped armour and a weapon and left the
   shield in the bag; `armorOnly` still does. The reply's `loadout` names the `offHand`.
+- **`player.death` also comes with `doImmediateRespawn` on.** It was read off the death screen, which that game rule
+  skips, so the event never came and the bot went on after the respawn with what it was doing when it died. Both now
+  follow the server's own notice of the death, which carries the message too.
 
 ## 2026-12-02
 

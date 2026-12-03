@@ -4486,7 +4486,7 @@ interface WaitDone {
 interface ConditionMetEvent { watch: number; invoke: string; field?: string; value?: Json; }
 interface PlayerDeathEvent {
     health: number;
-    /** The death screen's message. */
+    /** The death message; absent with showDeathMessages off. */
     cause?: string;
 }
 interface PlayerHurtEvent {
