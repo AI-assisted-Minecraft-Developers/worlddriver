@@ -318,7 +318,10 @@ public final class BotBrain {
             autoEat.releaseIfActive(body);
         } else {
             ThreatScanner.Scan scan = state.threats.current();
-            if (BotConfig.autoShield && autoShield.wants(body, scan, fighting(c))) {
+            // A retreat leaves the hand free for the shield. A dodge does not: it is over in a few ticks, and the fight
+            // then takes its weapon back.
+            boolean retreating = scheduler.current() instanceof RetreatChain;
+            if (BotConfig.autoShield && autoShield.wants(body, scan, fighting(c) && !retreating)) {
                 autoHeal.release(body);
                 autoEat.releaseIfActive(body);
                 autoShield.engage(body, scan);
