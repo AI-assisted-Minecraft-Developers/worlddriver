@@ -27,6 +27,7 @@ import net.magicterra.worlddriver.api.methods.bot.MoveContracts.ExploreParams;
 import net.magicterra.worlddriver.api.methods.bot.MoveContracts.FollowParams;
 import net.magicterra.worlddriver.api.methods.bot.MoveContracts.RunAwayParams;
 import net.magicterra.worlddriver.api.methods.bot.MoveContracts.SleepParams;
+import net.magicterra.worlddriver.api.methods.bot.RouteContracts;
 import net.magicterra.worlddriver.api.methods.bot.RouteContracts.Route;
 import net.magicterra.worlddriver.api.methods.shared.CommonTypes;
 import net.magicterra.worlddriver.api.methods.shared.CommonTypes.BlockPosition;
@@ -43,6 +44,7 @@ import net.magicterra.worlddriver.bot.behavior.ElytraProcess;
 import net.magicterra.worlddriver.bot.behavior.EscapeProcess;
 import net.magicterra.worlddriver.bot.behavior.ExploreProcess;
 import net.magicterra.worlddriver.bot.behavior.FarmProcess;
+import net.magicterra.worlddriver.bot.behavior.FightArea;
 import net.magicterra.worlddriver.bot.behavior.FollowProcess;
 import net.magicterra.worlddriver.bot.behavior.Intent;
 import net.magicterra.worlddriver.bot.behavior.IntentProcess;
@@ -182,8 +184,22 @@ public final class VerbOrders {
             return handless("combat");
         }
         return new Start<>(
-                new CombatProcess(mode(p.mode()), entityId(p), entityType(p)),
+                new CombatProcess(mode(p.mode()), entityId(p), entityType(p), area(p)),
                 () -> new CombatContracts.Fought(p.mode(), p.target()));
+    }
+
+    /** Where a combat request keeps its fight, or null for anywhere. */
+    public static FightArea area(CombatContracts.Params p) {
+        if (p.leash().isEmpty()) {
+            return null;
+        }
+        double radius = p.leash().get().radius();
+        return switch (p.leash().get().anchor()) {
+            case RouteContracts.EntityAnchor e -> FightArea.around(e.entity(), radius);
+            case RouteContracts.ColumnAnchor c -> FightArea.column(c.x(), c.z(), radius);
+            case RouteContracts.PointAnchor at ->
+                FightArea.at(at.pos().x(), at.pos().y(), at.pos().z(), radius);
+        };
     }
 
     /** The combat mode the request names. */

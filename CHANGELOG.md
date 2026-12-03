@@ -40,6 +40,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`player.death` also comes with `doImmediateRespawn` on.** It was read off the death screen, which that game rule
   skips, so the event never came and the bot went on after the respawn with what it was doing when it died. Both now
   follow the server's own notice of the death, which carries the message too.
+- **A fight can be kept near a place or an entity.** `mc.bot.combat` takes a `leash` with a route leash's anchor and a
+  radius, and `autoFight` the settings `autoFightAnchor` and `autoFightRadius`. Mobs outside are left alone unless they
+  are in reach, a chase that leads out is dropped, and the bot walks back to the anchor when the fight is over;
+  `autoFight` does so only if the fight began inside and no task is waiting.
 
 ## 2026-12-02
 

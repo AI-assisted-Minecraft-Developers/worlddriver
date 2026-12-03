@@ -43,6 +43,12 @@ public final class ArbitrationConfig {
      */
     public static volatile double autoFightThreatThreshold = ArbitrationSettings.DEFAULTS.autoFightThreatThreshold();
 
+    /** What {@link #autoFight} stays near: an entity's selector, or a position; empty for no limit. */
+    public static volatile String autoFightAnchor = ArbitrationSettings.DEFAULTS.autoFightAnchor();
+
+    /** How far from {@link #autoFightAnchor} autoFight fights, in blocks. */
+    public static volatile double autoFightRadius = ArbitrationSettings.DEFAULTS.autoFightRadius();
+
     /**
      * A creeper within this many blocks (and swelling) makes PanicChain sprint the bot away from it. ~3.5 = just
      * outside the lethal blast core.

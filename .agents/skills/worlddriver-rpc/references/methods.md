@@ -661,6 +661,8 @@ The keys of `mc.bot.setting`, in the order a read without `keys` answers. A defa
 | `projectileDodgeRadius` | number 1–32 | `12.0` | An incoming projectile predicted to hit within this triggers a sidestep. |
 | `autoFight` | `boolean` | `false` | Auto-attack nearby hostiles scoring above autoFightThreatThreshold (CombatChain) |
 | `autoFightThreatThreshold` | number 0–1 | `0.05` | Threat score a hostile must reach to trigger autoFight. |
+| `autoFightAnchor` | `string` | `""` | Keep autoFight within autoFightRadius of this: an entity (a player name, an entity type id or an entity id) or a position, x,y,z in the Overworld or x,y,z,dimension. Mobs outside are left alone unless they are in reach, and an idle bot comes back to the anchor after the fight. Empty for no limit. |
+| `autoFightRadius` | number 3–256 | `12.0` | Blocks from autoFightAnchor within which autoFight fights. |
 | `autoSecureAtDusk` | `boolean` | `false` | Idle-only dusk shelter: when sky-exposed at dusk/night with no user task, dig a "dig three, fill one" bunker (DuskSecureChain, priority IDLE_SECURE=40). Enable for fully autonomous survival runs. |
 | `autoDrownEscape` | `boolean` | `false` | ACTIVE-process drowning reflex (DrownEscapeChain, priority 500): underwater with air <= drownEscapeAirThreshold PREEMPTS the running process (mine/goto/...) and floats straight up — pure vertical, breaks a solid lid overhead when allowBreak is on — until air >= drownEscapeReleaseAir or the head surfaces and air recovers. Complements the idle-only autoFloatWhenDrowning (gap#76) |
 | `drownEscapeReleaseAir` | `number` | `280` | Air ticks at/above which DrownEscapeChain hands the channel back (wide hysteresis; values >300 clamp to vanilla max) |
@@ -1503,6 +1505,14 @@ type ClearAreaResponse =
         /** With bot_unavailable: what stops the bot from acting now, when the driver can tell. */
         unready?: Unready;
     };
+type LeashAnchor =
+    | { kind: 'point'; pos: BlockPosition; }
+    | { kind: 'column'; x: number; z: number; }
+    | { kind: 'entity';
+        /** A player name, an entity type id or an entity id. */
+        entity: string;
+    };
+interface CombatLeash { anchor: LeashAnchor; radius: number; }
 interface CombatParams {
     bot?: BotRef;
     mode?: CombatMode;
@@ -1510,6 +1520,8 @@ interface CombatParams {
     target?: CombatTarget;
     /** Fight even at or below the combatFrailThreshold health, which otherwise fails the action before a swing. self only: no other bot has that gate. */
     force?: boolean;
+    /** Leave mobs outside it alone unless they are in reach, and come back to the anchor at the end. */
+    leash?: CombatLeash;
     awaitMs?: number;
 }
 type CombatResult =
@@ -1780,13 +1792,6 @@ interface Hug {
     /** Cost of a cell with no adjacent water; keep it well above 10, a walked cell's cost. */
     weight?: number;
 }
-type LeashAnchor =
-    | { kind: 'point'; pos: BlockPosition; }
-    | { kind: 'column'; x: number; z: number; }
-    | { kind: 'entity';
-        /** A player name, an entity type id or an entity id. */
-        entity: string;
-    };
 interface Leash {
     anchor: LeashAnchor;
     radius: number;
@@ -2223,6 +2228,10 @@ interface SettingValues {
     autoFight?: boolean;
     /** Threat score a hostile must reach to trigger autoFight. @default 0.05 */
     autoFightThreatThreshold?: number;
+    /** Keep autoFight within autoFightRadius of this: an entity (a player name, an entity type id or an entity id) or a position, x,y,z in the Overworld or x,y,z,dimension. Mobs outside are left alone unless they are in reach, and an idle bot comes back to the anchor after the fight. Empty for no limit. @default "" */
+    autoFightAnchor?: string;
+    /** Blocks from autoFightAnchor within which autoFight fights. @default 12.0 */
+    autoFightRadius?: number;
     /** Idle-only dusk shelter: when sky-exposed at dusk/night with no user task, dig a "dig three, fill one" bunker (DuskSecureChain, priority IDLE_SECURE=40). Enable for fully autonomous survival runs. @default false */
     autoSecureAtDusk?: boolean;
     /** ACTIVE-process drowning reflex (DrownEscapeChain, priority 500): underwater with air <= drownEscapeAirThreshold PREEMPTS the running process (mine/goto/...) and floats straight up — pure vertical, breaks a solid lid overhead when allowBreak is on — until air >= drownEscapeReleaseAir or the head surfaces and air recovers. Complements the idle-only autoFloatWhenDrowning (gap#76) @default false */

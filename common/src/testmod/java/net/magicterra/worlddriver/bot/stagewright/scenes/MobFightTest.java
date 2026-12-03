@@ -15,6 +15,7 @@ import net.magicterra.stagewright.test.Plot;
 import net.magicterra.stagewright.test.Scene;
 import net.magicterra.worlddriver.api.methods.bot.CombatContracts;
 import net.magicterra.worlddriver.api.methods.bot.MoveContracts;
+import net.magicterra.worlddriver.api.methods.bot.RouteContracts;
 import net.magicterra.worlddriver.bot.stagewright.kit.Calls;
 import net.magicterra.worlddriver.bot.stagewright.kit.SceneArena;
 import net.magicterra.worlddriver.bot.stagewright.kit.SceneBot;
@@ -1061,6 +1062,205 @@ class MobFightTest {
         reporter.publishEntry("zombie.health.on/ticks", on[0] + SLASH + (int) on[1]);
         assertEquals(zombie.getMaxHealth(), off, "with autoFight off the idle bot hurt the zombie");
         assertTrue(on[0] < zombie.getMaxHealth(), "with autoFight on the bot did not hurt the zombie in 400 ticks");
+    }
+
+    /**
+     * A fight leashed to an armour stand eight blocks round kills the zombie inside, leaves the one outside alone, and
+     * ends back at the stand; without the leash the same order goes out to the second zombie. A third zombie stands
+     * inside behind a wall whose only way round leads out: the bot turns back instead of following it.
+     */
+    @Test
+    void leashedFightStaysByItsAnchor(
+            Game game, @Plot.Centered @Plot.Size(x = 64, y = 16, z = 32) Plot plot, TestReporter reporter) {
+        Settings.pinUntimed(game).set(NAVIGATOR_DEBUG, false).set("allowBreak", false);
+        CombatContracts.Leash leash = leashedArena(game, plot);
+        SceneBot bot = fighter(
+                game,
+                plot,
+                plot.at(0, 0, 0).getX(),
+                plot.at(0, 0, 0).getY(),
+                plot.at(0, 0, 0).getZ(),
+                Items.DIAMOND_SWORD);
+        Zombie inside = still(game, plot, plot.at(5, 1, 0));
+        Zombie outside = still(game, plot, plot.at(18, 1, 0));
+
+        LeashedFight near = leashedFight(game, bot, plot, Optional.of(leash), inside, outside);
+        reporter.publishEntry("leashed", near.toString());
+        assertTrue(near.over(), "the leashed fight did not end: " + near);
+        assertTrue(!inside.isAlive(), "the zombie in the area lived: " + near);
+        assertEquals(outside.getMaxHealth(), outside.getHealth(), "the zombie outside was attacked: " + near);
+        assertTrue(near.furthest() <= 9.0, "the bot left the area: " + near);
+        assertTrue(near.end() <= 4.5, "the fight did not end at the anchor: " + near);
+
+        // A wall north of the anchor, open only past x = 14: the way to the mob behind it leads out.
+        plot.fill(-30, 1, -4, 14, 4, -4, Blocks.STONE);
+        // The item beside it is bait: a sweep for drops must not go round either.
+        Zombie behind = still(game, plot, plot.at(0, 1, -6));
+        BlockPos bait = plot.at(2, 1, -6);
+        ItemEntity item = game.onServer(s -> {
+            ServerLevel level = s.getLevel(plot.dimension());
+            ItemEntity e = new ItemEntity(
+                    level, bait.getX() + 0.5, bait.getY(), bait.getZ() + 0.5, new ItemStack(Items.PORKCHOP));
+            level.addFreshEntity(e);
+            return e;
+        });
+        game.afterTest(s -> item.discard());
+        LeashedFight round = leashedFight(game, bot, plot, Optional.of(leash), behind, outside);
+        reporter.publishEntry("behindWall", round.toString());
+        assertTrue(round.over(), "the fight for the mob behind the wall did not end: " + round);
+        assertTrue(round.furthest() <= 12.0, "the bot followed the way round out of the area: " + round);
+        assertTrue(round.end() <= 4.5, "the fight did not end at the anchor: " + round);
+
+        game.runOnServer(s -> behind.discard());
+        // A kill order whose only match is outside did not do what it was asked.
+        game.runOnServer(s -> Calls.started(
+                "combat kill zombie",
+                bot.tasks()
+                        .combat(new CombatContracts.Params(
+                                bot.ref(),
+                                CombatContracts.Mode.KILL,
+                                Optional.of(new CombatContracts.FoeType("minecraft:zombie")),
+                                false,
+                                Optional.of(leash),
+                                0))));
+        ticked(game, bot, plot, 600, outside);
+        String end = String.valueOf(bot.status().lastProcessEnd());
+        assertTrue(end.contains("outside the leash"), "a kill order with no zombie in the area did not fail: " + end);
+
+        LeashedFight free = leashedFight(game, bot, plot, Optional.empty(), outside);
+        reporter.publishEntry("free", free.toString());
+        assertTrue(!outside.isAlive(), "without the leash the far zombie lived, so the leash proved nothing: " + free);
+    }
+
+    /** {@code autoFight} with an anchor: it leaves the far zombie alone and walks back after the near one. */
+    @Test
+    void autoFightStaysByItsAnchor(
+            Game game, @Plot.Centered @Plot.Size(x = 64, y = 16, z = 32) Plot plot, TestReporter reporter) {
+        Settings settings =
+                Settings.pinUntimed(game).set(NAVIGATOR_DEBUG, false).set("allowBreak", false);
+        leashedArena(game, plot);
+        BlockPos o = plot.at(0, 0, 0);
+        SceneBot bot = fighter(game, plot, o.getX(), o.getY(), o.getZ(), Items.DIAMOND_SWORD);
+        Zombie inside = still(game, plot, plot.at(6, 1, 0));
+        Zombie outside = still(game, plot, plot.at(14, 1, 0));
+        settings.set("autoFightAnchor", MARKER).set("autoFightRadius", 8.0).set("autoFight", true);
+
+        LeashedFight fight = ticked(game, bot, plot, 600, inside, outside);
+        reporter.publishEntry("auto", fight.toString());
+        assertTrue(!inside.isAlive(), "the zombie in the area lived: " + fight);
+        assertEquals(outside.getMaxHealth(), outside.getHealth(), "the zombie outside was attacked: " + fight);
+        assertTrue(fight.furthest() <= 9.0, "the bot left the area: " + fight);
+        assertTrue(fight.end() <= 4.5, "the bot did not walk back to the anchor: " + fight);
+    }
+
+    /** An anchor set while {@code autoFight} is already after a far zombie calls it off. */
+    @Test
+    void autoFightHeedsAnAnchorSetOnTheWay(
+            Game game, @Plot.Centered @Plot.Size(x = 64, y = 16, z = 32) Plot plot, TestReporter reporter) {
+        Settings settings =
+                Settings.pinUntimed(game).set(NAVIGATOR_DEBUG, false).set("allowBreak", false);
+        leashedArena(game, plot);
+        BlockPos o = plot.at(0, 0, 0);
+        SceneBot bot = fighter(game, plot, o.getX(), o.getY(), o.getZ(), Items.DIAMOND_SWORD);
+        Zombie far = still(game, plot, plot.at(14, 1, 0));
+        settings.set("autoFightThreatThreshold", 0.0).set("autoFight", true);
+        LeashedFight chase = ticked(game, bot, plot, 10, far);
+        settings.set("autoFightAnchor", MARKER).set("autoFightRadius", 8.0);
+        LeashedFight held = ticked(game, bot, plot, 200, far);
+        reporter.publishEntry("chase/held", chase + SLASH + held);
+        assertTrue(chase.end() > 1.5, "the bot was not after the zombie yet, so the anchor had nothing to stop");
+        assertEquals(far.getMaxHealth(), far.getHealth(), "the zombie outside was attacked: " + held);
+        assertTrue(held.furthest() <= 10.0, "the bot went on out of the area: " + held);
+    }
+
+    /** A retreat that interrupts {@code autoFight} does not end the guard: healed, the bot walks back to its anchor. */
+    @Test
+    void autoFightComesBackAfterRetreating(
+            Game game, @Plot.Centered @Plot.Size(x = 64, y = 16, z = 32) Plot plot, TestReporter reporter) {
+        Settings settings =
+                Settings.pinUntimed(game).set(NAVIGATOR_DEBUG, false).set("allowBreak", false);
+        leashedArena(game, plot);
+        BlockPos o = plot.at(0, 0, 0);
+        SceneBot bot = fighter(game, plot, o.getX(), o.getY(), o.getZ(), Items.WOODEN_SWORD);
+        Zombie zombie = still(game, plot, plot.at(2, 1, 0));
+        settings.set("autoFightAnchor", MARKER).set("autoFightRadius", 8.0).set("autoFight", true);
+        game.runOnServer(s -> {
+            zombie.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
+            zombie.setHealth(1000f);
+        });
+        ticked(game, bot, plot, 20, zombie);
+        settings.set("autoRetreat", true);
+        bot.onServer(p -> {
+            p.setHealth(2f);
+            return null;
+        });
+        LeashedFight fled = ticked(game, bot, plot, 60, zombie);
+        game.runOnServer(s -> zombie.discard());
+        bot.onServer(p -> {
+            p.setHealth(20f);
+            return null;
+        });
+        LeashedFight back = ticked(game, bot, plot, 400);
+        reporter.publishEntry("fled/back", fled + SLASH + back);
+        assertTrue(fled.end() > 5.0, "the bot did not retreat, so there was nothing to come back from: " + fled);
+        assertTrue(back.end() <= 4.5, "the bot did not come back to its anchor: " + back);
+    }
+
+    /** How a fight went: whether it ended, the bot's furthest from the anchor, and where it was at the end. */
+    private record LeashedFight(boolean over, double furthest, double end, int ticks) {}
+
+    /** A floor with an armour stand at its centre, and the leash that stays within eight blocks of it. */
+    private static CombatContracts.Leash leashedArena(Game game, Plot plot) {
+        plot.fill(-30, 0, -14, 30, 0, 14, Blocks.STONE);
+        plot.fill(-30, 1, -14, 30, 6, 14, Blocks.AIR);
+        BlockPos at = plot.at(0, 1, 0);
+        ArmorStand stand =
+                game.onServer(s -> marker(s.getLevel(plot.dimension()), at.getX() + 0.5, at.getY(), at.getZ() + 1.5));
+        game.afterTest(s -> stand.discard());
+        return new CombatContracts.Leash(new RouteContracts.EntityAnchor(MARKER), 8.0);
+    }
+
+    /** A zombie that stands still at {@code feet} but can be hurt. */
+    private static Zombie still(Game game, Plot plot, BlockPos feet) {
+        Zombie zombie = game.onServer(s -> {
+            ServerLevel level = s.getLevel(plot.dimension());
+            Zombie z = new Zombie(EntityType.ZOMBIE, level);
+            z.setNoAi(true);
+            z.setPersistenceRequired();
+            z.setPos(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5);
+            level.addFreshEntity(z);
+            return z;
+        });
+        game.afterTest(s -> zombie.discard());
+        return zombie;
+    }
+
+    private static LeashedFight leashedFight(
+            Game game, SceneBot bot, Plot plot, Optional<CombatContracts.Leash> leash, Zombie... zombies) {
+        game.runOnServer(s -> Calls.started(
+                "combat engage",
+                bot.tasks()
+                        .combat(new CombatContracts.Params(
+                                bot.ref(), CombatContracts.Mode.ENGAGE, Optional.empty(), false, leash, 0))));
+        return ticked(game, bot, plot, 1200, zombies);
+    }
+
+    /** Tick the bot and the zombies in lockstep until the bot is idle, or {@code max} ticks for a bot with no order. */
+    private static LeashedFight ticked(Game game, SceneBot bot, Plot plot, int max, Zombie... zombies) {
+        Vec3 anchor = Vec3.atBottomCenterOf(plot.at(0, 1, 0)).add(0, 0, 1);
+        double[] furthest = {0.0};
+        int[] t = {0};
+        boolean ordered = game.onServer(s -> bot.busy());
+        game.await().within(max + 100).as("the fight").until(() -> {
+            bot.tick();
+            for (Zombie z : zombies) {
+                z.invulnerableTime = 0;
+            }
+            furthest[0] = Math.max(furthest[0], bot.player().position().distanceTo(anchor));
+            return ++t[0] >= max || ordered && !bot.busy();
+        });
+        return game.onServer(s -> new LeashedFight(
+                !bot.busy(), furthest[0], bot.player().position().distanceTo(anchor), t[0]));
     }
 
     /**
