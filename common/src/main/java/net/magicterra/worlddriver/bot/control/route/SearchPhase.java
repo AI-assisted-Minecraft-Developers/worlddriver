@@ -241,12 +241,15 @@ public final class SearchPhase {
     }
 
     /**
-     * A landed search the adoption refused: the old plan stays (or, with none, the next tick searches again from the
-     * feet), so the only trace a refusal leaves is the one written here.
+     * A landed search the adoption refused: the old plan stays, so this writes the only trace. A plan already walked to
+     * its end is dropped: kept, every later search would start from that end, where the body is not, and be refused.
      */
     private void refused(Navigator nav, Route.Adoption adoption, BlockPos foot) {
         nav.tallies.refusals++;
         nav.tallies.lastRefusal = adoption.refusal();
+        if (nav.route.path() != null && nav.route.step() >= nav.route.path().size()) {
+            nav.route.abandonSegment("search result refused at the plan's end: " + adoption.refusal());
+        }
         if (nav.tallies.refusals <= REFUSALS_LOGGED) {
             LOG.info(
                     "[navigator] search result refused at {} ({} so far, owner={}): {}{}",
