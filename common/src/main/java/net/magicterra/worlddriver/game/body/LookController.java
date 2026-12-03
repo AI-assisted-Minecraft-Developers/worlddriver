@@ -255,9 +255,7 @@ public final class LookController {
             prevPitch = pitch;
             havePrev = true;
             rendered = yaw;
-        } else if (!botTurned) {
-            rendered = yaw;
-        } else {
+        } else if (botTurned) {
             // Shortest arc, at most the slew per tick: MC yaw is unwrapped.
             float ny = Mth.approachDegrees(prevYaw, yaw, GameConfig.cameraSlewDegPerTick);
             float dp = pitch - prevPitch;
@@ -275,6 +273,8 @@ public final class LookController {
             prevYaw = ny;
             prevPitch = np;
             rendered = ny;
+        } else {
+            rendered = yaw;
         }
         lerpToYaw = p.getYRot();
         lerpToPitch = p.getXRot();
