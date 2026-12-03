@@ -71,6 +71,8 @@ token.
 `cat fabric/run/worlddriver.token`. `rpc.py` and `scripts/agent_channel_bridge.py` read the
 file beside the port file they found, so running them from another directory, or with
 `AGENT_RPC_PORT` pointing at another game, picks the wrong one; set `WORLDDRIVER_TOKEN` then.
+Set it for that one command rather than exporting it: a game started from the same shell takes
+its own token from it and writes it over the one in its `worlddriver.token`.
 
 ## `tools/call` returns `isError` although `tools/list` worked
 

@@ -57,8 +57,7 @@ import net.magicterra.worlddriver.rpc.RequestLimits;
  * {@code application/json} → 415. - {@code Origin} header is validated to defend against DNS rebinding (spec MUST) by
  * {@link OriginPolicy}: absent or loopback passes, the literal {@code null} and everything else get 403. - A request to
  * {@code /mcp} without {@code Authorization: Bearer} and the {@link AccessToken} gets 401. - Bound to 127.0.0.1 only. -
- * Protocol version is negotiated in {@code initialize}: we echo the client's requested version if we know it, otherwise
- * return our latest.
+ * Protocol version: {@code initialize} answers {@link #PROTOCOL_VERSION} whatever the client requested.
  *
  * <p><b>Server push (driver→agent event notifications).</b> Per the Streamable HTTP spec, a client opens an SSE stream
  * with {@code GET /mcp} (Accept: text/event-stream); the server then sends server-initiated JSON-RPC messages on it. We
@@ -350,25 +349,10 @@ public final class McpServer implements Closeable {
         }
     }
 
-    private void initialize(HttpExchange ex, JsonElement id, JsonObject params) throws IOException {
-        // One protocol version: tool entries always carry outputSchema and results
-        // always carry structuredContent, which older versions do not define. A
-        // client asking for another version is told so (spec: lifecycle, error
-        // handling) rather than handed a session in a version it did not ask for.
-        String requested = string(params.get("protocolVersion"));
-        if (!PROTOCOL_VERSION.equals(requested)) {
-            JsonObject data = new JsonObject();
-            JsonArray supported = new JsonArray();
-            supported.add(PROTOCOL_VERSION);
-            data.add("supported", supported);
-            data.addProperty("requested", requested);
-            sendJson(
-                    ex,
-                    200,
-                    JsonRpcFrames.error(id, JsonRpcFrames.INVALID_PARAMS, "Unsupported protocol version", data)
-                            .toString());
-            return;
-        }
+    private void initialize(HttpExchange ex, JsonElement id) throws IOException {
+        // One protocol version, whatever the client asked for: the spec's negotiation has a server that does not speak
+        // the requested version answer one it does, and leaves it to the client to go on or disconnect. An error here
+        // would end the handshake of a newer client that can speak this version.
         JsonObject result = new JsonObject();
         result.addProperty("protocolVersion", PROTOCOL_VERSION);
         // listChanged: a batch registered after initialize (StageWright's mc.test.*,
@@ -446,7 +430,7 @@ public final class McpServer implements Closeable {
 
     private void dispatchMethod(HttpExchange ex, JsonElement id, String method, JsonObject params) throws IOException {
         switch (method) {
-            case "initialize" -> initialize(ex, id, params);
+            case "initialize" -> initialize(ex, id);
             case "notifications/initialized" -> {
                 // Only reached when a client sent it WITH an id, which the spec does not
                 // define; acknowledge rather than call it an unknown method.

@@ -37,6 +37,12 @@ public final class AccessToken {
     /** Sets the token instead of the file's, for a client on another machine that cannot read the file. */
     public static final String PROPERTY = "worlddriver.token";
 
+    /**
+     * Sets the token when {@link #PROPERTY} does not: the name the bundled clients read, and how a container is usually
+     * handed a secret.
+     */
+    public static final String ENVIRONMENT = "WORLDDRIVER_TOKEN";
+
     private static final String SCHEME = "bearer ";
 
     private static final int RANDOM_BYTES = 32;
@@ -57,12 +63,18 @@ public final class AccessToken {
 
     /**
      * The token for a game whose working directory is {@code dir}: the {@value #PROPERTY} property when set, else the
-     * one already in {@value #FILE_NAME}, else a new random one. The file is written whenever it does not already hold
-     * the token, and is made readable by its owner only, also when it already held it.
+     * {@value #ENVIRONMENT} environment variable when set, else the one already in {@value #FILE_NAME}, else a new
+     * random one. The file is written whenever it does not already hold the token, and is made readable by its owner
+     * only, also when it already held it.
      */
     public static AccessToken load(Path dir) throws IOException {
-        Path file = dir.resolve(FILE_NAME);
         String wanted = System.getProperty(PROPERTY);
+        return load(dir, wanted != null && !wanted.isBlank() ? wanted : System.getenv(ENVIRONMENT));
+    }
+
+    /** {@link #load(Path)} with the chosen token, or null or blank for none chosen. */
+    static AccessToken load(Path dir, String wanted) throws IOException {
+        Path file = dir.resolve(FILE_NAME);
         String stored = Files.isRegularFile(file) ? Files.readString(file).strip() : "";
         if (wanted != null && !wanted.isBlank()) {
             if (!wanted.strip().equals(stored)) {

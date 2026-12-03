@@ -164,15 +164,17 @@ public final class WorldDriverCommon {
     }
 
     /**
-     * Host to print in a {@code scheme://HOST:port/...} log line (RPC and MCP). The wildcard bind addresses
-     * ({@code 0.0.0.0} / IPv6 {@code ::}) are not valid connection targets, so we advertise the same-family loopback
-     * instead. IPv6 literals are bracketed for URL use.
+     * The host to connect to for a server bound to {@code bindHost}, as it goes in a URL. A wildcard address is not one
+     * to connect to; IPv4 loopback reaches both wildcards, and a container may have no IPv6 loopback.
      */
-    private static String urlHost(String bindHost) {
+    static String urlHost(String bindHost) {
+        if (bindHost.isBlank()) {
+            return LOOPBACK;
+        }
         try {
             InetAddress addr = InetAddress.getByName(bindHost);
             if (addr.isAnyLocalAddress()) {
-                return addr instanceof Inet6Address ? "[::1]" : LOOPBACK;
+                return LOOPBACK;
             }
             return addr instanceof Inet6Address ? "[" + addr.getHostAddress() + "]" : bindHost;
         } catch (UnknownHostException e) {
@@ -393,8 +395,9 @@ public final class WorldDriverCommon {
     private static int cmdMcp(CommandContext<CommandSourceStack> ctx) {
         ctx.getSource()
                 .sendSuccess(
-                        () -> Component.literal(
-                                "Agent MCP endpoint: http://127.0.0.1:" + WorldDriver.mcpPort() + "/mcp"),
+                        () -> Component.literal("Agent MCP endpoint: http://"
+                                + urlHost(System.getProperty("worlddriver.mcpHost", LOOPBACK)) + ":"
+                                + WorldDriver.mcpPort() + "/mcp"),
                         false);
         return 1;
     }
@@ -427,14 +430,17 @@ public final class WorldDriverCommon {
                 return 0;
             }
             AccessToken token = accessToken();
-            RpcBridge bridge = new RpcBridge(LOOPBACK, WorldDriver.rpcPort(), token);
+            // Dialled where the servers listen: a server bound to one interface's address is not on loopback.
+            RpcBridge bridge = new RpcBridge(
+                    urlHost(System.getProperty("worlddriver.rpcHost", LOOPBACK)), WorldDriver.rpcPort(), token);
             ApiRegistry a = api.registry();
             int mcpPort = WorldDriver.mcpPort();
             McpBridge mcpBridge = mcpPort > 0
-                    ? new McpBridge(LOOPBACK, mcpPort, token, name -> {
-                        var spec = a.spec(name);
-                        return spec == null ? null : spec.image();
-                    })
+                    ? new McpBridge(
+                            urlHost(System.getProperty("worlddriver.mcpHost", LOOPBACK)), mcpPort, token, name -> {
+                                var spec = a.spec(name);
+                                return spec == null ? null : spec.image();
+                            })
                     : null;
             ScriptManager mgr = new ScriptManager(a, dir, bridge, mcpBridge);
             int n = mgr.loadAll();
