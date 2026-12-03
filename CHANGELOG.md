@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **A walk no longer drowns while it waits for a route.** With no route to follow, the walk let go of every key and
   skipped `navigatorDrowningEscape`, so a body in water sank until it died. The escape now runs on those ticks too.
+- **A walk that left its route at the end plans again from where it is.** When a search from the route's end was
+  refused because the body was elsewhere, the spent route was kept and the next search started from the same end, so
+  every result was refused in turn.
 
 ## 2026-12-02
 
