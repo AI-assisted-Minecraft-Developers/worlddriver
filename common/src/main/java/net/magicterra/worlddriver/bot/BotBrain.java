@@ -209,7 +209,7 @@ public final class BotBrain {
         this.perceptionEvents = new PerceptionEvents(events);
         this.world = world;
         this.userTask = new UserTaskChain(state);
-        this.combatChain = new CombatChain(state);
+        this.combatChain = new CombatChain(state, () -> userTask.process() != null);
         // Reflex chains outrank the user task (see Priorities); registration
         // order is irrelevant, selection is purely by per-tick priority.
         scheduler.register(new PanicChain()); // 1000 — creeper blast
@@ -602,6 +602,7 @@ public final class BotBrain {
                 VerbOrders.entityId(p),
                 VerbOrders.entityType(p),
                 p.force(),
+                VerbOrders.area(p),
                 ActionTickets.of(action),
                 new CombatContracts.Fought(p.mode(), p.target()));
     }

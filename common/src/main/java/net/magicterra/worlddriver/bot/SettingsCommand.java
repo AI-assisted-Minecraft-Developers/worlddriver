@@ -9,6 +9,7 @@ import net.magicterra.worlddriver.api.methods.setting.SettingsContracts;
 import net.magicterra.worlddriver.api.methods.setting.WorldSettings.AvoidPoint;
 import net.magicterra.worlddriver.api.schema.ApiIssue;
 import net.magicterra.worlddriver.api.schema.KeyedValueType.Entry;
+import net.magicterra.worlddriver.bot.behavior.FightArea;
 import net.magicterra.worlddriver.config.BotConfig;
 import net.magicterra.worlddriver.config.GameConfig;
 import net.magicterra.worlddriver.config.SettingsRegistry;
@@ -81,6 +82,14 @@ public final class SettingsCommand {
                 case "autoBackfillBlock" -> {
                     if (!isBlock((String) u.value())) {
                         issues.add(unknownBlock(at, (String) u.value()));
+                    }
+                }
+                case "autoFightAnchor" -> {
+                    if (FightArea.parse((String) u.value(), 1) == null) {
+                        issues.add(new ApiIssue(
+                                at,
+                                ApiIssue.Code.INVALID_VALUE,
+                                "a position is x,y,z or x,y,z,dimension, not " + u.value()));
                     }
                 }
                 case "blocksToAvoid", "buildBlockWhitelist" -> {
