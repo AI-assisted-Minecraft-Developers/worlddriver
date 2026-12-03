@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The game also takes its token from `WORLDDRIVER_TOKEN`.** Only `-Dworlddriver.token` chose it, while the bundled
   clients already read the environment variable; a container, which is usually handed its secrets in the environment,
   had to turn the variable into a JVM argument. The property still wins when both are set.
+- **Script round trips dial the address the servers listen on.** `Driver.system.rpcRoundtrip` and `mcpRoundtrip`
+  always dialled `127.0.0.1`, so with `worlddriver.rpcHost` or `worlddriver.mcpHost` set to one interface's address
+  they could not connect. They dial that address now, and loopback for a wildcard as before.
 
 ## 2026-12-02
 
