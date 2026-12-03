@@ -756,6 +756,9 @@ public final class NavigatorConstants {
      */
     public static final double STUCK_PROGRESS_EPS_WATER = 0.02;
 
+    /** Placing at one cell pauses the no-progress budget for this many ticks. */
+    public static final int PLACE_PAUSE_TICKS = 20;
+
     /**
      * Per-step ticks of bob-stalling before the water climb-out actuator places a foothold to ground a floating bot
      * against a too-high bank. Keyed off the per-step no-progress timer ({@code totalTicks}, which a bob can't reset —

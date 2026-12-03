@@ -34,9 +34,6 @@ public final class RouteDig implements Controller {
 
     private static final Set<Channel> CHANNELS = EnumSet.of(Channel.LOOK, Channel.HANDS);
 
-    /** A placement still trying after this many ticks is getting nowhere, and counts as no progress. */
-    private static final int PLACE_TICKS = 20;
-
     private Work work;
 
     private boolean breakInReach;
@@ -300,9 +297,7 @@ public final class RouteDig implements Controller {
                             p.onGround(),
                             edge.move);
                 }
-                if (nav.actionTicks <= PLACE_TICKS) {
-                    nav.totalTicks = Math.max(0, nav.totalTicks - 1); // takes back this tick's count
-                }
+                nav.pauseBudgetToPlace(b);
                 a.aimAtBlock(b);
                 nav.blocks.place(world::isSolid, b);
                 work = new Work(Kind.PLACE, b, edge.move);

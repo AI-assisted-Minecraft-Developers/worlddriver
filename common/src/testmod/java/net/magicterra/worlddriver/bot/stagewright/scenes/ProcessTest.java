@@ -481,6 +481,47 @@ class ProcessTest {
     }
 
     /**
+     * A goal only a pillar leads to, with an armour stand in the cell the first block goes in: no block ever lands, and
+     * the walk gives up instead of jumping there for good.
+     */
+    @Test
+    void serverPillarThatNeverRisesGivesUp(Game game, @Plot.Centered @Plot.Size(32) Plot plot, TestReporter reporter) {
+        Settings.pinUntimed(game).set(ALLOW_BREAK, false).set(ALLOW_PLACE, true).set(NAVIGATOR_DEBUG, false);
+        // A shaft one cell wide, open only at the top, onto the ledge the goal is on.
+        plot.fill(-2, 0, -2, 3, 5, 2, Blocks.BEDROCK);
+        plot.fill(-2, 6, -2, 3, 10, 2, Blocks.AIR);
+        plot.fill(0, 1, 0, 0, 5, 0, Blocks.AIR);
+        BlockPos goal = plot.at(2, 6, 0);
+        BlockPos feet = plot.at(0, 1, 0);
+        ArmorStand stand = game.onServer(s -> {
+            ServerLevel level = s.getLevel(plot.dimension());
+            ArmorStand e = new ArmorStand(level, feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5);
+            e.setNoGravity(true);
+            level.addFreshEntity(e);
+            return e;
+        });
+        game.afterTest(s -> stand.discard());
+        SceneBot bot = SceneBot.spawn(game, plot, 0, 1, 0);
+        game.runOnServer(s -> {
+            slot(bot.player(), 0, new ItemStack(Items.COBBLESTONE, 64));
+            bot.goTo(Targets.block(goal));
+            final int budget = 3000; // over twice navigatorTotalTickBudget (1200)
+            int ticks = 0;
+            while (bot.busy() && ticks < budget) {
+                bot.tick();
+                ticks++;
+            }
+            int left = bot.player().getInventory().getItem(0).getCount();
+            String end = ticks + " ticks, " + left + "/64 blocks left, " + pos(bot.player()) + ", "
+                    + bot.status().lastProcessEnd();
+            reporter.publishEntry("pillar", end);
+            assertEquals(64, left, "a block landed, so the pillar was not blocked: " + end);
+            assertTrue(!bot.busy(), "the walk did not give up: " + end);
+            assertTrue(ticks > 600, "the walk ended before its budget could matter: " + end);
+        });
+    }
+
+    /**
      * Per-goto forbidDig (NoBreak) against a solid wall = clean planner give-up (phase A), and the precision guard:
      * without forbidDig the bot digs through and reaches (phase B). The plug sits 6 CLEAR cells from the start, so the
      * best-effort partial is multi-node and the navigator WALKS it to the wall face, where wallDig can engage; the

@@ -153,6 +153,10 @@ public final class Navigator implements Locomotor {
 
     public int totalTicks;
 
+    private BlockPos placingAt; // the cell placingTicks counts for
+
+    private int placingTicks;
+
     public int actionTicks; // ticks spent on the current break/place edge
 
     /** The controllers, each holding its own state; the phases read some of it through these fields. */
@@ -346,6 +350,21 @@ public final class Navigator implements Locomotor {
         reset(ResetScope.GOAL, g == null ? "cancelled" : "new goal");
         if (medium != null) {
             medium.start(g);
+        }
+    }
+
+    /**
+     * Takes this tick back from the no-progress budget, as a controller is placing a block for {@code cell}. Only for a
+     * while per cell: a placement that never lands is no progress. Clearing the budget instead would let a walk that
+     * keeps placing at a goal it cannot reach go on for good.
+     */
+    public void pauseBudgetToPlace(BlockPos cell) {
+        if (!cell.equals(placingAt)) {
+            placingAt = cell.immutable();
+            placingTicks = 0;
+        }
+        if (++placingTicks <= NavigatorConstants.PLACE_PAUSE_TICKS) {
+            totalTicks = Math.max(0, totalTicks - 1);
         }
     }
 
