@@ -96,28 +96,36 @@ final class ClientEventDetector {
     }
 
     /**
-     * Fire player.death off the DeathScreen rising edge, carrying the screen's SPECIFIC cause (combat-kill message).
-     * Also cancels active bot processes so an autoRespawn can't resume the lethal action into a death loop. Runs before
-     * autoRespawn so the screen — and its cause — is still readable.
+     * Fire player.death once per death, with the server's death message. Also cancels active bot processes so a respawn
+     * can't resume the lethal action into a death loop. The death comes from the server's {@link DeathNotice}, which
+     * every death has; a death screen without one is a player that was already dead when it joined. Runs before
+     * autoRespawn, which dismisses that screen.
      */
     void detectDeath(Minecraft mc, Runnable onDeathCancel) {
-        boolean onDeath = mc.screen instanceof net.minecraft.client.gui.screens.DeathScreen;
-        if (onDeath && !evtDeathScreenSeen) {
-            String cause = net.magicterra.worlddriver.game.ui.DeathCause.of(
-                    (net.minecraft.client.gui.screens.DeathScreen) mc.screen);
-            net.minecraft.core.BlockPos at =
-                    mc.player != null ? mc.player.blockPosition() : net.minecraft.core.BlockPos.ZERO;
+        var screen = mc.screen instanceof net.minecraft.client.gui.screens.DeathScreen ds ? ds : null;
+        DeathNotice notice = DeathNotice.take();
+        if (notice != null || (screen != null && !evtDeathScreenSeen)) {
+            String cause = notice != null
+                    ? notice.message().getString()
+                    : net.magicterra.worlddriver.game.ui.DeathCause.of(screen);
+            net.minecraft.core.BlockPos at = net.minecraft.core.BlockPos.ZERO;
+            if (notice != null) {
+                at = notice.at();
+            } else if (mc.player != null) {
+                at = mc.player.blockPosition();
+            }
+            // Not the player's health: by now it may be a new, respawned player.
             brain.emit(
                     EventCatalog.PLAYER_DEATH,
                     at,
                     new EventCatalog.PlayerDeath(
-                            mc.player != null ? (double) mc.player.getHealth() : 0.0,
+                            0.0,
                             cause != null && !cause.isEmpty()
                                     ? java.util.Optional.of(cause)
                                     : java.util.Optional.empty()));
             onDeathCancel.run();
         }
-        evtDeathScreenSeen = onDeath;
+        evtDeathScreenSeen = screen != null;
     }
 
     /**
@@ -137,10 +145,8 @@ final class ClientEventDetector {
         var pl = mc.player;
         net.minecraft.core.BlockPos at = pl.blockPosition();
 
-        // Death emission + process-cancel live in detectDeath(), fired off the
-        // DeathScreen rising edge (before autoRespawn dismisses it) so the event
-        // carries the SPECIFIC cause. Here we only need `dead` to suppress hurt
-        // events during the dying transition.
+        // Death emission + process-cancel live in detectDeath(). Here we only need
+        // `dead` to suppress hurt events during the dying transition.
         boolean dead = pl.isDeadOrDying();
 
         float hp = pl.getHealth();
