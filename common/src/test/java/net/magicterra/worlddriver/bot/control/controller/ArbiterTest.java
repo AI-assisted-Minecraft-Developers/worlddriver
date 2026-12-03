@@ -36,6 +36,8 @@ class ArbiterTest {
 
         boolean letGo;
 
+        boolean whileWaiting;
+
         final List<String> stops = new ArrayList<>();
 
         Fake(String name, int priority, int maxTicks, Channel... channels) {
@@ -63,6 +65,11 @@ class ArbiterTest {
         @Override
         public int maxTicks() {
             return maxTicks;
+        }
+
+        @Override
+        public boolean runsWhileWaiting() {
+            return whileWaiting;
         }
 
         @Override
@@ -169,6 +176,34 @@ class ArbiterTest {
         assertEquals(EnumSet.of(Channel.MOVE, Channel.HANDS), tick(arb));
         assertEquals(1, a.ticked);
         assertEquals(1, b.ticked);
+    }
+
+    @Test
+    void waitingTickRunsOnlyTheControllersThatAskForIt() {
+        Fake escape = new Fake("escape", 1, 50, Channel.MOVE);
+        escape.whileWaiting = true;
+        Fake dig = new Fake("dig", 2, 50, Channel.HANDS);
+        Arbiter arb = new Arbiter(List.of(escape, dig));
+        dig.wanted = 5;
+        tick(arb);
+        escape.wanted = 5;
+        arb.tickWaiting(null, null, null, null);
+        assertEquals(1, escape.ticked);
+        assertEquals(1, dig.ticked);
+        assertEquals(List.of(), dig.stops, "a run is left as it is, not ended, by a wait");
+    }
+
+    @Test
+    void waitingTickStopsTheRunWhoseChannelWasTaken() {
+        Fake escape = new Fake("escape", 1, 50, Channel.MOVE);
+        escape.whileWaiting = true;
+        Fake recovery = new Fake("recovery", 2, 50, Channel.MOVE);
+        Arbiter arb = new Arbiter(List.of(escape, recovery));
+        recovery.wanted = 5;
+        tick(arb);
+        escape.wanted = 5;
+        arb.tickWaiting(null, null, null, null);
+        assertEquals(List.of("preempted by escape"), recovery.stops);
     }
 
     @Test

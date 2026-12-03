@@ -5,6 +5,11 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2026-12-03
+
+- **A walk no longer drowns while it waits for a route.** With no route to follow, the walk let go of every key and
+  skipped `navigatorDrowningEscape`, so a body in water sank until it died. The escape now runs on those ticks too.
+
 ## 2026-12-02
 
 - **A tick no bot turned the player leaves the body's yaw to the game.** The camera clamp at the end of every client

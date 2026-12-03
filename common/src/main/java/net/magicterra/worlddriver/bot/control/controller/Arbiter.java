@@ -46,14 +46,34 @@ public final class Arbiter {
 
     /** One tick of the lifecycle; returns the channels taken this tick. */
     public Set<Channel> tick(Navigator nav, TickCtx cx, Body a, WorldView world) {
+        return run(nav, cx, a, world, false);
+    }
+
+    /**
+     * A tick the walk only waits for a search: the lifecycle for the controllers that
+     * {@link Controller#runsWhileWaiting}. The others are left as they are unless one of those takes their channels.
+     */
+    public void tickWaiting(Navigator nav, TickCtx cx, Body a, WorldView world) {
+        run(nav, cx, a, world, true);
+    }
+
+    private Set<Channel> run(Navigator nav, TickCtx cx, Body a, WorldView world, boolean waiting) {
         for (Controller c : controllers) {
-            c.sense(nav, cx, world);
+            if (!waiting || c.runsWhileWaiting()) {
+                c.sense(nav, cx, world);
+            }
         }
         Set<Channel> taken = EnumSet.noneOf(Channel.class);
         Arrays.fill(owner, null);
         for (int i = 0; i < controllers.size(); i++) {
             Controller c = controllers.get(i);
             Controller holder = holderOf(c, taken);
+            if (waiting && !c.runsWhileWaiting()) {
+                if (running[i] && holder != null) {
+                    stop(i, "preempted by " + holder.name());
+                }
+                continue;
+            }
             if (running[i]) {
                 if (holder == null) {
                     if (c.canContinue(nav, cx, world)) {

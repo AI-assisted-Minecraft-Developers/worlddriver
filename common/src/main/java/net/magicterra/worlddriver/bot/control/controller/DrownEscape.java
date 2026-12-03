@@ -66,6 +66,12 @@ public final class DrownEscape implements Controller {
         return 1;
     }
 
+    /** The wait lets go of every key, and a body in water sinks through it. */
+    @Override
+    public boolean runsWhileWaiting() {
+        return true;
+    }
+
     /** As long as the air takes to come back; the latch, not a count, ends it. */
     @Override
     public int maxTicks() {
