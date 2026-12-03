@@ -136,7 +136,7 @@ Glide with the elytra worn in the chest slot; the body must already be airborne.
 
 ### `mc.bot.equip`
 
-Put on the best armour in every slot and, unless armour only, the best weapon in hand (a sword over an axe), scoring material tier and then enchantments. lowDurability and missing are what is left to repair or craft. This client's own player only.
+Put on the best armour in every slot and, unless armour only, the best weapon in hand (a sword over an axe) and a shield in an empty offhand, scoring material tier and then enchantments. lowDurability and missing are what is left to repair or craft. This client's own player only.
 
 - Params: `EquipParams` (may be omitted); reply: `EquipResponse`
 - Effects: inventory_write
@@ -1662,7 +1662,7 @@ interface EquipParams {
     /** The same as profile armor. */
     armorOnly?: boolean;
 }
-interface Loadout { head?: string; chest?: string; legs?: string; feet?: string; mainHand?: string; }
+interface Loadout { head?: string; chest?: string; legs?: string; feet?: string; mainHand?: string; offHand?: string; }
 type ArmorSlot = 'head' | 'chest' | 'legs' | 'feet';
 type EquipResponse =
     | { outcome: 'done';

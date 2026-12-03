@@ -22,6 +22,7 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -114,6 +115,57 @@ class ReflexTest {
             } finally {
                 arrow.discard();
             }
+        });
+    }
+
+    /**
+     * A fight with the sword and the shield both on the hotbar: the shield goes to the offhand and the sword keeps
+     * hitting. Held in the main hand, the shield and the sword replaced each other and every change restarted the
+     * attack cooldown. With something else in the offhand the shield stays where it is, and the sword hits as well.
+     */
+    @Test
+    void autoShieldLeavesTheWeaponInTheHandInFight(Game game, @Plot.Centered Plot plot, TestReporter reporter) {
+        Settings settings = Settings.pin(game);
+        settings.set("autoShield", true);
+        SceneBot bot = onFloor(game, plot);
+        bot.give(Items.IRON_SWORD, 1).give(Items.SHIELD, 1);
+        // Yaw 0 looks along +z, so the zombie faces the bot.
+        var zombie = still(game, EntityType.ZOMBIE, plot.at(0, 1, -2));
+        game.runOnServer(s -> zombie.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000));
+
+        float free = damageIn100Ticks(game, bot, zombie);
+        ItemStack offhand = game.onServer(s -> bot.player().getOffhandItem().copy());
+        game.runOnServer(s -> {
+            ServerPlayer fp = bot.player();
+            fp.getInventory().add(offhand.copy());
+            fp.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.TORCH));
+        });
+        float taken = damageIn100Ticks(game, bot, zombie);
+        bot.park();
+        reporter.publishEntry("damage.offhandEmpty/offhandTaken", free + SLASH + taken);
+        assertTrue(offhand.is(Items.SHIELD), "the shield did not go to the empty offhand: " + offhand);
+        assertTrue(free >= 20f, "with the offhand empty the sword did only " + free + " damage in 100 ticks");
+        assertTrue(taken >= 20f, "with a torch in the offhand the sword did only " + taken + " damage in 100 ticks");
+    }
+
+    private static float damageIn100Ticks(Game game, SceneBot bot, Mob zombie) {
+        return game.onServer(s -> {
+            zombie.setHealth(1000f);
+            Calls.started(
+                    "combat kill zombie",
+                    bot.tasks()
+                            .combat(new CombatContracts.Params(
+                                    bot.ref(),
+                                    CombatContracts.Mode.KILL,
+                                    Optional.of(new CombatContracts.FoeType("minecraft:zombie")),
+                                    false,
+                                    0)));
+            for (int t = 0; t < 100; t++) {
+                bot.tick();
+                // Nothing else ticks the zombie here, and a hurt mob shrugs off the next hits until this runs down.
+                zombie.invulnerableTime = 0;
+            }
+            return 1000f - zombie.getHealth();
         });
     }
 
