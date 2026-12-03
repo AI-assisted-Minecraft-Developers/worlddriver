@@ -171,8 +171,10 @@ public record ControlSettings(
         @Default("true")
         boolean navigatorPillarFacesTheBank,
 
-        @Doc("A water climb-out engages its pillar only once the node it would face is the bot's own cell or one "
-                + "beside it, so a bot still swimming toward the bank does not try to place a foothold in open water.")
+        @Doc(
+                "A water climb-out engages its pillar only once the node it would face is in the bot's own column, or is a "
+                        + "dry one beside it and the foothold has something to be placed against, so a bot still swimming "
+                        + "toward or along the bank does not spend its blocks in open water.")
         @Default("true")
         boolean navigatorPillarWaitsBesideTheBank,
 

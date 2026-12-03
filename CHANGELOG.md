@@ -5,6 +5,14 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2026-12-03
+
+- **A climb out of water no longer starts its foothold one cell short of the bank.** The takeover waited for the next
+  route node to be beside the bot, but that node could still be open water: the bot then locked onto a column with
+  nothing to place against and hopped there for three seconds (`wd.clientOneHighBankPlaceOut`, ashore at tick 254
+  against 150). It now waits, for a few seconds at most, until there is something beside or under the bot to place the
+  foothold against, and does not start while the route still swims on along the bank.
+
 ## 2026-12-02
 
 - **A tick no bot turned the player leaves the body's yaw to the game.** The camera clamp at the end of every client
