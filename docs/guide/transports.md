@@ -54,7 +54,7 @@ Ports and the other transport-level knobs are system properties:
 | `worlddriver.maxRequestBytes` | `8388608` (8 MiB) | Largest inbound request on either transport |
 | `worlddriver.scriptsDir` | `config/worlddriver/scripts` | Where user `.js` scripts are loaded from |
 | `worlddriver.sandbox` | `off` | `on` enables the script class filter; see [Security](#security) |
-| `worlddriver.token` | a random token kept in `worlddriver.token` | The access token both transports ask for; see [Security](#security) |
+| `worlddriver.token` | `$WORLDDRIVER_TOKEN`, else a random token kept in `worlddriver.token` | The access token both transports ask for; see [Security](#security) |
 
 Whatever port each server actually received is written to `worlddriver-mcp.port` and
 `worlddriver-rpc.port` in the process working directory, which for a development run is
@@ -384,7 +384,9 @@ random bytes, readable by its own user only (POSIX permissions, or an access lis
 the owner on Windows), narrows an existing file the same way, and keeps it across launches, so
 a client configured with it once keeps working. Games started in the same directory share it.
 Delete the file while the game is stopped to get a new one at the next start; set
-`-Dworlddriver.token=<value>` to choose it. The bundled clients
+`-Dworlddriver.token=<value>`, or the environment variable `WORLDDRIVER_TOKEN` (the property
+wins when both are set), to choose it, as a container that is handed its secrets in the
+environment does. The bundled clients
 (`rpc.py`, `scripts/agent_channel_bridge.py`, StageWright) read the file themselves, or
 `$WORLDDRIVER_TOKEN` when it is set.
 
