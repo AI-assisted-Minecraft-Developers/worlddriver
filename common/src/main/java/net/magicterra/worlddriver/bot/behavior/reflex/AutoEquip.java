@@ -22,8 +22,9 @@ import net.minecraft.world.item.TridentItem;
 /**
  * Phase F equipment manager — the armor/weapon sibling of {@link AutoTool} (which manages the held tool). Scans the
  * inventory and puts the best armor in each armor slot and the best weapon in the main hand, scoring by material tier
- * first then enchantments. Operates on the always-present {@code inventoryMenu} (containerId 0) via slot clicks, the
- * same mechanism as {@link AutoTotem}, so it works headless with no GUI open.
+ * first then enchantments; a shield goes with the weapon, into an empty offhand. Operates on the always-present
+ * {@code inventoryMenu} (containerId 0) via slot clicks, the same mechanism as {@link AutoTotem}, so it works headless
+ * with no GUI open.
  *
  * <p>Two entry points, sharing one core:
  *
@@ -71,8 +72,8 @@ public final class AutoEquip {
     }
 
     /**
-     * Equip the best armor in every armor slot (and, if {@code weaponToo}, the best main-hand weapon), reporting the
-     * resulting loadout. A body with no hands or menus reports an empty loadout.
+     * Equip the best armor in every armor slot (and, if {@code weaponToo}, the best main-hand weapon and a shield in an
+     * empty offhand), reporting the resulting loadout. A body with no hands or menus reports an empty loadout.
      */
     public static Result equipBest(Body body, boolean weaponToo, double durabilityThreshold) {
         List<String> equipped = new ArrayList<>();
@@ -97,6 +98,10 @@ public final class AutoEquip {
 
         if (weaponToo) {
             equipWeapon(p, hands, menus, menu, durabilityThreshold, equipped, loadout, lowDurability);
+            if (OffhandShield.take(p, menus)) {
+                equipped.add(itemId(p.getOffhandItem()));
+            }
+            recordHand("offHand", p.getOffhandItem(), durabilityThreshold, loadout, lowDurability);
         }
         return new Result(equipped, loadout, lowDurability, missing);
     }
@@ -170,10 +175,18 @@ public final class AutoEquip {
                 menus.containerClick(menu.containerId, bestSlot, inv.selected, ClickType.SWAP);
             }
         }
-        ItemStack mainNow = p.getMainHandItem();
-        loadout.put("mainHand", mainNow.isEmpty() ? null : itemId(mainNow));
-        if (!mainNow.isEmpty() && isLowDurability(mainNow, durabilityThreshold)) {
-            String id = itemId(mainNow);
+        recordHand("mainHand", p.getMainHandItem(), durabilityThreshold, loadout, lowDurability);
+    }
+
+    private static void recordHand(
+            String hand,
+            ItemStack held,
+            double durabilityThreshold,
+            Map<String, Object> loadout,
+            List<String> lowDurability) {
+        loadout.put(hand, held.isEmpty() ? null : itemId(held));
+        if (isLowDurability(held, durabilityThreshold)) {
+            String id = itemId(held);
             if (!lowDurability.contains(id)) {
                 lowDurability.add(id);
             }

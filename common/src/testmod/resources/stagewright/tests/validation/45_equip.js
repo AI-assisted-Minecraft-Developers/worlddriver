@@ -49,7 +49,7 @@ test("45_equip", { scene: ["wd.validation", "wd.validationIntegrated"], isolated
             // loadout. This rides out the /give → inventory sync lag: a click issued before
             // the item has reached the server is reverted, so we re-issue until it sticks
             // (exactly what a real agent would do). `slot` is "head".."feet" (checked against
-            // equipment.armor) or "mainHand" (checked against equipment.mainHand).
+            // equipment.armor) or "mainHand" or "offHand".
             function equipment() {
                 return Driver.invoke("mc.observe.player", {}).player.equipment;
             }
@@ -60,7 +60,7 @@ test("45_equip", { scene: ["wd.validation", "wd.validationIntegrated"], isolated
                     Driver.system.waitTicks({ ticks: 4 });
                     r = Driver.invoke("mc.bot.equip", { profile: profile });
                     var gear = equipment();
-                    var worn = slot === "mainHand" ? gear.mainHand : gear.armor[slot];
+                    var worn = slot === "mainHand" || slot === "offHand" ? gear[slot] : gear.armor[slot];
                     if (worn && has(worn.id, wantNeedle)) break;
                 }
                 return r;
@@ -147,6 +147,21 @@ test("45_equip", { scene: ["wd.validation", "wd.validationIntegrated"], isolated
                         has(r.loadout.mainHand, "diamond_sword"),
                         "main hand = diamond sword, not the axe/iron (" + r.loadout.mainHand + ")"
                     );
+                    cleanup();
+                });
+
+                ScriptTest.run("45_equip: a shield goes to the empty offhand, unless armour only", function (t) {
+                    cleanup();
+                    give("minecraft:iron_sword");
+                    give("minecraft:shield");
+                    give("minecraft:iron_helmet");
+                    equipUntil("armor", "head", "iron_helmet");
+                    t.assertTrue(!equipment().offHand, "armour only leaves the offhand empty");
+                    var r = equipUntil("best", "offHand", "shield");
+                    var gear = equipment();
+                    t.assertTrue(has(gear.offHand && gear.offHand.id, "shield"), "shield in the offhand");
+                    t.assertTrue(has(gear.mainHand && gear.mainHand.id, "iron_sword"), "sword in the main hand");
+                    t.assertTrue(has(r.loadout.offHand, "shield"), "reported: " + JSON.stringify(r.loadout));
                     cleanup();
                 });
 

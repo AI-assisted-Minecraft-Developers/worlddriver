@@ -31,6 +31,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   no-progress budget (`navigatorTotalTickBudget`, 60 seconds), so a walk that swam back and forth and dug now and then
   stayed busy for as long as it was left to. Digging now only pauses the budget, as it already did while a block is
   being broken.
+- **`autoShield` no longer takes the weapon out of the hand in a fight.** With the shield on the hotbar it held it in
+  the main hand, the fight took the sword back, and every change restarted the attack cooldown, so the bot neither
+  blocked nor hit. The shield now goes to the offhand when that is empty; with something else there, the reflex stands
+  aside during a fight and takes the main hand only outside one.
+- **`mc.bot.equip` and `autoEquip` put a shield in an empty offhand.** They equipped armour and a weapon and left the
+  shield in the bag; `armorOnly` still does. The reply's `loadout` names the `offHand`.
 
 ## 2026-12-02
 

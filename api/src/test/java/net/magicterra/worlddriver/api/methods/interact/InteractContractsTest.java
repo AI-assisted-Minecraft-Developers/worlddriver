@@ -128,6 +128,7 @@ class InteractContractsTest {
                                 Optional.empty(),
                                 Optional.empty(),
                                 Optional.empty(),
+                                Optional.empty(),
                                 Optional.empty()),
                         List.of(),
                         List.of(InteractContracts.ArmorSlot.CHEST))));
