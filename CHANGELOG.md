@@ -23,6 +23,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Script round trips dial the address the servers listen on.** `Driver.system.rpcRoundtrip` and `mcpRoundtrip`
   always dialled `127.0.0.1`, so with `worlddriver.rpcHost` or `worlddriver.mcpHost` set to one interface's address
   they could not connect. They dial that address now, and loopback for a wildcard as before.
+- **MCP `initialize` answers `2025-06-18` whatever version the client asks for.** A client asking for any other
+  version got an "Unsupported protocol version" error, where the specification's negotiation has the server answer a
+  version it speaks and the client decide; a client that asks for a newer version and can also speak this one, such as
+  the Python SDK's, could not connect at all.
 
 ## 2026-12-02
 

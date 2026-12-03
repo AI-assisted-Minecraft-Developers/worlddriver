@@ -276,10 +276,8 @@ def handle_request(msg):
     method = msg.get("method")
 
     if method == "initialize":
-        params = msg.get("params") or {}
-        requested = params.get("protocolVersion")
         send({"jsonrpc": "2.0", "id": mid, "result": {
-            "protocolVersion": requested if isinstance(requested, str) else PROTOCOL_VERSION,
+            "protocolVersion": PROTOCOL_VERSION,
             "capabilities": {
                 # presence of claude/channel registers Claude Code's channel listener
                 "experimental": {"claude/channel": {}},
