@@ -34,7 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`autoShield` no longer takes the weapon out of the hand in a fight.** With the shield on the hotbar it held it in
   the main hand, the fight took the sword back, and every change restarted the attack cooldown, so the bot neither
   blocked nor hit. The shield now goes to the offhand when that is empty; with something else there, the reflex stands
-  aside during a fight and takes the main hand only outside one.
+  aside during a fight and takes the main hand only outside one or on a retreat from it.
 - **`mc.bot.equip` and `autoEquip` put a shield in an empty offhand.** They equipped armour and a weapon and left the
   shield in the bag; `armorOnly` still does. The reply's `loadout` names the `offHand`.
 - **`player.death` also comes with `doImmediateRespawn` on.** It was read off the death screen, which that game rule
