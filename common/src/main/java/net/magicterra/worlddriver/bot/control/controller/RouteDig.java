@@ -34,6 +34,9 @@ public final class RouteDig implements Controller {
 
     private static final Set<Channel> CHANNELS = EnumSet.of(Channel.LOOK, Channel.HANDS);
 
+    /** A placement still trying after this many ticks is getting nowhere, and counts as no progress. */
+    private static final int PLACE_TICKS = 20;
+
     private Work work;
 
     private boolean breakInReach;
@@ -238,8 +241,8 @@ public final class RouteDig implements Controller {
         final BlockPos foot = cx.frame.foot;
         final int index = workIndex(nav, world, p);
         final Move.Edge edge = nav.route.edgeAt(index);
-        // The no-progress budget only pauses for a dig (StallDetectPhase#checkTickBudget). Cleared here, a walk that
-        // keeps digging at a goal it cannot reach never ran out of it.
+        // The no-progress budget only pauses for a dig (StallDetectPhase#checkTickBudget) and for a placement (below).
+        // Cleared here, a walk that keeps digging at a goal it cannot reach never ran out of it.
         nav.stuckTicks = 0; // foot stays put while placing — don't trip the wiggle-jump (it'd leap off a 1-wide bridge)
         if (ControlConfig.navigatorTreadWhileDigging) {
             // A bank dug from the water is dug from short of it, so the step is still to make when the last block
@@ -296,6 +299,9 @@ public final class RouteDig implements Controller {
                             b.getZ(),
                             p.onGround(),
                             edge.move);
+                }
+                if (nav.actionTicks <= PLACE_TICKS) {
+                    nav.totalTicks = Math.max(0, nav.totalTicks - 1); // takes back this tick's count
                 }
                 a.aimAtBlock(b);
                 nav.blocks.place(world::isSolid, b);
