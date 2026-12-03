@@ -27,6 +27,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   version got an "Unsupported protocol version" error, where the specification's negotiation has the server answer a
   version it speaks and the client decide; a client that asks for a newer version and can also speak this one, such as
   the Python SDK's, could not connect at all.
+- **A walk to a goal it cannot reach gives up even when it keeps digging.** Every block broken or placed cleared the
+  no-progress budget (`navigatorTotalTickBudget`, 60 seconds), so a walk that swam back and forth and dug now and then
+  stayed busy for as long as it was left to. Digging now only pauses the budget, as it already did while a block is
+  being broken.
 
 ## 2026-12-02
 
