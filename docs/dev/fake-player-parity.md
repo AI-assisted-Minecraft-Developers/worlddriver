@@ -192,7 +192,7 @@ to be arranged by hand, and anything the client does *before sending one* has to
 | Creative flight, starting an elytra glide from the jump key, riding jumps | part of `LocalPlayer.aiStep` | not ported; the elytra is started through `startFallFlying` instead | `Accepted` |
 | Position authority | the client proposes a position and the server accepts or corrects it | the bot's position is produced on the server, so there is no proposal to check and nothing to correct | `Accepted` — a driven bot is never rubber-banded |
 | Movement statistics, and the food they cost | counted once per move | counted once, inside `travel`; the move-handler tail's second count is deliberately omitted, because repeating it doubles both the distance and the food that swimming and sprinting cost | `Parity` |
-| Fall distance and landing | reaches the landing rules through the move handler | `pump` calls the same fall check itself, from the displacement it just produced | `Parity` |
+| Fall distance and landing | reaches the landing rules through the move handler | `pump` calls the same fall check itself, from the displacement it just produced, counted from where a teleport during the update put the player | `Parity` |
 | Tick cadence | one tick per server tick, driven by the connection | one tick per *step*, driven by whatever advances the bot | `Accepted` — see below |
 
 The cadence row is a contract, not a defect. A parked bot no driver steps does not move,
