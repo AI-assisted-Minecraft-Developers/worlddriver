@@ -30,7 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A walk to a goal it cannot reach gives up even when it keeps digging.** Every block broken or placed cleared the
   no-progress budget (`navigatorTotalTickBudget`, 60 seconds), so a walk that swam back and forth and dug now and then
   stayed busy for as long as it was left to. Digging now only pauses the budget, as it already did while a block is
-  being broken.
+  being broken, and so does placing a block along the route, for up to a second.
 - **`autoShield` no longer takes the weapon out of the hand in a fight.** With the shield on the hotbar it held it in
   the main hand, the fight took the sword back, and every change restarted the attack cooldown, so the bot neither
   blocked nor hit. The shield now goes to the offhand when that is empty; with something else there, the reflex stands
