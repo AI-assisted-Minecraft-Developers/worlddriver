@@ -12,6 +12,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A walk that left its route at the end plans again from where it is.** When a search from the route's end was
   refused because the body was elsewhere, the spent route was kept and the next search started from the same end, so
   every result was refused in turn.
+- **A climb out of water no longer starts its foothold one cell short of the bank.** The takeover waited for the next
+  route node to be beside the bot, but that node could still be open water: the bot then locked onto a column with
+  nothing to place against and hopped there for three seconds (`wd.clientOneHighBankPlaceOut`, ashore at tick 254
+  against 150). It now waits, for a few seconds at most, until there is something beside or under the bot to place the
+  foothold against, and does not start while the route still swims on along the bank.
 
 ## 2026-12-02
 

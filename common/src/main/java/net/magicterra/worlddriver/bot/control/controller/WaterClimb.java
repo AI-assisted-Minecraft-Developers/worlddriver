@@ -142,6 +142,8 @@ public final class WaterClimb implements Controller {
 
     // buoyant bob can't lift feet above a surface fill cell, so beyond PILLAR_FUTILE_TICKS
     // the place is hopeless and we fall to the dig
+    private int noFootholdTicks; // ticks the pillar waited beside a climb with nothing to place against
+
     BlockPos placeAttemptCell; // the cell the last climb-out click aimed at, carried to the NEXT tick so the ledger
 
     // above can ask whether it actually filled. BlockInteraction.place is void — the click
@@ -190,6 +192,7 @@ public final class WaterClimb implements Controller {
         gaveUpPos = null;
         gaveUpTtl = 0;
         pillarNoPlaceTicks = 0;
+        noFootholdTicks = 0;
         placeAttemptCell = null;
         pillarHighWaterY = Integer.MIN_VALUE;
         digRiser = null;
@@ -266,7 +269,7 @@ public final class WaterClimb implements Controller {
         } else {
             leaveClimbContext();
         }
-        maybeEngagePillar(nav, cx, p, foot);
+        maybeEngagePillar(nav, cx, world, p, foot);
         digStall = deepDig ? WATER_CLIMB_DIG_DEEP_STALL : WATER_CLIMB_DIG_STALL;
         // Post-release dig lockout (navigatorFutileBankDigRelease). Counted on ticks the takeover is
         // not running, the ticks the dig below could have fired on.
@@ -451,6 +454,7 @@ public final class WaterClimb implements Controller {
             pillarGaveUp = false;
         }
         pillarNoPlaceTicks = 0;
+        noFootholdTicks = 0;
         digRiser = null;
         digCommitTicks = 0;
         digFloatTicks = 0;
@@ -515,7 +519,7 @@ public final class WaterClimb implements Controller {
      * Once bob-stalled below a bank we can't mount, with a placeable in hand, LATCH a pillar-up that runs to
      * completion.
      */
-    private void maybeEngagePillar(Navigator nav, TickCtx cx, LivingEntity p, BlockPos foot) {
+    private void maybeEngagePillar(Navigator nav, TickCtx cx, WorldView world, LivingEntity p, BlockPos foot) {
         // Trigger once bob-stalled below a bank we can't mount, with a placeable in
         // hand — then LATCH a pillar-up that runs to completion. Suppressed once the
         // pillar has proven futile here (climbPillarGaveUp): a buoyant bob can't lift
@@ -540,11 +544,11 @@ public final class WaterClimb implements Controller {
         // which is still seven times cheaper than the shortest floating dig.
         if (waterClimbing
                 && stall > WATER_CLIMB_STALL
-                && besideTheBank(nav, foot)
                 && !pillarGaveUp
                 && (!deepDig || swimAshorePillarFallback || ControlConfig.navigatorFootholdBeforeBankDig)
                 && ControlConfig.allowSwimEscapePlace
-                && nav.equipment.holdPlaceable()) {
+                && nav.equipment.holdPlaceable()
+                && besideTheBank(nav, world, foot)) {
             // THIS CONDITION IS SATISFIED ON EVERY TICK OF A PILLAR THAT IS ALREADY RUNNING,
             // so everything latched below has to be gated on the transition rather than on
             // the condition. `stall` is only cleared when the climb context is
@@ -1033,17 +1037,38 @@ public final class WaterClimb implements Controller {
         nav.waterClimb.targetY = foot.getY() + PILLAR_CEILING_RISE;
     }
 
+    private boolean besideTheBank(Navigator nav, WorldView world, BlockPos foot) {
+        return !ControlConfig.navigatorPillarWaitsBesideTheBank || mayStart(world, foot, headingNode(nav, foot, cwp));
+    }
+
     /**
-     * Whether the node the pillar would face is the bot's own cell or one beside it. The stall count runs from the
-     * swim-up, so a bot still swimming two cells short of the bank reached it and engaged in open water, where the
-     * foothold has nothing to be placed against.
+     * Whether the pillar may start at {@code foot}, facing {@code facing}. A climb beside the bot with nothing to place
+     * against is waited for only so long: the bank dig stays behind the pillar until the pillar has run and given up.
      */
-    private boolean besideTheBank(Navigator nav, BlockPos foot) {
-        if (!ControlConfig.navigatorPillarWaitsBesideTheBank) {
+    boolean mayStart(WorldView world, BlockPos foot, BlockPos facing) {
+        return footholdHere(world, foot, facing)
+                || climbBeside(world, foot, facing) && ++noFootholdTicks > PILLAR_FUTILE_TICKS;
+    }
+
+    /**
+     * Whether the bot's own column is the climb, or the climb is beside it and the cell the pillar would fill, the top
+     * water cell of the column, has something to be placed against.
+     */
+    static boolean footholdHere(WorldView world, BlockPos foot, BlockPos facing) {
+        if (facing.getX() == foot.getX() && facing.getZ() == foot.getZ()) {
             return true;
         }
-        BlockPos facing = headingNode(nav, foot, cwp);
-        return Math.max(Math.abs(facing.getX() - foot.getX()), Math.abs(facing.getZ() - foot.getZ())) <= 1;
+        BlockPos fill = world.isWater(foot) ? foot : foot.below();
+        while (world.isWater(fill.above())) {
+            fill = fill.above();
+        }
+        return climbBeside(world, foot, facing) && Move.hasPlaceSupport(world, fill);
+    }
+
+    /** A dry node one cell away. A water node there is the route swimming on, whatever bank it passes. */
+    private static boolean climbBeside(WorldView world, BlockPos foot, BlockPos facing) {
+        int away = Math.max(Math.abs(facing.getX() - foot.getX()), Math.abs(facing.getZ() - foot.getZ()));
+        return away == 1 && !world.isWater(facing);
     }
 
     /**
