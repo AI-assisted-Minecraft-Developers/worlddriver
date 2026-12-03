@@ -29,6 +29,20 @@ class McpHttpTest {
     private static final String PING = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}";
 
     @Test
+    void aClientAskingForAnotherVersionIsAnsweredTheOneSpoken() throws Exception {
+        try (McpServer server = mcp(new DriverApplication())) {
+            HttpResponse<String> r = post(
+                    server.port(),
+                    APPLICATION_JSON,
+                    "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":"
+                            + "\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"t\",\"version\":\"1\"}}}");
+            assertEquals(200, r.statusCode());
+            assertFalse(r.body().contains("\"error\""), r.body());
+            assertTrue(r.body().contains("\"protocolVersion\":\"" + McpServer.PROTOCOL_VERSION + "\""), r.body());
+        }
+    }
+
+    @Test
     void textPlainPostIsRefusedWith415() throws Exception {
         // text/plain is a CORS "simple" content type: a page can send it with no preflight,
         // so accepting it would let a no-cors fetch reach tools/call.

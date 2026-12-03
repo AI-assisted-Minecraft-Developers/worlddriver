@@ -286,8 +286,9 @@ none is loaded) counts as "not true" and the watcher keeps running.
 - A message without an `id` is a notification and gets 202 with an empty body. It is not
   acted on, so `notifications/cancelled` does not stop a running call and an id-less
   `tools/call` does not run.
-- The server negotiates `2025-06-18`, `2025-03-26` or `2024-11-05` in `initialize`, echoing
-  the client's request when it recognises it and otherwise returning its latest.
+- The server speaks `2025-06-18` only. `initialize` answers that version whatever the client
+  requested, and a client that cannot speak it disconnects, as the specification's version
+  negotiation describes.
 - The `Origin` header is validated against a loopback allowlist. A request with no `Origin`
   passes, which covers curl, `mcp-remote` and the Inspector; a browser page on a
   non-loopback origin, or one sending the literal `Origin: null`, is rejected with 403.
