@@ -5,6 +5,13 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2026-12-03
+
+- **A walk to a goal it cannot reach gives up even when it keeps digging.** Every block broken or placed cleared the
+  no-progress budget (`navigatorTotalTickBudget`, 60 seconds), so a walk that swam back and forth and dug now and then
+  stayed busy for as long as it was left to. Digging now only pauses the budget, as it already did while a block is
+  being broken.
+
 ## 2026-12-02
 
 - **A tick no bot turned the player leaves the body's yaw to the game.** The camera clamp at the end of every client
