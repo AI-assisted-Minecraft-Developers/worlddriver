@@ -17,6 +17,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   nothing to place against and hopped there for three seconds (`wd.clientOneHighBankPlaceOut`, ashore at tick 254
   against 150). It now waits, for a few seconds at most, until there is something beside or under the bot to place the
   foothold against, and does not start while the route still swims on along the bank.
+- **The game also takes its token from `WORLDDRIVER_TOKEN`.** Only `-Dworlddriver.token` chose it, while the bundled
+  clients already read the environment variable; a container, which is usually handed its secrets in the environment,
+  had to turn the variable into a JVM argument. The property still wins when both are set.
 
 ## 2026-12-02
 
