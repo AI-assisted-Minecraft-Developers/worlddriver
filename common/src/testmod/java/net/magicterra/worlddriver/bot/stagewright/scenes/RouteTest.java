@@ -13,6 +13,7 @@ import net.magicterra.worlddriver.api.methods.debug.BotDebugContracts;
 import net.magicterra.worlddriver.api.methods.debug.DebugContracts;
 import net.magicterra.worlddriver.api.methods.observe.ObserveContracts;
 import net.magicterra.worlddriver.api.methods.shared.CommonTypes.BlockPosition;
+import net.magicterra.worlddriver.api.methods.test.TestHarnessContracts.Baseline;
 import net.magicterra.worlddriver.bot.stagewright.kit.Routes;
 import net.magicterra.worlddriver.bot.stagewright.kit.SceneBot;
 import net.magicterra.worlddriver.bot.stagewright.kit.Settings;
@@ -430,5 +431,47 @@ class RouteTest {
                         "C: the bot walked around the wall and stopped %.2f blocks from the goal: %s",
                         off,
                         w.ended()));
+    }
+
+    /**
+     * The goal is the last cell of a platform, behind a block the bot jumps onto and down from: it stops on that cell
+     * whatever its run-up. The walk used to end in the air over it, and the body went on over the edge.
+     */
+    @Test
+    void walkEndsOnTheCellBeforeDrop(Game game, @Plot.Centered @Plot.Size(32) Plot plot, TestReporter reporter) {
+        slab(plot, 0, -2, 10, -2, 2);
+        plot.fill(9, 1, -2, 9, 3, 2, Blocks.STONE);
+        plot.fill(9, 2, 0, 9, 3, 0, Blocks.AIR);
+        SceneBot bot = SceneBot.spawn(game, plot, 0, 1, 0);
+        for (Baseline baseline : List.of(Baseline.COMPILED, Baseline.TEST)) {
+            Settings.pin(game, baseline, true).set("allowBreak", false).set("allowPlace", false);
+            List<String> fell = game.onServer(s -> runUps(bot, plot));
+            reporter.publishEntry("fell." + baseline, fell.toString());
+            game.check(fell.isEmpty(), "the bot went over the edge with " + baseline + " settings from " + fell);
+        }
+    }
+
+    /** Walk to the cell before the drop from 20 places along the platform: those the bot fell from. Server thread. */
+    private static List<String> runUps(SceneBot bot, Plot plot) {
+        List<String> fell = new ArrayList<>();
+        BlockPos goal = plot.at(10, 1, 0);
+        for (int i = 0; i < 20; i++) {
+            double x = 2 + i * 0.25;
+            BlockPos row = plot.at(0, 1, 0);
+            bot.player().setPos(row.getX() + x, row.getY(), row.getZ() + 0.5);
+            bot.player().setDeltaMovement(Vec3.ZERO);
+            bot.player().resetFallDistance(); // of the last run-up, if it fell
+            bot.goTo(Targets.block(goal));
+            int idle = 0;
+            for (int t = 0; t < 400 && idle < 20 && bot.player().getY() > goal.getY() - 2; t++) {
+                bot.tick();
+                idle = bot.busy() ? 0 : idle + 1;
+            }
+            if (bot.player().getY() < goal.getY() - 0.5) {
+                fell.add(String.format(Locale.ROOT, "%.2f", x));
+            }
+            bot.cancel();
+        }
+        return fell;
     }
 }

@@ -42,6 +42,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   follow the server's own notice of the death, which carries the message too.
 - **A server bot teleported down during its own tick is not hurt.** A mod that did so from a player tick event had the
   whole drop counted as a fall, which killed the bot where a connected player would be unharmed.
+- **A walk that ends beside a drop stops there.** The walk ended as soon as the feet were in the goal cell, in the air
+  and at a sprint too, so a bot that jumped down onto the last cell of a platform ran on over its edge. A body that
+  would come to rest where it falls more than three blocks is now braked before the walk ends; a via point is still run
+  through.
 - **`autoRetreat` no longer stops beside a mob that is still after an idle bot.** Three seconds without a hit ended the
   retreat of a bot with enough health, wherever the mob was, so a bot with nothing to do stood still until it was hit
   again. It now goes on until no hostile is near; with a task or a fight waiting it goes back to that as before.

@@ -13,6 +13,7 @@ import net.magicterra.worlddriver.bot.control.TickCtx;
 import net.magicterra.worlddriver.bot.control.TickStep;
 import net.magicterra.worlddriver.bot.control.WalkVerdict;
 import net.magicterra.worlddriver.bot.control.act.Keys;
+import net.magicterra.worlddriver.bot.control.act.Landing;
 import net.magicterra.worlddriver.bot.control.controller.StickyDig;
 import net.magicterra.worlddriver.bot.planning.PathTrace;
 import net.magicterra.worlddriver.bot.planning.PathTraceHolder;
@@ -265,7 +266,7 @@ public final class PreludePhase {
             nav.goalSnapChecked = true;
             nav.snapGoalToStandable(world, foot);
         }
-        TickStep arrived = arrivedAtGoal(nav, p, foot);
+        TickStep arrived = arrivedAtGoal(nav, a, world, p, foot);
         if (arrived != null) {
             return arrived;
         }
@@ -394,7 +395,7 @@ public final class PreludePhase {
     }
 
     /** ARRIVED when the goal is reached, unless a mid-air leap edge must land first; null otherwise. */
-    private static TickStep arrivedAtGoal(Navigator nav, LivingEntity p, BlockPos foot) {
+    private static TickStep arrivedAtGoal(Navigator nav, Body a, WorldView world, LivingEntity p, BlockPos foot) {
         if (nav.goal.reached(foot)) {
             // While mid-pillar-jump the floored feet-Y can tick into the goal
             // cell at the apex before we've placed the block to stand on —
@@ -418,6 +419,9 @@ public final class PreludePhase {
                             || ce.move.startsWith("parkourPlace")
                             || ce.move.startsWith("parkourDescend"));
             if (!midAirEdge) {
+                if (Landing.brakes(nav, a, world)) {
+                    return TickStep.WALKING;
+                }
                 return nav.terminalReport(
                         TickStep.ARRIVED,
                         PathTrace.Outcome.SUCCESS,
