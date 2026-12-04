@@ -42,6 +42,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   follow the server's own notice of the death, which carries the message too.
 - **A server bot teleported down during its own tick is not hurt.** A mod that did so from a player tick event had the
   whole drop counted as a fall, which killed the bot where a connected player would be unharmed.
+- **`autoRetreat` no longer stops beside a mob that is still after an idle bot.** Three seconds without a hit ended the
+  retreat of a bot with enough health, wherever the mob was, so a bot with nothing to do stood still until it was hit
+  again. It now goes on until no hostile is near; with a task or a fight waiting it goes back to that as before.
 - **A fight can be kept near a place or an entity.** `mc.bot.combat` takes a `leash` with a route leash's anchor and a
   radius, and `autoFight` the settings `autoFightAnchor` and `autoFightRadius`. Mobs outside are left alone unless they
   are in reach, a chase that leads out is dropped, and the bot walks back to the anchor when the fight is over;

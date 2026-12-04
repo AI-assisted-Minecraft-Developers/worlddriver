@@ -78,7 +78,11 @@ public final class RetreatChain implements Chain {
      */
     private static final long THREAT_MEMORY_TICKS = 100;
 
+    private static final String RECOVERED = "recovered";
+
     private final BotState state;
+
+    private ProcessScheduler scheduler; // null when standalone
 
     private RunAwayProcess process;
 
@@ -126,6 +130,17 @@ public final class RetreatChain implements Chain {
     }
 
     @Override
+    public void registeredWith(ProcessScheduler s) {
+        scheduler = s;
+    }
+
+    /** Whether something the flee outbids, such as a task or a fight, wanted the body last tick. */
+    private boolean bodyWanted() {
+        return scheduler == null
+                || scheduler.lastPriorities().values().stream().anyMatch(bid -> bid > 0f && bid < Priorities.SURVIVAL);
+    }
+
+    @Override
     public float priority(Body body, WorldView w, BotState st) {
         LivingEntity p = body == null ? null : body.entity();
         if (!ArbitrationConfig.autoRetreat || p == null) {
@@ -169,7 +184,8 @@ public final class RetreatChain implements Chain {
             long ticksSinceThreat =
                     lastThreatSeenGameTime == Long.MIN_VALUE ? Long.MAX_VALUE : (now - lastThreatSeenGameTime);
             String release = releaseReason(hp, thr, scan, ticksSinceHurt, ticksSinceThreat, sealed);
-            if (release != null) {
+            // "recovered" hands the body back with a hostile still near: standing idle there only gets it hit again.
+            if (release != null && (!RECOVERED.equals(release) || bodyWanted())) {
                 LOG.info(
                         "[retreat] release reason={} hp={} ticksSinceHurt={} ticksSinceThreat={} sealed={}",
                         release,
@@ -413,7 +429,7 @@ public final class RetreatChain implements Chain {
                 && !hurtByAnyone(scan)
                 && !visibleRanged
                 && !recentHurt) {
-            return "recovered";
+            return RECOVERED;
         }
         return null;
     }
