@@ -27,17 +27,28 @@ public final class Landing {
 
     private static final double HALF_WIDTH = 0.3;
 
+    /**
+     * The most ticks in a row a walk brakes. A sprint stops in well under this; a body something keeps pushing toward
+     * the edge would otherwise hold the walk open for as long as the push lasts.
+     */
+    private static final int MAX_BRAKE_TICKS = 40;
+
     private Landing() {}
 
     /**
      * Whether the walk has to go on this tick to keep its body from an edge; the brakes are then on. Not at a via
-     * point, which the body goes on past.
+     * point, which the body goes on past, and not past {@link #MAX_BRAKE_TICKS} in a row.
      */
     public static boolean brakes(Navigator nav, Body a, WorldView world) {
         LivingEntity p = a.entity();
         if (p == null || nav.passThrough || p.isInWater() || p.onClimbable() || !coastsOff(world, p)) {
+            nav.brakeTicks = 0;
             return false;
         }
+        if (nav.brakeTicks >= MAX_BRAKE_TICKS) {
+            return false;
+        }
+        nav.brakeTicks++;
         Vec3 v = p.getDeltaMovement();
         p.setSprinting(false);
         a.commandToward(p.getX() - v.x * 100, p.getZ() - v.z * 100, 1f);
