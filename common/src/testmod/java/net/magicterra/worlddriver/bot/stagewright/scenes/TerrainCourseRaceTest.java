@@ -47,7 +47,7 @@ class TerrainCourseRaceTest {
                 List.of(
                         course.begin(game, c, CourseRace.nearer(c, s, true)),
                         course.begin(game, s, CourseRace.nearer(s, c, false))));
-        new CourseRace(course.name())
+        CourseRace.onTerrain(course.name(), TerrainCourseTest.CROSS_COUNTRY_HUMAN)
                 .judge(game, runs.get(0), course.score(runs.get(0)), runs.get(1), course.score(runs.get(1)));
     }
 }

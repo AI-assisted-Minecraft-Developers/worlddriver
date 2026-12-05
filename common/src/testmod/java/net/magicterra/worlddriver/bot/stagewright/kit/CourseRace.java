@@ -3,6 +3,7 @@ package net.magicterra.worlddriver.bot.stagewright.kit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.OptionalInt;
 import java.util.function.Predicate;
 import net.magicterra.stagewright.test.Game;
 import net.magicterra.stagewright.test.Plot;
@@ -22,9 +23,24 @@ import org.apache.logging.log4j.Logger;
  * {@value #TIME_SLACK} times the client's ticks and makes no more than {@value #ERROR_SLACK} errors more than the
  * client; on a combat course the medians of the runs are compared, as a combat course is judged against the human.
  *
+ * <p>On natural terrain ({@link #onTerrain}) the server's errors are held to the human's fewest instead. There the two
+ * bots plan their own lines through the trees, and most of their bumps are scrapes along a trunk or a block face that
+ * one line takes and the other misses, so the client's count is no bar for the server's.
+ *
  * @param course the course's id
+ * @param errorsAtMost the most errors the server bot may make; empty to hold it to the client's errors
  */
-public record CourseRace(String course) {
+public record CourseRace(String course, OptionalInt errorsAtMost) {
+
+    /** A race whose server bot makes no more than {@value #ERROR_SLACK} errors more than the client's. */
+    public CourseRace(String course) {
+        this(course, OptionalInt.empty());
+    }
+
+    /** A race on natural terrain, whose server bot makes no more errors than {@code human}'s fewest. */
+    public static CourseRace onTerrain(String course, HumanBest human) {
+        return new CourseRace(course, OptionalInt.of(human.errors()));
+    }
 
     /** The server's ticks may be at most this many times the client's. */
     public static final double TIME_SLACK = 1.15;
@@ -181,7 +197,7 @@ public record CourseRace(String course) {
                 summary);
     }
 
-    private static void judged(
+    private void judged(
             Game game,
             boolean clientDone,
             boolean serverDone,
@@ -195,9 +211,16 @@ public record CourseRace(String course) {
         game.check(
                 serverDone && clientDone && serverTicks <= clientTicks * TIME_SLACK,
                 "the server bot takes no more than " + TIME_SLACK + " times the client's ticks: " + summary);
-        game.check(
-                serverErrors <= clientErrors + ERROR_SLACK,
-                "the server bot makes no more than " + ERROR_SLACK + " errors more than the client: " + summary);
+        if (errorsAtMost.isPresent()) {
+            game.check(
+                    serverErrors <= errorsAtMost.getAsInt(),
+                    "the server bot makes no more errors than the human's fewest, " + errorsAtMost.getAsInt() + ": "
+                            + summary);
+        } else {
+            game.check(
+                    serverErrors <= clientErrors + ERROR_SLACK,
+                    "the server bot makes no more than " + ERROR_SLACK + " errors more than the client: " + summary);
+        }
     }
 
     private static String line(CourseRun run, CourseErrors.Score score) {

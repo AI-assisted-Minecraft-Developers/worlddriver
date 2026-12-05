@@ -86,7 +86,7 @@ public final class ParkourPlace implements Controller {
         final BlockPos floor = edge.toPlace.get(0);
         final boolean placed = !hasPendingEdge(world, edge); // landing block is down
         final boolean grounded = p.onGround();
-        nav.totalTicks = 0;
+        nav.pauseBudgetToPlace(floor);
         nav.stuckTicks = 0; // owns this cell while leaping — not "stuck"
         if (++nav.actionTicks > ControlConfig.breakTimeoutTicks) {
             nav.error = "parkour-place stalled at " + CellText.of(dest);

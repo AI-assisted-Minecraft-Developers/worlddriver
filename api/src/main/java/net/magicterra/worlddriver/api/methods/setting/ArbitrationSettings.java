@@ -40,6 +40,16 @@ public record ArbitrationSettings(
         @Doc("Threat score a hostile must reach to trigger autoFight.") @Default("0.05") @Range(min = 0, max = 1)
         double autoFightThreatThreshold,
 
+        @Doc("Keep autoFight within autoFightRadius of this: an entity (a player name, an entity type id or an "
+                + "entity id) or a position, x,y,z in the Overworld or x,y,z,dimension. Mobs outside are left alone "
+                + "unless they are in reach, and an idle bot comes back to the anchor after the fight. Empty for no "
+                + "limit.")
+        @Default("")
+        String autoFightAnchor,
+
+        @Doc("Blocks from autoFightAnchor within which autoFight fights.") @Default("12") @Range(min = 3, max = 256)
+        double autoFightRadius,
+
         @Doc("Idle-only dusk shelter: when sky-exposed at dusk/night with no user task, dig a \"dig three, fill "
                 + "one\" bunker (DuskSecureChain, priority IDLE_SECURE=40). Enable for fully autonomous survival "
                 + "runs.")

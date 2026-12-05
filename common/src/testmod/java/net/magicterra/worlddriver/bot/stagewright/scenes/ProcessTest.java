@@ -24,6 +24,7 @@ import net.magicterra.worlddriver.bot.stagewright.kit.Staging;
 import net.magicterra.worlddriver.bot.stagewright.kit.Targets;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -478,6 +479,47 @@ class ProcessTest {
     }
 
     /**
+     * A goal only a pillar leads to, with an armour stand in the cell the first block goes in: no block ever lands, and
+     * the walk gives up instead of jumping there for good.
+     */
+    @Test
+    void serverPillarThatNeverRisesGivesUp(Game game, @Plot.Centered @Plot.Size(32) Plot plot, TestReporter reporter) {
+        Settings.pinUntimed(game).set(ALLOW_BREAK, false).set(ALLOW_PLACE, true).set(NAVIGATOR_DEBUG, false);
+        // A shaft one cell wide, open only at the top, onto the ledge the goal is on.
+        plot.fill(-2, 0, -2, 3, 5, 2, Blocks.BEDROCK);
+        plot.fill(-2, 6, -2, 3, 10, 2, Blocks.AIR);
+        plot.fill(0, 1, 0, 0, 5, 0, Blocks.AIR);
+        BlockPos goal = plot.at(2, 6, 0);
+        BlockPos feet = plot.at(0, 1, 0);
+        ArmorStand stand = game.onServer(s -> {
+            ServerLevel level = s.getLevel(plot.dimension());
+            ArmorStand e = new ArmorStand(level, feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5);
+            e.setNoGravity(true);
+            level.addFreshEntity(e);
+            return e;
+        });
+        game.afterTest(s -> stand.discard());
+        SceneBot bot = SceneBot.spawn(game, plot, 0, 1, 0);
+        game.runOnServer(s -> {
+            slot(bot.player(), 0, new ItemStack(Items.COBBLESTONE, 64));
+            bot.goTo(Targets.block(goal));
+            final int budget = 3000; // over twice navigatorTotalTickBudget (1200)
+            int ticks = 0;
+            while (bot.busy() && ticks < budget) {
+                bot.tick();
+                ticks++;
+            }
+            int left = bot.player().getInventory().getItem(0).getCount();
+            String end = ticks + " ticks, " + left + "/64 blocks left, " + pos(bot.player()) + ", "
+                    + bot.status().lastProcessEnd();
+            reporter.publishEntry("pillar", end);
+            assertEquals(64, left, "a block landed, so the pillar was not blocked: " + end);
+            assertTrue(!bot.busy(), "the walk did not give up: " + end);
+            assertTrue(ticks > 600, "the walk ended before its budget could matter: " + end);
+        });
+    }
+
+    /**
      * Per-goto forbidDig (NoBreak) against a solid wall = clean planner give-up (phase A), and the precision guard:
      * without forbidDig the bot digs through and reaches (phase B). The plug sits 6 CLEAR cells from the start, so the
      * best-effort partial is multi-node and the navigator WALKS it to the wall face, where wallDig can engage; the
@@ -676,8 +718,9 @@ class ProcessTest {
      *
      * <p>The "drop" is deterministic: an ItemEntity pre-placed 3 blocks BEYOND the zombie (x=9; within the sweep's
      * 8-block scan of the kill spot x=6, but a spot the pre-fix loop had no reason to ever visit — it fought at reach
-     * range and terminated in place), rather than the zombie's own RNG loot. PASS = the process finishes AND the drop
-     * was swept: picked up, or the bot finished standing at it.
+     * range and terminated in place). The zombie drops loot of its own at the kill spot, which lies nearer. PASS = the
+     * process finishes, that loot was picked up AND the far drop was swept: picked up, or the bot finished standing at
+     * it.
      */
     @Test
     void serverCombatCollectDrops(Game game, @Plot.Centered @Plot.Size(32) Plot plot) {
@@ -722,6 +765,11 @@ class ProcessTest {
                     killX = bot.player().getX();
                 }
                 endedAt = t;
+                // In step with the bot, as in a running world: an item counts down its pickup delay in its own tick.
+                for (ItemEntity item :
+                        level.getEntitiesOfClass(ItemEntity.class, Staging.entityBox(plot.at(0, 0, 0)))) {
+                    item.tick();
+                }
                 if (zombie.isAlive()) {
                     zombie.tick();
                     zombie.setPos(zombieAt.getX() + 0.5, zombieAt.getY(), zombieAt.getZ() + 0.5);
@@ -736,7 +784,9 @@ class ProcessTest {
             String diag = " [diag killedAt=" + killedAt + " endedAt=" + endedAt
                     + " sweepTicks=" + (killedAt >= 0 ? endedAt - killedAt : -1) + " killX=" + killX + " endPos="
                     + pos(fp)
-                    + " dropAlive=" + (drop != null && drop.isAlive()) + END + status.lastProcessEnd()
+                    + " dropAlive=" + (drop != null && drop.isAlive())
+                    + " items=" + level.getEntitiesOfClass(ItemEntity.class, Staging.entityBox(plot.at(0, 0, 0)))
+                    + END + status.lastProcessEnd()
                     + " goal=" + status.slots().combat().goal().orElse(null) + CLOSE_BRACKET;
             assertFalse(zombie.isAlive(), "collectDrops rig: zombie not killed: hp=" + zombie.getHealth() + diag);
             assertFalse(status.busy(), "collectDrops: combat did not finish and go idle" + diag);
@@ -744,12 +794,19 @@ class ProcessTest {
                     pickedUp || distToDrop <= 2.0,
                     "collectDrops: drop NOT swept — bot ended " + distToDrop
                             + " blocks from the drop (pre-fix behaviour: terminate at the kill spot)" + diag);
+            assertTrue(
+                    fp.getInventory().countItem(Items.BEEF) > 0,
+                    "collectDrops: the loot at the kill spot was not picked up" + diag);
         });
     }
 
     /** Add a still, knockback-proof zombie and a floating porkchop drop 3 blocks beyond it; their entity ids. */
     private static int[] spawnZombieAndDrop(ServerLevel level, BlockPos zombieAt, BlockPos dropAt) {
         Zombie zombie = new Zombie(level);
+        // Loot that always falls, where a zombie's own is a roll: the sweep has to take it up and still go on.
+        CompoundTag tag = zombie.saveWithoutId(new CompoundTag());
+        tag.putString("DeathLootTable", "minecraft:entities/cow");
+        zombie.load(tag);
         zombie.setPos(zombieAt.getX() + 0.5, zombieAt.getY(), zombieAt.getZ() + 0.5);
         zombie.setNoAi(true);
         zombie.setPersistenceRequired();

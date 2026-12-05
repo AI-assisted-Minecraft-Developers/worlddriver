@@ -14,16 +14,17 @@ import net.minecraft.world.phys.Vec3;
  * over heal over eat. Creepers are NOT shielded (the blast goes through) — those are the PanicChain's job, so this
  * skips them.
  *
- * <p>Holds the use intent while raised; a shield in the offhand raises even with a weapon in the main hand, otherwise
- * we select a hotbar shield first.
+ * <p>Holds the use intent while raised. A shield in the offhand raises even with a weapon in the main hand, so a hotbar
+ * shield goes to an empty offhand first. Only outside a fight is it held in the main hand instead: a fight takes its
+ * weapon back every tick, and each change of item restarts the attack cooldown, so it would neither block nor hit.
  */
 public final class AutoShield {
     private boolean raising;
 
-    /** True when there's something worth blocking AND a shield to block with. */
-    public boolean wants(Body body, ThreatScanner.Scan scan) {
+    /** True when there's something worth blocking AND a shield to block with, {@code fighting} or not. */
+    public boolean wants(Body body, ThreatScanner.Scan scan, boolean fighting) {
         Player p = body.asPlayer();
-        if (p == null || body.equipment().isEmpty() || !hasShield(p)) {
+        if (p == null || body.equipment().isEmpty() || !hasShield(body, p, fighting)) {
             return false;
         }
         return focus(scan) != null;
@@ -61,8 +62,8 @@ public final class AutoShield {
         if (at != null) {
             faceTowards(p, at);
         }
-        // Shield in offhand raises regardless of main hand; otherwise hold one.
-        if (!p.getInventory().offhand.get(0).is(Items.SHIELD)) {
+        if (!OffhandShield.held(p)
+                && !(canTake(body, p) && OffhandShield.take(p, body.menus().orElseThrow()))) {
             hands.holdItem(Items.SHIELD);
         }
         hands.commandUseItem(true);
@@ -77,8 +78,14 @@ public final class AutoShield {
         }
     }
 
-    private boolean hasShield(Player p) {
-        return p.getInventory().offhand.get(0).is(Items.SHIELD) || Hotbar.slotOf(p, Items.SHIELD) >= 0;
+    private static boolean hasShield(Body body, Player p, boolean fighting) {
+        return OffhandShield.held(p) || Hotbar.slotOf(p, Items.SHIELD) >= 0 && (!fighting || canTake(body, p));
+    }
+
+    /** Whether a shield can go to the offhand now: it is empty, and no open menu would race the click. */
+    private static boolean canTake(Body body, Player p) {
+        return p.getOffhandItem().isEmpty()
+                && body.menus().map(m -> !m.menuOpen()).orElse(false);
     }
 
     private void faceTowards(Player p, Vec3 at) {

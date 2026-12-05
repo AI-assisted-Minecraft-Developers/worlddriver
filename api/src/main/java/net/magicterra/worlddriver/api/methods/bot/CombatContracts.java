@@ -19,6 +19,7 @@ import net.magicterra.worlddriver.api.schema.WireName;
 import net.magicterra.worlddriver.api.schema.annotation.Default;
 import net.magicterra.worlddriver.api.schema.annotation.Doc;
 import net.magicterra.worlddriver.api.schema.annotation.Named;
+import net.magicterra.worlddriver.api.schema.annotation.Range;
 import net.magicterra.worlddriver.api.schema.annotation.Tag;
 import net.magicterra.worlddriver.api.schema.annotation.Variant;
 
@@ -80,6 +81,12 @@ public final class CombatContracts {
     @Variant("entityType")
     public record FoeType(@ResourceId String type) implements Foe {}
 
+    /** Keep the fight within {@code radius} blocks of an anchor. */
+    @Named("CombatLeash")
+    public record Leash(
+            RouteContracts.LeashAnchor anchor,
+            @Range(min = 3, max = 256) double radius) {}
+
     /** Parameters of {@code mc.bot.combat}; {@code target} is required for {@code kill} and refused otherwise. */
     @Named("CombatParams")
     public record Params(
@@ -92,8 +99,17 @@ public final class CombatContracts {
             @Default("false")
             boolean force,
 
+            @Doc("Leave mobs outside it alone unless they are in reach, and come back to the anchor at the end.")
+            Optional<Leash> leash,
+
             @Default("0") @AwaitMs int awaitMs)
             implements SelfChecked {
+
+        /** A fight with no leash. */
+        public Params(String bot, Mode mode, Optional<Foe> target, boolean force, int awaitMs) {
+            this(bot, mode, target, force, Optional.empty(), awaitMs);
+        }
+
         @Override
         public void check(DecodeContext at) {
             if (mode == Mode.KILL && target.isEmpty()) {

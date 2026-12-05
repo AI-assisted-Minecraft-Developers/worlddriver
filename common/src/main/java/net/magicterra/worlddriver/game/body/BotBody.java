@@ -73,6 +73,10 @@ public final class BotBody extends ServerPlayer {
     /** Moved only by the steps it is given, never at the end of a server tick. */
     private boolean handTicked;
 
+    /** Where this update's own movement began: its start, or where a teleport during it put the player. */
+    @SuppressWarnings("PMD.SingularField") // teleported() writes it while update() is running
+    private Vec3 movedFrom = Vec3.ZERO;
+
     /** This step's movement input, as a client's {@code Input} holds it before any scaling. */
     private float moveLeft;
 
@@ -228,6 +232,14 @@ public final class BotBody extends ServerPlayer {
     }
 
     /**
+     * The server has teleported this player. A client's move packets never span a teleport, so one down, from a mod's
+     * player tick event say, is no fall.
+     */
+    void teleported() {
+        movedFrom = position();
+    }
+
+    /**
      * The end of a server tick, after the drivers: this tick's update with no input, unless a driver stepped the player
      * this tick or it is hand ticked.
      */
@@ -285,13 +297,11 @@ public final class BotBody extends ServerPlayer {
             tickCount++;
         }
         levelTicked = false;
-        double x0 = getX();
-        double y0 = getY();
-        double z0 = getZ();
+        movedFrom = position();
         final boolean wasFallFlying = isFallFlying(); // read before the tick changes it
         super.tick();
         doTick();
-        Vec3 moved = new Vec3(getX() - x0, getY() - y0, getZ() - z0);
+        Vec3 moved = position().subtract(movedFrom);
         doCheckFallDamage(moved.x, moved.y, moved.z, onGround());
         setKnownMovement(moved);
         if (moved.y > 0) {

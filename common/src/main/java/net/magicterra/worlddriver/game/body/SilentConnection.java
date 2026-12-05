@@ -15,6 +15,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.ClientboundDisconnectPacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.TickTask;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
@@ -102,6 +103,12 @@ final class SilentConnection extends Connection {
         if (packet instanceof ClientboundDisconnectPacket disconnect) {
             leaving = disconnect.reason();
             told = true;
+        }
+        // Every teleport ends in this packet, sent once the player has been moved.
+        if (packet instanceof ClientboundPlayerPositionPacket
+                && inbound instanceof ServerGamePacketListenerImpl game
+                && game.player instanceof BotBody bot) {
+            bot.teleported();
         }
         inbox.receive(packet);
     }

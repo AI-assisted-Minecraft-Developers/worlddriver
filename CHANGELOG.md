@@ -28,9 +28,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   version it speaks and the client decide; a client that asks for a newer version and can also speak this one, such as
   the Python SDK's, could not connect at all.
 - **A walk to a goal it cannot reach gives up even when it keeps digging.** Every block broken or placed cleared the
-  no-progress budget (`navigatorTotalTickBudget`, 60 seconds), so a walk that swam back and forth and dug now and then
-  stayed busy for as long as it was left to. Digging now only pauses the budget, as it already did while a block is
-  being broken.
+  no-progress budget (`navigatorTotalTickBudget`, 60 seconds), and so did pillaring up and climbing out of water, so a
+  walk that swam back and forth and dug now and then stayed busy for as long as it was left to. They now only pause the
+  budget, and placing at one cell does so for up to a second.
+- **`autoShield` no longer takes the weapon out of the hand in a fight.** With the shield on the hotbar it held it in
+  the main hand, the fight took the sword back, and every change restarted the attack cooldown, so the bot neither
+  blocked nor hit. The shield now goes to the offhand when that is empty; with something else there, the reflex stands
+  aside during a fight and takes the main hand only outside one or on a retreat from it.
+- **`mc.bot.equip` and `autoEquip` put a shield in an empty offhand.** They equipped armour and a weapon and left the
+  shield in the bag; `armorOnly` still does. The reply's `loadout` names the `offHand`.
+- **`player.death` also comes with `doImmediateRespawn` on.** It was read off the death screen, which that game rule
+  skips, so the event never came and the bot went on after the respawn with what it was doing when it died. Both now
+  follow the server's own notice of the death, which carries the message too.
+- **A server bot teleported down during its own tick is not hurt.** A mod that did so from a player tick event had the
+  whole drop counted as a fall, which killed the bot where a connected player would be unharmed.
+- **A walk that ends beside a drop stops there.** The walk ended as soon as the feet were in the goal cell, in the air
+  and at a sprint too, so a bot that jumped down onto the last cell of a platform ran on over its edge. A body that
+  would come to rest where it falls more than three blocks is now braked before the walk ends; a via point is still run
+  through.
+- **`autoRetreat` no longer stops beside a mob that is still after an idle bot.** Three seconds without a hit ended the
+  retreat of a bot with enough health, wherever the mob was, so a bot with nothing to do stood still until it was hit
+  again. It now goes on until no hostile is near, or until ten seconds have passed since both the retreat began and
+  the last hit, so a mob that cannot reach the bot does not keep it running; with a task or a fight waiting it goes
+  back to that as before.
+- **A fight can be kept near a place or an entity.** `mc.bot.combat` takes a `leash` with a route leash's anchor and a
+  radius, and `autoFight` the settings `autoFightAnchor` and `autoFightRadius`. Mobs outside are left alone unless they
+  are in reach, a chase that leads out is dropped, and the bot walks back to the anchor when the fight is over;
+  `autoFight` does so only if the fight began inside and no task is waiting.
 
 ## 2026-12-02
 

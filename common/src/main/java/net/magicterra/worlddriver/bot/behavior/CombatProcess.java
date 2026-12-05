@@ -65,6 +65,8 @@ import net.minecraft.world.phys.Vec3;
  * crit, steps back from a mob inside its strike distance, holds an off-hand shield between swings, and outruns or
  * braces against a fusing creeper (each behind its own {@code combat*} setting); ranged (bow/crossbow in hand) keeps
  * {@link BehaviorConfig#kiteDistance}, drawing and releasing at full charge.
+ *
+ * <p>With a {@link FightArea} the fight stays in it, and ends back at its anchor.
  */
 public final class CombatProcess implements BotProcess, Navigating {
 
@@ -91,6 +93,12 @@ public final class CombatProcess implements BotProcess, Navigating {
      * task must resume).
      */
     private static final int COLLECT_BUDGET_TICKS = 100;
+
+    /** The way back to a leash's anchor may take this many ticks a block, about twice a walk's. */
+    private static final double HOME_TICKS_PER_BLOCK = 10.0;
+
+    /** Outside the area the way back may take this many times as long, for a detour or a dig. */
+    private static final int OUTSIDE_BUDGETS = 4;
 
     /** A nearer hostile takes the lock from the locked one when it is this much nearer ({@code combatNearestFirst}). */
     private static final double NEARER_BY = 1.5;
@@ -293,6 +301,20 @@ public final class CombatProcess implements BotProcess, Navigating {
 
     private final String targetType; // KILL by entity type id (nullable)
 
+    private final FightArea area; // where the fight stays, or null for anywhere
+
+    private Goal homeGoal; // the way back under way, or null
+
+    private int homeTicks;
+
+    private double homeBudget; // ticks the way back may take once inside the area; OUTSIDE_BUDGETS of them in all
+
+    private boolean fightOn = true; // false: take no target, only come back
+
+    private boolean skippedOfType; // the last look for targetType left one alone for the area's sake
+
+    private boolean drawing; // this process holds the use intent for a bow
+
     private final Navigator navigator = new Navigator(NavigatorSettings.named("combat"));
 
     private Integer lockedId;
@@ -391,11 +413,30 @@ public final class CombatProcess implements BotProcess, Navigating {
         return navigator;
     }
 
-    /** Creates a fight in {@code mode} against the entity {@code targetId} or the type {@code targetType}. */
-    public CombatProcess(Mode mode, Integer targetId, String targetType) {
+    /**
+     * Creates a fight in {@code mode} against the entity {@code targetId} or the type {@code targetType}, kept in
+     * {@code area} unless that is null.
+     */
+    public CombatProcess(Mode mode, Integer targetId, String targetType, FightArea area) {
+        this.area = area;
         this.mode = mode;
         this.targetId = targetId;
         this.targetType = targetType;
+    }
+
+    /** Where the fight stays, or null for anywhere. */
+    public FightArea area() {
+        return area;
+    }
+
+    /** Whether the fight is with {@code e} now. */
+    public boolean isWith(Entity e) {
+        return lockedId != null && lockedId == e.getId();
+    }
+
+    /** Whether the fight may take targets; without, it only walks back to its area's anchor. */
+    public void fightOn(boolean on) {
+        fightOn = on;
     }
 
     @Override
@@ -443,29 +484,15 @@ public final class CombatProcess implements BotProcess, Navigating {
         noteContact(p);
         noteSlow(p);
 
+        if (area != null) {
+            area.update(p);
+        }
         Entity target = acquireTarget(p, st);
         if (target == null) {
-            shield(false);
-            if (!tickBook.isEmpty()) {
-                LOG.info("[combat] fight over after {} ticks: {}", ticks, tickBook);
-                tickBook.clear();
-            }
-            // KILL: target dead/gone → mission complete. ENGAGE/DEFEND: area clear.
-            // Before terminating, sweep the drops: melee kites away from the kill
-            // spot, so the loot (meat, rotten flesh) lands blocks behind us and a
-            // "successful" hunt puts nothing in the inventory (live 01:32: six
-            // kills, one porkchop banked). KILL/ENGAGE only end with the area
-            // clear, so the walk-back is safe; DEFEND stays snappy — it exists to
-            // get back to the suspended task, not to loot.
-            if (mode != Mode.DEFEND
-                    && lastTargetPos != null
-                    && BehaviorConfig.combatCollectDrops
-                    && !collectSweep(a, p, w, st)) {
-                return false;
-            }
-            cleanup(a);
-            return true;
+            return wrapUp(a, p, w, st);
         }
+        homeGoal = null;
+        homeTicks = 0;
         lastTargetPos = target.blockPosition();
 
         double dist = Math.sqrt(p.distanceToSqr(target));
@@ -477,6 +504,43 @@ public final class CombatProcess implements BotProcess, Navigating {
         }
         book(phase);
         return false;
+    }
+
+    /**
+     * A tick with nothing to fight: the drops, then the way back to the leash's anchor. True when the fight is over.
+     */
+    private boolean wrapUp(Body a, Player p, WorldView w, BotState st) {
+        shield(false);
+        if (drawing) {
+            equipment.commandUseItem(false); // a drawn bow slows the walk to a crawl
+            drawing = false;
+        }
+        if (!tickBook.isEmpty()) {
+            LOG.info("[combat] fight over after {} ticks: {}", ticks, tickBook);
+            tickBook.clear();
+        }
+        // KILL: target dead/gone → mission complete. ENGAGE/DEFEND: area clear.
+        // Before terminating, sweep the drops: melee kites away from the kill
+        // spot, so the loot (meat, rotten flesh) lands blocks behind us and a
+        // "successful" hunt puts nothing in the inventory (live 01:32: six
+        // kills, one porkchop banked). KILL/ENGAGE only end with the area
+        // clear, so the walk-back is safe; DEFEND stays snappy — it exists to
+        // get back to the suspended task, not to loot.
+        if (mode != Mode.DEFEND
+                && lastTargetPos != null
+                && BehaviorConfig.combatCollectDrops
+                && !collectSweep(a, p, w, st)) {
+            homeGoal = null; // the sweep took the navigator
+            return false;
+        }
+        if (area != null) {
+            if (!comeBack(a, p, w)) {
+                return false;
+            }
+            failure = leashFailure(p);
+        }
+        cleanup(a);
+        return true;
     }
 
     /**
@@ -628,6 +692,20 @@ public final class CombatProcess implements BotProcess, Navigating {
 
     private Entity acquireTarget(Player p, BotState st) {
         Level lvl = p.level();
+        if (area != null && lockedId != null) {
+            Entity locked = lvl.getEntity(lockedId);
+            boolean out = locked != null && locked.isAlive() && !area.allows(p, locked, true);
+            if (out && approaching) {
+                area.leftOnTheWay(p, locked);
+            }
+            if (out || locked != null && locked.isAlive() && !fightOn) {
+                lastTargetPos = null; // nothing fell there, and the way there may lead out
+                lockedId = null;
+                lostTicks = 0;
+                lockWasAlive = false;
+                swingsOnTarget = 0;
+            }
+        }
         // Honour an existing lock to avoid per-tick target thrash.
         if (lockedId != null) {
             Entity locked = lvl.getEntity(lockedId);
@@ -638,9 +716,12 @@ public final class CombatProcess implements BotProcess, Navigating {
                 // one about to hit it: the bot ran past the first zombie to reach a skeleton, took the zombie's
                 // hit on the way, and fought the whole pack in the skeleton's corner. The margin keeps two mobs at
                 // about the same distance from trading the lock every tick.
-                Entity nearer = nearestFirst() ? nearestThreat(scanFor(p)) : null;
+                Entity nearer = nearestFirst() ? nearestThreat(p, scanFor(p)) : null;
                 if (nearer != null && nearer != locked && p.distanceTo(nearer) + NEARER_BY < p.distanceTo(locked)) {
                     lockedId = nearer.getId();
+                    if (area != null) {
+                        area.begin();
+                    }
                     swingsOnTarget = 0;
                     heldForSprintStop = false;
                     return nearer;
@@ -656,6 +737,9 @@ public final class CombatProcess implements BotProcess, Navigating {
             boolean dead = (locked == null) || !locked.isAlive();
             boolean died = locked != null && !locked.isAlive();
             if (died && lockWasAlive) {
+                if (area != null) {
+                    area.killed();
+                }
                 st.combatKills++;
                 LOG.info(
                         "[combat] killed {} with {} swings at tick {}; ticks so far {}",
@@ -674,9 +758,12 @@ public final class CombatProcess implements BotProcess, Navigating {
             lostTicks = 0;
             lockWasAlive = false;
         }
-        Entity next = pick(p);
+        Entity next = fightOn ? pick(p) : null;
         if (next != null) {
             lockedId = next.getId();
+            if (area != null) {
+                area.begin();
+            }
             // A swing held for a target the fight left without hitting is not this target's.
             heldForSprintStop = false;
             lockWasAlive = true;
@@ -698,17 +785,17 @@ public final class CombatProcess implements BotProcess, Navigating {
         if (mode == Mode.KILL) {
             if (targetId != null) {
                 Entity e = p.level().getEntity(targetId);
-                return e != null && e.isAlive() && e != p ? e : null;
+                return e != null && e.isAlive() && e != p && allowed(p, e) ? e : null;
             }
             return nearestOfType(p);
         }
-        Entity next = pickFrom(scanFor(p));
+        Entity next = pickFrom(p, scanFor(p));
         if (next == null && mode == Mode.ENGAGE && BehaviorConfig.combatEngageFullRange && p.level().isClientSide) {
             // On a client the shared scan is the threat watch's, which reaches only as far as the reflexes
             // look, while a server engage scans out to SCAN_RADIUS: a client engage called the area clear with
             // a creeper or spider 25 to 32 blocks off, and the mob was still there when the order ended. Look
             // as far as a server does before giving up.
-            next = pickFrom(ThreatScanner.compute(p.level(), p, (int) SCAN_RADIUS));
+            next = pickFrom(p, ThreatScanner.compute(p.level(), p, (int) SCAN_RADIUS));
             if (next != null) {
                 LOG.info(
                         "[combat] past the watch: {} at {} blocks",
@@ -719,9 +806,14 @@ public final class CombatProcess implements BotProcess, Navigating {
         return next;
     }
 
-    private Entity pickFrom(ThreatScanner.Scan scan) {
+    /** Whether the fight may take {@code e} up as its target. */
+    private boolean allowed(Player p, Entity e) {
+        return area == null || area.allows(p, e, false);
+    }
+
+    private Entity pickFrom(Player p, ThreatScanner.Scan scan) {
         if (nearestFirst()) {
-            return nearestThreat(scan);
+            return nearestThreat(p, scan);
         }
         // ENGAGE / DEFEND read the threat scan (highest score first).
         for (ThreatScanner.Threat t : scan.threats()) {
@@ -729,6 +821,7 @@ public final class CombatProcess implements BotProcess, Navigating {
             // The first live threat in score order that DEFEND finds pressing is the pick.
             if (e != null
                     && e.isAlive()
+                    && allowed(p, e)
                     && (mode != Mode.DEFEND || (t.facingMe() && t.canSeeMe() && t.distance() <= DEFEND_RANGE))) {
                 return e;
             }
@@ -746,14 +839,14 @@ public final class CombatProcess implements BotProcess, Navigating {
      * mobs the bot is fighting, so its blast does the killing once the bot has stepped out — three of the human's six
      * kills came that way. Hitting it first only knocks it back and spends three swings on what the fuse does free.
      */
-    private Entity nearestThreat(ThreatScanner.Scan scan) {
+    private Entity nearestThreat(Player p, ThreatScanner.Scan scan) {
         Entity best = null;
         double bestD = Double.MAX_VALUE;
         Entity creeper = null;
         double creeperD = Double.MAX_VALUE;
         for (ThreatScanner.Threat t : scan.threats()) {
             Entity e = t.entity();
-            if (e == null || !e.isAlive()) {
+            if (e == null || !e.isAlive() || !allowed(p, e)) {
                 continue;
             }
             if (BehaviorConfig.combatCreeperLast && e instanceof Creeper) {
@@ -772,12 +865,17 @@ public final class CombatProcess implements BotProcess, Navigating {
     private Entity nearestOfType(Player p) {
         Entity best = null;
         double bestD = SCAN_RADIUS * SCAN_RADIUS;
+        skippedOfType = false;
         AABB box = p.getBoundingBox().inflate(SCAN_RADIUS);
         for (Entity e : p.level().getEntities(p, box, x -> true)) {
             if (e == p || !e.isAlive()) {
                 continue;
             }
             if (!matchesType(e)) {
+                continue;
+            }
+            if (!allowed(p, e)) {
+                skippedOfType = true;
                 continue;
             }
             double d = e.distanceToSqr(p);
@@ -2023,6 +2121,7 @@ public final class CombatProcess implements BotProcess, Navigating {
         } else {
             equipment.commandUseItem(true);
         }
+        drawing = true;
     }
 
     private static boolean isRanged(Player p) {
@@ -2038,7 +2137,7 @@ public final class CombatProcess implements BotProcess, Navigating {
      * out (unreachable drop — never wedge the suspended user task).
      */
     private boolean collectSweep(Body a, Player p, WorldView w, BotState st) {
-        if (++collectTicks > COLLECT_BUDGET_TICKS) {
+        if (++collectTicks > COLLECT_BUDGET_TICKS || area != null && !area.holds(p)) {
             return true;
         }
         AABB box = new AABB(lastTargetPos).inflate(COLLECT_RADIUS);
@@ -2048,7 +2147,7 @@ public final class CombatProcess implements BotProcess, Navigating {
             // NOTE: items with pickup delay still count — a just-dropped stack's
             // ~10-tick delay expires while we walk to it; skipping delayed items
             // would end the sweep instantly on the very drops we came for.
-            if (!ie.isAlive()) {
+            if (!ie.isAlive() || (area != null && !area.holds(ie))) {
                 continue;
             }
             double d = ie.distanceToSqr(p);
@@ -2102,6 +2201,52 @@ public final class CombatProcess implements BotProcess, Navigating {
             lastGoalBlock = null;
         }
         return false;
+    }
+
+    // === the leash ===========================================================
+
+    /**
+     * Walk back to the area's anchor. Returns {@code true} when done: there, with no way there, or near enough when the
+     * way takes longer than the budget.
+     */
+    private boolean comeBack(Body a, Player p, WorldView w) {
+        Goal home = area.home();
+        if (home == null
+                || home.reached(p.blockPosition())
+                // An anchor that keeps moving off re-aims the navigator every block, which clears its own budget.
+                || homeGoal != null && ++homeTicks > homeBudget * (area.holds(p) ? 1 : OUTSIDE_BUDGETS)) {
+            return true;
+        }
+        phase = "return";
+        if (homeGoal == null) {
+            navigator.start(home);
+            homeTicks = 0;
+            homeBudget = COLLECT_BUDGET_TICKS + HOME_TICKS_PER_BLOCK * area.distance(p);
+            // The next approach is a new pursuit.
+            lastQuarryId = -1;
+            lastGoalBlock = null;
+        } else if (!homeGoal.equals(home)) {
+            navigator.retarget(home);
+        }
+        homeGoal = home;
+        return navigator.tick(a, w) != Locomotor.Status.MOVING;
+    }
+
+    /** What the leash kept the fight from, or null when it ended as ordered. */
+    private String leashFailure(Player p) {
+        if (!area.known()) {
+            return "the leash's anchor was not found";
+        }
+        Entity e = targetId == null ? null : p.level().getEntity(targetId);
+        boolean alive = e != null && e.isAlive();
+        if (alive && !area.holds(e) || skippedOfType && !area.killedOne()) {
+            return "the target is outside the leash";
+        }
+        boolean back = area.holds(p) || area.home().reached(p.blockPosition());
+        if (!back) {
+            return "found no way back to the leash's anchor";
+        }
+        return alive ? "the way to the target leads out of the leash" : null;
     }
 
     // === helpers =============================================================

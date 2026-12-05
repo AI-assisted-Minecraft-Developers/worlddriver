@@ -403,11 +403,9 @@ public final class ClientBot implements BotApi {
         // Before any early return below: only a tick that reaches LookController.apply has a turn to draw.
         net.magicterra.worlddriver.game.body.LookController.beginTick();
         applyTakeoverPolicies(mc);
-        // Death detection must run BEFORE autoRespawn: autoRespawn dismisses the
-        // DeathScreen (setScreen(null)), and the screen is the only client-side
-        // carrier of the SPECIFIC cause of death (slain by X / drowned / blown
-        // up). Read it on the screen's rising edge, emit player.death + cancel
-        // active processes, THEN let autoRespawn skip past.
+        // Death detection must run BEFORE autoRespawn, which dismisses the DeathScreen:
+        // for a player that joined dead, that screen is the only sign of the death.
+        // Emit player.death + cancel active processes, THEN let autoRespawn skip past.
         eventDetector.detectDeath(mc, () -> brain.onDeath(body()));
         // autoRespawn fires even when level/player is in the dying transition —
         // DeathScreen shows briefly with mc.player still alive but at 0 HP, and
