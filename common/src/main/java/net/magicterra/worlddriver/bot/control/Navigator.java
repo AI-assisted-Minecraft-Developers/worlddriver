@@ -159,6 +159,12 @@ public final class Navigator implements Locomotor {
 
     public int actionTicks; // ticks spent on the current break/place edge
 
+    /**
+     * Ticks in a row this walk has gone on to brake its body short of an edge; see
+     * {@link net.magicterra.worlddriver.bot.control.act.Landing}.
+     */
+    public int brakeTicks;
+
     /** The controllers, each holding its own state; the phases read some of it through these fields. */
     public final WaterClimb waterClimb = new WaterClimb();
 
