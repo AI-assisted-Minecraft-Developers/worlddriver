@@ -391,6 +391,9 @@ public final class Navigator implements Locomotor {
         }
         route.restart();
         totalTicks = 0;
+        // Per walk, not per plan: a walk that keeps re-planning at the same cell gets its pause there once.
+        placingAt = null;
+        placingTicks = 0;
         safety.guardPlugCell = null; // plug arming is per-journey; a stale cell must not pre-arm the next goal
         safety.guardPlugFires = 0;
         // The pin itself is kept: it is about the lip the bot stands at, not the goal, and releasing a
