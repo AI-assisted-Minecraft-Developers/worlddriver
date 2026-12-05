@@ -661,6 +661,9 @@ The cave cannot be copied, so there the two take turns: for each wave the cave i
 cave is restored and the server bot runs the same wave. The server bot passes when it finishes in no more than 1.15
 times the client's ticks with no more than two errors more (medians on the combat courses), both scored by
 `kit/CourseErrors`. Cross-country races in the scene `wd.crossCountryRace`, a copy of `wd.crossCountryCourse`.
+There the server bot's errors are held to the human's fewest instead of the client's: the two bots plan their own
+lines through the trees, and most of their bumps are scrapes along a trunk or a block face that one line takes and the
+other misses.
 
 - **Settings**: this build's shipped defaults with the course's `botSettings` on top, not the test baseline.
 - **Clock**: server ticks from the order to the sample that sees the goal; the human's best seconds are counted at 20
