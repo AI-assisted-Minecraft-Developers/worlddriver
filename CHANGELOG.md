@@ -48,7 +48,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   through.
 - **`autoRetreat` no longer stops beside a mob that is still after an idle bot.** Three seconds without a hit ended the
   retreat of a bot with enough health, wherever the mob was, so a bot with nothing to do stood still until it was hit
-  again. It now goes on until no hostile is near; with a task or a fight waiting it goes back to that as before.
+  again. It now goes on until no hostile is near, or until ten seconds have passed since both the retreat began and
+  the last hit, so a mob that cannot reach the bot does not keep it running; with a task or a fight waiting it goes
+  back to that as before.
 - **A fight can be kept near a place or an entity.** `mc.bot.combat` takes a `leash` with a route leash's anchor and a
   radius, and `autoFight` the settings `autoFightAnchor` and `autoFightRadius`. Mobs outside are left alone unless they
   are in reach, a chase that leads out is dropped, and the bot walks back to the anchor when the fight is over;
