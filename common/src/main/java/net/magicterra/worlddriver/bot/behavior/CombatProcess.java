@@ -2238,11 +2238,15 @@ public final class CombatProcess implements BotProcess, Navigating {
             return "the leash's anchor was not found";
         }
         Entity e = targetId == null ? null : p.level().getEntity(targetId);
-        if (e != null && e.isAlive() || skippedOfType && !area.killedOne()) {
+        boolean alive = e != null && e.isAlive();
+        if (alive && !area.holds(e) || skippedOfType && !area.killedOne()) {
             return "the target is outside the leash";
         }
         boolean back = area.holds(p) || area.home().reached(p.blockPosition());
-        return back ? null : "found no way back to the leash's anchor";
+        if (!back) {
+            return "found no way back to the leash's anchor";
+        }
+        return alive ? "the way to the target leads out of the leash" : null;
     }
 
     // === helpers =============================================================
