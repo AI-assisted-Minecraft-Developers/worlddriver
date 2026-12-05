@@ -319,7 +319,9 @@ public final class CourseErrors {
             while (j < n && rows.get(j).collided()) {
                 j++;
             }
-            boolean brief = rows.get(Math.min(j, n - 1)).tick() - r.tick() <= GRAZE_TICKS;
+            // Up to a tick past the last sample in contact, not to the next sample: a race samples two bodies and a
+            // busy server lets several ticks pass between samples, which would turn a step's graze into a bump.
+            boolean brief = rows.get(j - 1).tick() + 1 - r.tick() <= GRAZE_TICKS;
             boolean climbed = false;
             for (int k = i; floor != null && k < n && rows.get(k).tick() - r.tick() <= GRAZE_CLIMB_TICKS; k++) {
                 climbed |= rows.get(k).onGround() && rows.get(k).y() >= floor + GRAZE_RISE;

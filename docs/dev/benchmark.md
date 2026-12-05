@@ -40,6 +40,10 @@ climbed the step anyway. A sprinting jump up a staircase touches each riser this
 much as the bot's, and loses no time doing it. Grazes are printed in their own column and are not
 errors.
 
+A contact lasts from its first sample to one sample period past its last, so a recording that
+missed some ticks does not stretch a contact to the next sample it has. At 20 Hz this is the time to
+the first sample without the contact.
+
 A climb is going up or down a ladder or a vine, or pillaring. The body hardly moves sideways, and
 on a ladder it presses into the wall the whole way, because that is how a ladder is climbed. Two
 tests tell it apart from a stuck body jumping in place:
