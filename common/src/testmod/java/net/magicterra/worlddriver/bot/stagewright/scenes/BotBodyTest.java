@@ -22,6 +22,8 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -82,6 +84,44 @@ class BotBodyTest {
         assertTrue(
                 game.onServerHolds(s -> s.getPlayerList().getPlayer(dead.getUUID()) == dead),
                 "a dead bot stays on the player list, as a player stays on the death screen");
+    }
+
+    /** A teleport down during the player's own tick, as a mod's tick event makes one, is not a fall. */
+    @Test
+    void botTeleportedDownDuringItsTickIsNotHurt(Game game, @Plot.Centered @Plot.Size(32) Plot plot) {
+        Settings.pin(game);
+        SceneArena.buildFloor(plot, 0, 0, 0);
+        plot.fill(0, 12, 0, 0, 12, 0, Blocks.STONE);
+        SceneBot bot = SceneBot.spawn(game, plot.at(0, 13, 0));
+        bot.step(61);
+        BlockPos ground = plot.at(0, 1, 0);
+        game.runOnServer(s -> {
+            ServerPlayer p = bot.player();
+            // The player's tick updates its open menu, which is a call from inside that tick on either loader.
+            p.containerMenu = new AbstractContainerMenu(null, 0) {
+                @Override
+                public void broadcastChanges() {
+                    p.containerMenu = p.inventoryMenu;
+                    // Just above the ground: a tick that ends standing adds nothing to the fall distance.
+                    p.teleportTo(ground.getX() + 0.5, ground.getY() + 0.5, ground.getZ() + 0.5);
+                }
+
+                @Override
+                public ItemStack quickMoveStack(Player player, int slot) {
+                    return ItemStack.EMPTY;
+                }
+
+                @Override
+                public boolean stillValid(Player player) {
+                    return true;
+                }
+            };
+        });
+        bot.step(20);
+        game.runOnServer(s -> {
+            assertEquals(ground, bot.player().blockPosition(), "the bot was not teleported to the ground");
+            assertEquals(20.0F, bot.player().getHealth(), "the teleport hurt the bot as a fall");
+        });
     }
 
     @Test

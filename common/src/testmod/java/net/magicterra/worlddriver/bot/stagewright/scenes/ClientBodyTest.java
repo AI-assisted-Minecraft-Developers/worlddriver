@@ -1,7 +1,9 @@
 package net.magicterra.worlddriver.bot.stagewright.scenes;
 
+import java.util.List;
 import net.magicterra.stagewright.test.Client;
 import net.magicterra.stagewright.test.Game;
+import net.magicterra.stagewright.test.Locks;
 import net.magicterra.stagewright.test.Player;
 import net.magicterra.stagewright.test.Plot;
 import net.magicterra.stagewright.test.Requires;
@@ -10,6 +12,8 @@ import net.magicterra.worlddriver.api.game.Positions;
 import net.magicterra.worlddriver.api.methods.bot.GotoContracts;
 import net.magicterra.worlddriver.api.methods.control.ControlContracts.CancelParams;
 import net.magicterra.worlddriver.api.methods.control.ControlContracts.StatusParams;
+import net.magicterra.worlddriver.api.methods.event.EventBlockingApi;
+import net.magicterra.worlddriver.api.methods.event.EventContracts;
 import net.magicterra.worlddriver.api.methods.shared.Responses.Accepted;
 import net.magicterra.worlddriver.api.methods.shared.Responses.ActionResponse;
 import net.magicterra.worlddriver.api.methods.shared.Responses.ImmediateResponse;
@@ -22,6 +26,7 @@ import net.minecraft.network.protocol.game.ServerboundClientCommandPacket;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.gamerules.GameRules;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestReporter;
 import org.junit.jupiter.api.parallel.ResourceLock;
@@ -93,6 +98,8 @@ class ClientBodyTest {
         BlockPos start = plot.at(0, 1, 0);
         ClientRig rig = ClientRig.adopt(game, client, player, start, 0f);
         rig.sync(20);
+        EventBlockingApi events = client.api(EventBlockingApi::of);
+        long cursor = events.cursor(new EventContracts.CursorParams()).cursor();
 
         player.runOnServer(p -> p.kill(p.level()));
         game.await().within(60).as("the player dies").until(() -> player.<Boolean>onServer(p -> p.isDeadOrDying()));
@@ -107,12 +114,51 @@ class ClientBodyTest {
             waited[0]++;
             return player.<Boolean>onServer(p -> !p.isDeadOrDying());
         });
+        rig.sync(20);
+        List<EventContracts.Event> deaths = events.eventsSince(EventContracts.SinceParams.after(cursor, "player.death"))
+                .events();
+        game.check(deaths.size() == 1, "one death, so one player.death event: " + deaths);
         double fromSpawn = player.onServer(p -> {
             BlockPos spawn = p.level().getRespawnData().pos();
             return Math.hypot(p.getX() - spawn.getX(), p.getZ() - spawn.getZ());
         });
         reporter.publishEntry("respawn.ticks", String.valueOf(waited[0]));
         reporter.publishEntry("respawn.fromWorldSpawn", String.format(java.util.Locale.ROOT, "%.1f", fromSpawn));
+    }
+
+    /**
+     * The player dies on a walk with {@code doImmediateRespawn} on, where no death screen opens: {@code player.death}
+     * still comes, once and with the death message, and the walk ends instead of going on from the spawn point.
+     */
+    @Test
+    @ResourceLock(Locks.WORLD_RULES)
+    void clientImmediateRespawnStillReportsTheDeath(
+            Game game, Client client, Player player, @Plot.Centered @Plot.Size(32) Plot plot) {
+        plot.fill(-2, 0, -2, 14, 0, 2, Blocks.STONE);
+        ClientRig rig = ClientRig.adopt(game, client, player, plot.at(0, 1, 0), 0f);
+        game.override(GameRules.IMMEDIATE_RESPAWN, true);
+        rig.sync(20);
+        EventBlockingApi events = client.api(EventBlockingApi::of);
+        long cursor = events.cursor(new EventContracts.CursorParams()).cursor();
+
+        ActionResponse<GotoContracts.Result> walk = walkTo(rig, plot.at(12, 1, 0));
+        game.check(walk instanceof Accepted, "the walk starts: " + walk);
+        rig.sync(5);
+        game.check(rig.busy(), "the walk was over before the player died");
+        player.runOnServer(p -> p.kill(p.level()));
+        game.await()
+                .within(100)
+                .as("the player respawns by the game rule")
+                .until(() -> player.<Boolean>onServer(p -> !p.isDeadOrDying()));
+        rig.sync(20);
+
+        List<EventContracts.Event> deaths = events.eventsSince(EventContracts.SinceParams.after(cursor, "player.death"))
+                .events();
+        game.check(deaths.size() == 1, "one death, so one player.death event: " + deaths);
+        game.check(
+                deaths.stream().allMatch(e -> String.valueOf(e.data()).contains("cause")),
+                "the event carries the death message: " + deaths);
+        game.check(!rig.busy(), "the walk went on after the respawn: " + rig.status());
     }
 
     /**

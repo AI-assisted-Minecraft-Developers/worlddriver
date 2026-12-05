@@ -209,7 +209,7 @@ public final class BotBrain {
         this.perceptionEvents = new PerceptionEvents(events);
         this.world = world;
         this.userTask = new UserTaskChain(state);
-        this.combatChain = new CombatChain(state);
+        this.combatChain = new CombatChain(state, () -> userTask.process() != null);
         // Reflex chains outrank the user task (see Priorities); registration
         // order is irrelevant, selection is purely by per-tick priority.
         scheduler.register(new PanicChain()); // 1000 — creeper blast
@@ -318,7 +318,10 @@ public final class BotBrain {
             autoEat.releaseIfActive(body);
         } else {
             ThreatScanner.Scan scan = state.threats.current();
-            if (BotConfig.autoShield && autoShield.wants(body, scan)) {
+            // A retreat leaves the hand free for the shield. A dodge does not: it is over in a few ticks, and the fight
+            // then takes its weapon back.
+            boolean retreating = scheduler.current() instanceof RetreatChain;
+            if (BotConfig.autoShield && autoShield.wants(body, scan, fighting(c) && !retreating)) {
                 autoHeal.release(body);
                 autoEat.releaseIfActive(body);
                 autoShield.engage(body, scan);
@@ -336,6 +339,11 @@ public final class BotBrain {
                 autoEat.releaseIfActive(body);
             }
         }
+    }
+
+    /** Whether a fight is on. A bot other than self runs an ordered one as its held process, not through the chain. */
+    private boolean fighting(BotProcess held) {
+        return combatChain.engaged() || held instanceof CombatProcess;
     }
 
     /** Phase four: the ambient reflexes, the movement channel, and the body-safety backstops. */
@@ -357,8 +365,7 @@ public final class BotBrain {
         // best armor/weapon on through the fight. Gated on an engaged combat chain
         // so it doesn't reshuffle the inventory during peaceful crafting/building;
         // idempotent (worn gear outscores the inventory) so it settles after a tick.
-        // A bot other than self runs an ordered fight as its held process, not through the chain.
-        if (BotConfig.autoEquip && (combatChain.engaged() || c instanceof CombatProcess)) {
+        if (BotConfig.autoEquip && fighting(c)) {
             AutoEquip.tick(body, BotConfig.equipDurabilityThreshold);
         }
         // autoSwim is applied AFTER the chain scheduler's idle release
@@ -595,11 +602,12 @@ public final class BotBrain {
                 VerbOrders.entityId(p),
                 VerbOrders.entityType(p),
                 p.force(),
+                VerbOrders.area(p),
                 ActionTickets.of(action),
                 new CombatContracts.Fought(p.mode(), p.target()));
     }
 
-    /** {@code mc.bot.equip}: put the best armour (and, unless armour only, weapon) on {@code body}. */
+    /** {@code mc.bot.equip}: put the best armour (and, unless armour only, weapon and shield) on {@code body}. */
     public ImmediateResponse equip(Body body, InteractContracts.EquipParams params) {
         boolean armorOnly = params.armorOnly() || params.profile() == InteractContracts.Profile.ARMOR;
         AutoEquip.Result r = AutoEquip.equipBest(body, !armorOnly, BotConfig.equipDurabilityThreshold);
@@ -607,7 +615,12 @@ public final class BotBrain {
                 armorOnly ? InteractContracts.Profile.ARMOR : params.profile(),
                 r.equipped(),
                 new InteractContracts.Loadout(
-                        slot(r, "head"), slot(r, "chest"), slot(r, "legs"), slot(r, "feet"), slot(r, "mainHand")),
+                        slot(r, "head"),
+                        slot(r, "chest"),
+                        slot(r, "legs"),
+                        slot(r, "feet"),
+                        slot(r, "mainHand"),
+                        slot(r, "offHand")),
                 r.lowDurability(),
                 r.missing().stream()
                         .map(s -> InteractContracts.ArmorSlot.valueOf(s.toUpperCase(java.util.Locale.ROOT)))

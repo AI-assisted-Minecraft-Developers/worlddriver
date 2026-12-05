@@ -33,7 +33,7 @@ public interface BotApi {
             net.magicterra.worlddriver.api.methods.bot.CombatContracts.Params params,
             net.magicterra.worlddriver.api.action.ActionHandle action);
 
-    /** {@code mc.bot.equip}: the best armour, and unless armour only the best weapon. Client thread. */
+    /** {@code mc.bot.equip}: the best armour, and unless armour only the best weapon and a shield. Client thread. */
     net.magicterra.worlddriver.api.methods.shared.Responses.ImmediateResponse equip(
             net.magicterra.worlddriver.api.methods.interact.InteractContracts.EquipParams params);
 

@@ -94,6 +94,8 @@ public final class WaterClimb implements Controller {
     // flicker (see WANT_CLIMB_STICKY)
     public boolean pillaring; // latched: pillaring up the bot's column to bank stand level
 
+    int totalTicksAtEngage; // the no-progress budget spent when pillaring was latched
+
     public boolean
             digging; // set the tick the block-less bank-dig actuator swings; OR'd into breakingEdge next tick so the
 
@@ -565,6 +567,7 @@ public final class WaterClimb implements Controller {
             }
             pillaring = true;
             if (engaging) {
+                totalTicksAtEngage = nav.totalTicks;
                 engagePillar(nav, p, foot, cwp);
             }
         }
@@ -1174,7 +1177,8 @@ public final class WaterClimb implements Controller {
                 // Out of the water on solid ground → re-plan; a flush walk now.
                 nav.route.drop("water climb-out topped out on dry ground");
                 nav.stuckTicks = 0;
-                nav.totalTicks = 0;
+                // The climb does not count as no progress, but the time before it still does.
+                nav.totalTicks = Math.min(nav.totalTicks, nav.waterClimb.totalTicksAtEngage);
                 nav.waterClimb.stall = 0;
                 // The takeover owned the heading for the whole climb; the aim's low-pass
                 // state went on smoothing toward nodes the bot was never facing. Left as

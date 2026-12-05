@@ -78,7 +78,17 @@ public final class RetreatChain implements Chain {
      */
     private static final long THREAT_MEMORY_TICKS = 100;
 
+    /**
+     * A healed bot with nothing else to do keeps fleeing a hostile near it, but no longer than this since the flee
+     * began and since its last hit: a mob that has not reached it in that time, such as one behind a door, cannot.
+     */
+    private static final long UNHIT_IDLE_FLEE_TICKS = 200;
+
+    private static final String RECOVERED = "recovered";
+
     private final BotState state;
+
+    private ProcessScheduler scheduler; // null when standalone
 
     private RunAwayProcess process;
 
@@ -115,6 +125,9 @@ public final class RetreatChain implements Chain {
      */
     private long lastThreatSeenGameTime = Long.MIN_VALUE;
 
+    /** Game-time the current flee latched. */
+    private long fleeStartGameTime;
+
     /** Creates the chain over {@code state}, the bot's shared state. */
     public RetreatChain(BotState state) {
         this.state = state;
@@ -123,6 +136,17 @@ public final class RetreatChain implements Chain {
     @Override
     public String name() {
         return "retreat";
+    }
+
+    @Override
+    public void registeredWith(ProcessScheduler s) {
+        scheduler = s;
+    }
+
+    /** Whether something the flee outbids, such as a task or a fight, wanted the body last tick. */
+    private boolean bodyWanted() {
+        return scheduler == null
+                || scheduler.lastPriorities().values().stream().anyMatch(bid -> bid > 0f && bid < Priorities.SURVIVAL);
     }
 
     @Override
@@ -169,7 +193,9 @@ public final class RetreatChain implements Chain {
             long ticksSinceThreat =
                     lastThreatSeenGameTime == Long.MIN_VALUE ? Long.MAX_VALUE : (now - lastThreatSeenGameTime);
             String release = releaseReason(hp, thr, scan, ticksSinceHurt, ticksSinceThreat, sealed);
-            if (release != null) {
+            // "recovered" hands the body back with a hostile still near: standing idle there only gets it hit again.
+            boolean unhitLong = Math.min(ticksSinceHurt, now - fleeStartGameTime) >= UNHIT_IDLE_FLEE_TICKS;
+            if (release != null && (!RECOVERED.equals(release) || bodyWanted() || unhitLong)) {
                 LOG.info(
                         "[retreat] release reason={} hp={} ticksSinceHurt={} ticksSinceThreat={} sealed={}",
                         release,
@@ -191,6 +217,7 @@ public final class RetreatChain implements Chain {
                 return idle();
             }
             retreating = true; // latch the flee
+            fleeStartGameTime = now;
             // gap#72-④: one line per TRANSITION (enter/release/preempt), never per tick —
             // the gap#72 investigation burned a whole section attributing an unlogged flee.
             LOG.info(
@@ -413,7 +440,7 @@ public final class RetreatChain implements Chain {
                 && !hurtByAnyone(scan)
                 && !visibleRanged
                 && !recentHurt) {
-            return "recovered";
+            return RECOVERED;
         }
         return null;
     }

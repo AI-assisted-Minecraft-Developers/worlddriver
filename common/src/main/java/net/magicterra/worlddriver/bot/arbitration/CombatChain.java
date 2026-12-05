@@ -1,8 +1,10 @@
 package net.magicterra.worlddriver.bot.arbitration;
 
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import net.magicterra.worlddriver.bot.behavior.BotState;
 import net.magicterra.worlddriver.bot.behavior.CombatProcess;
+import net.magicterra.worlddriver.bot.behavior.FightArea;
 import net.magicterra.worlddriver.bot.world.ThreatScanner;
 import net.magicterra.worlddriver.bot.world.WorldView;
 import net.magicterra.worlddriver.config.ArbitrationConfig;
@@ -21,7 +23,7 @@ import net.minecraft.world.entity.LivingEntity;
  *       channel back to the suspended user task.
  *   <li><b>Auto</b> — with {@link ArbitrationConfig#autoFight} on, the chain bids 60 whenever a hostile scores at or
  *       above {@link ArbitrationConfig#autoFightThreatThreshold}, runs an ENGAGE clear, and drops to 0 when the area is
- *       quiet.
+ *       quiet. {@link ArbitrationConfig#autoFightAnchor} keeps it near something.
  * </ul>
  *
  * <p>Like {@link RetreatChain}, this self-activates and self-deactivates via {@link #priority}; a higher chain
@@ -44,6 +46,24 @@ public final class CombatChain implements Chain {
      */
     private volatile boolean intentForce;
 
+    private volatile FightArea intentArea; // where the explicit fight stays, or null
+
+    private final BooleanSupplier taskHeld; // whether a user task waits to resume
+
+    private FightArea autoArea; // autoFight's area, and the settings it was made from
+
+    private String autoAnchor = "";
+
+    private double autoRadius;
+
+    private boolean autoWanted; // autoFight has something to fight; without, its process only walks back
+
+    /**
+     * An autoFight began inside its area and the bot has not been back at the anchor since. Kept through a dodge or a
+     * retreat, which drop the process. One begun outside does not count: the bot was not guarding, and may be far off.
+     */
+    private boolean guarding;
+
     private CombatProcess process;
 
     /** The accepted action the explicit intent carries out, and what it reports when won. Client thread only. */
@@ -54,9 +74,10 @@ public final class CombatChain implements Chain {
     /** Post-respawn autoFight suppression countdown (gap#68 grace). Tick thread only. */
     private int autoSuppressTicks;
 
-    /** Creates the chain over {@code state}, the bot's shared state. */
-    public CombatChain(BotState state) {
+    /** Creates the chain over {@code state}, the bot's shared state; {@code taskHeld} says a user task is held. */
+    public CombatChain(BotState state, BooleanSupplier taskHeld) {
         this.state = state;
+        this.taskHeld = taskHeld;
     }
 
     /**
@@ -64,6 +85,7 @@ public final class CombatChain implements Chain {
      * explicit {@code mc.bot.combat} intent — that is the agent's own decision and is never suppressed.
      */
     public void suppressAutoFor(int ticks) {
+        guarding = false; // a respawned bot is not sent back to where it died
         autoSuppressTicks = Math.max(autoSuppressTicks, ticks);
     }
 
@@ -103,15 +125,22 @@ public final class CombatChain implements Chain {
      *     has explicitly accepted the risk of fighting at low HP.
      */
     public void engage(CombatProcess.Mode mode, Integer id, String type, boolean force) {
-        engage(mode, id, type, force, null, null);
+        engage(mode, id, type, force, null, null, null);
     }
 
     /**
      * {@link #engage} for an accepted action, which this chain ends: with {@code result} when the fight is won, failed
      * when it gives up or the health gate refuses it, superseded by the next explicit fight. A retreat or dodge that
-     * interrupts the fight only pauses it. Client thread only.
+     * interrupts the fight only pauses it. {@code area} is where the fight stays, or null. Client thread only.
      */
-    public void engage(CombatProcess.Mode mode, Integer id, String type, boolean force, Ticket action, Object result) {
+    public void engage(
+            CombatProcess.Mode mode,
+            Integer id,
+            String type,
+            boolean force,
+            FightArea area,
+            Ticket action,
+            Object result) {
         Ticket prev = intentAction;
         intentAction = action;
         intentResult = result;
@@ -126,6 +155,7 @@ public final class CombatChain implements Chain {
         this.intentId = id;
         this.intentType = type;
         this.intentForce = force;
+        this.intentArea = area;
         this.process = null;
         resetCounters();
         state.combat.beginRun(
@@ -149,7 +179,9 @@ public final class CombatChain implements Chain {
         this.intentId = null;
         this.intentType = null;
         this.intentForce = false;
+        this.intentArea = null;
         this.process = null;
+        this.guarding = false;
         state.combat.active = false;
         if (body != null) {
             body.releaseControls();
@@ -234,36 +266,74 @@ public final class CombatChain implements Chain {
                 // tick()-side disengage would be unreachable and the exit silent.
                 // Entering frail while NOT engaged stays quiet: simply don't bid.
                 if (engaged()) {
+                    boolean comesBack = guarding; // once its health is back
                     standDown(body);
+                    guarding = comesBack;
                     state.combat.lastError = "frail-disengage";
                 }
                 return 0f;
             }
-            ThreatScanner.Threat top = state.threats.current().top();
-            if (top != null && top.score() >= ArbitrationConfig.autoFightThreatThreshold) {
+            FightArea area = autoArea();
+            if (process != null && process.area() != area) {
+                dropProcess(body, "the autoFight anchor changed");
+            }
+            if (area == null) {
+                ThreatScanner.Threat top = state.threats.current().top();
+                return top != null && top.score() >= ArbitrationConfig.autoFightThreatThreshold
+                        ? Priorities.COMBAT
+                        : 0f;
+            }
+            area.update(p);
+            autoWanted = state.threats.current().threats().stream()
+                    .anyMatch(t -> t.score() >= ArbitrationConfig.autoFightThreatThreshold
+                            && area.allows(p, t.entity(), process != null && process.isWith(t.entity())));
+            if (taskHeld.getAsBoolean()) {
+                guarding = false; // the waiting task knows where to be
+            }
+            // With nothing left to fight the bot still walks back.
+            if (autoWanted || guarding) {
                 return Priorities.COMBAT;
             }
+        } else if (!ArbitrationConfig.autoFight) {
+            guarding = false;
         }
         return 0f;
+    }
+
+    /** Where {@code autoFight} stays, or null for anywhere; kept while the settings are, for what it remembers. */
+    private FightArea autoArea() {
+        String anchor = ArbitrationConfig.autoFightAnchor;
+        double radius = ArbitrationConfig.autoFightRadius;
+        if (!anchor.equals(autoAnchor) || radius != autoRadius) {
+            autoAnchor = anchor;
+            autoRadius = radius;
+            guarding = false;
+            autoArea = anchor.isBlank() ? null : FightArea.parse(anchor, radius);
+        }
+        return autoArea;
     }
 
     @Override
     public void tick(Body body, WorldView w, BotState st) {
         if (process == null) {
             if (intentMode != null) {
-                process = new CombatProcess(intentMode, intentId, intentType);
+                process = new CombatProcess(intentMode, intentId, intentType, intentArea);
             } else {
                 // Auto-fight: clear everything in range. Fresh engagement → reset stats.
                 resetCounters();
                 state.combat.startedAtMs = System.currentTimeMillis();
-                process = new CombatProcess(CombatProcess.Mode.ENGAGE, null, null);
+                FightArea area = autoArea();
+                guarding |= area != null && area.holds(body.entity());
+                process = new CombatProcess(CombatProcess.Mode.ENGAGE, null, null, area);
             }
             process.attach(st);
         }
+        process.fightOn(intentMode != null || process.area() == null || autoWanted);
         boolean done = process.tick(body, w, st);
         if (done) {
             String failure = process.failure();
             process = null;
+            guarding = false;
             // An explicit intent is one-shot: fulfilled → clear it so priority drops.
             // Auto-fight leaves intent null; priority re-evaluates next tick.
             if (intentMode != null) {
@@ -271,6 +341,7 @@ public final class CombatChain implements Chain {
                 intentId = null;
                 intentType = null;
                 intentForce = false;
+                intentArea = null;
                 Object result = intentResult;
                 endIntentAction(h -> {
                     if (failure != null) {
@@ -297,11 +368,11 @@ public final class CombatChain implements Chain {
      */
     @Override
     public void onInterrupt(Body body, Chain by) {
-        process = ChainProcessLifecycle.drop(
-                process,
-                null,
-                ChainProcessLifecycle.INTERRUPTED,
-                "preempted by " + (by != null ? by.name() : "unknown"));
+        dropProcess(body, "preempted by " + (by != null ? by.name() : "unknown"));
+    }
+
+    private void dropProcess(Body body, String why) {
+        process = ChainProcessLifecycle.drop(process, null, ChainProcessLifecycle.INTERRUPTED, why);
         if (body != null) {
             body.releaseControls();
             releaseUseKey(body);

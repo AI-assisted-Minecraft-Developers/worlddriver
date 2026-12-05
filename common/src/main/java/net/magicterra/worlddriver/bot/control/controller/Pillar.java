@@ -243,7 +243,6 @@ public final class Pillar implements Controller {
         }
         Keys.forward(a, false);
         p.setSprinting(false);
-        nav.totalTicks = 0;
         nav.stuckTicks = 0; // pillaring stays on one cell while placing — not "stuck"
         if (nav.route.step() != edgeStep) {
             edgeStep = nav.route.step();
@@ -259,6 +258,7 @@ public final class Pillar implements Controller {
         if (digCeiling(nav, a, world, p)) {
             return;
         }
+        nav.pauseBudgetToPlace(nav.route.path().get(nav.route.step()));
         nav.blocks.breakHold(false);
         if (riseThroughWater(nav, a, world, p)) {
             return;

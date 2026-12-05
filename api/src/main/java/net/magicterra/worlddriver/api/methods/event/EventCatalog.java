@@ -256,11 +256,13 @@ public final class EventCatalog {
 
     // ------------------------------------------------------------------ the client's player
 
-    /** The {@code player.death} payload: the player's health when the death screen opened, and its message. */
+    /** The {@code player.death} payload: the dead player's health, which is 0, and the death message. */
     @Named("PlayerDeathEvent")
     public record PlayerDeath(
             double health,
-            @Doc("The death screen's message.") Optional<String> cause) {}
+
+            @Doc("The death message; absent with showDeathMessages off.")
+            Optional<String> cause) {}
 
     /**
      * The {@code player.hurt} payload: health now, before ({@code prev}) and the difference ({@code lost}), with the

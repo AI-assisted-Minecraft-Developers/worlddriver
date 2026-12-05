@@ -36,6 +36,7 @@ import net.magicterra.worlddriver.bot.control.TickCtx;
 import net.magicterra.worlddriver.bot.control.TickStep;
 import net.magicterra.worlddriver.bot.control.WalkVerdict;
 import net.magicterra.worlddriver.bot.control.act.Keys;
+import net.magicterra.worlddriver.bot.control.act.Landing;
 import net.magicterra.worlddriver.bot.planning.PathFinder;
 import net.magicterra.worlddriver.bot.planning.PathTrace;
 import net.magicterra.worlddriver.bot.rules.Goal;
@@ -1030,7 +1031,11 @@ public final class ProgressPhase {
         } else {
             arc.wedgeTicks = 0; // no projection this tick → don't carry a stale ram count into the next path
         }
-        advanceSteps(nav, world, p, foot, dropAheadTarget(nav, world, p, foot));
+        boolean lastNodeHeld = advanceSteps(nav, world, p, foot, dropAheadTarget(nav, world, p, foot));
+        // The drive would run on at the node until the feet are in it, too late to stop short of an edge behind it.
+        if (lastNodeHeld && Landing.brakes(nav, a, world)) {
+            return TickStep.WALKING;
+        }
         TickStep spliced = spliceOrArrive(nav, a, world, p, foot);
         if (spliced != null) {
             return spliced;
@@ -1259,8 +1264,11 @@ public final class ProgressPhase {
         }
     }
 
-    /** Spend the step nodes the bot has reached or passed, until one must be held. */
-    private void advanceSteps(Navigator nav, WorldView world, LivingEntity p, BlockPos foot, int dropAheadTo) {
+    /**
+     * Spend the step nodes the bot has reached or passed, until one must be held; whether {@link #holdLastNode} held
+     * it.
+     */
+    private boolean advanceSteps(Navigator nav, WorldView world, LivingEntity p, BlockPos foot, int dropAheadTo) {
         while (nav.route.step() < nav.route.path().size()) {
             Move.Edge se = nav.route.edgeAt(nav.route.step());
             if (advanceHeld(nav, world, p, foot, se)) {
@@ -1485,7 +1493,7 @@ public final class ProgressPhase {
             // flush-bank reading on the real client
             if (doAdvance) {
                 if (holdLastNode(nav, foot, w)) {
-                    break;
+                    return true;
                 }
                 // The step-advance reading, at the ONE `step++` in the navigator (so within/passed/tail
                 // are all covered here) and AFTER the disk-goal hold — see Navigator#noteStepAdvance.
@@ -1514,6 +1522,7 @@ public final class ProgressPhase {
                 break;
             }
         }
+        return false;
     }
 
     /**
@@ -1525,6 +1534,9 @@ public final class ProgressPhase {
             if (!nav.route.seg.pathBestEffort || nav.goal.reached(foot)) {
                 // A path that actually reaches the goal (or we ended up standing in
                 // the goal cell): the journey is done.
+                if (Landing.brakes(nav, a, world)) {
+                    return TickStep.WALKING;
+                }
                 return nav.terminalReport(
                         TickStep.ARRIVED,
                         PathTrace.Outcome.SUCCESS,

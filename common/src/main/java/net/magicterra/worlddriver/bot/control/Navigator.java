@@ -153,7 +153,17 @@ public final class Navigator implements Locomotor {
 
     public int totalTicks;
 
+    private BlockPos placingAt; // the cell placingTicks counts for
+
+    private int placingTicks;
+
     public int actionTicks; // ticks spent on the current break/place edge
+
+    /**
+     * Ticks in a row this walk has gone on to brake its body short of an edge; see
+     * {@link net.magicterra.worlddriver.bot.control.act.Landing}.
+     */
+    public int brakeTicks;
 
     /** The controllers, each holding its own state; the phases read some of it through these fields. */
     public final WaterClimb waterClimb = new WaterClimb();
@@ -349,6 +359,21 @@ public final class Navigator implements Locomotor {
         }
     }
 
+    /**
+     * Takes this tick back from the no-progress budget, as a controller is placing a block for {@code cell}. Only for a
+     * while per cell: a placement that never lands is no progress. Clearing the budget instead would let a walk that
+     * keeps placing at a goal it cannot reach go on for good.
+     */
+    public void pauseBudgetToPlace(BlockPos cell) {
+        if (!cell.equals(placingAt)) {
+            placingAt = cell.immutable();
+            placingTicks = 0;
+        }
+        if (++placingTicks <= NavigatorConstants.PLACE_PAUSE_TICKS) {
+            totalTicks = Math.max(0, totalTicks - 1);
+        }
+    }
+
     private void reset(ResetScope scope, String why) {
         stuckTicks = 0;
         actionTicks = 0;
@@ -366,6 +391,9 @@ public final class Navigator implements Locomotor {
         }
         route.restart();
         totalTicks = 0;
+        // Per walk, not per plan: a walk that keeps re-planning at the same cell gets its pause there once.
+        placingAt = null;
+        placingTicks = 0;
         safety.guardPlugCell = null; // plug arming is per-journey; a stale cell must not pre-arm the next goal
         safety.guardPlugFires = 0;
         // The pin itself is kept: it is about the lip the bot stands at, not the goal, and releasing a

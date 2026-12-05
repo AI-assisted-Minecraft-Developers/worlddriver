@@ -103,8 +103,9 @@ public final class InteractContracts {
                     EQUIP_PARAMS,
                     Responses.immediate("Equip", ApiTypes.record(Equipped.class)),
                     "Put on the best armour in every slot and, unless armour only, the best weapon in hand (a sword "
-                            + "over an axe), scoring material tier and then enchantments. lowDurability and missing are "
-                            + "what is left to repair or craft. This client's own player only.")
+                            + "over an axe) and a shield in an empty offhand, scoring material tier and then "
+                            + "enchantments. lowDurability and missing are what is left to repair or craft. This "
+                            + "client's own player only.")
             .effects(MethodSpec.Effect.INVENTORY_WRITE);
 
     private InteractContracts() {}
@@ -272,7 +273,7 @@ public final class InteractContracts {
     /** What {@code mc.bot.equip} puts on. */
     @Named("EquipProfile")
     public enum Profile implements WireName {
-        /** Armour and the best weapon in hand. */
+        /** Armour, the best weapon in hand and a shield in an empty offhand. */
         BEST,
         /** The same as best. */
         COMBAT,
@@ -314,5 +315,6 @@ public final class InteractContracts {
             Optional<@ResourceId String> chest,
             Optional<@ResourceId String> legs,
             Optional<@ResourceId String> feet,
-            Optional<@ResourceId String> mainHand) {}
+            Optional<@ResourceId String> mainHand,
+            Optional<@ResourceId String> offHand) {}
 }
