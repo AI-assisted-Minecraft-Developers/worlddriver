@@ -9,8 +9,8 @@ import net.magicterra.worlddriver.bot.rules.Goal;
 import net.magicterra.worlddriver.config.BehaviorConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
@@ -98,7 +98,7 @@ public final class FightArea {
         Double x = Doubles.tryParse(parts[0].trim());
         Double y = Doubles.tryParse(parts[1].trim());
         Double z = Doubles.tryParse(parts[2].trim());
-        ResourceLocation in = ResourceLocation.tryParse(parts.length == 4 ? parts[3].trim() : "overworld");
+        Identifier in = Identifier.tryParse(parts.length == 4 ? parts[3].trim() : "overworld");
         // An empty name parses as a location with an empty path.
         if (x == null || y == null || z == null || in == null || in.getPath().isEmpty()) {
             return null;

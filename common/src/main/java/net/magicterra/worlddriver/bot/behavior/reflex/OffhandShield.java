@@ -2,7 +2,7 @@ package net.magicterra.worlddriver.bot.behavior.reflex;
 
 import net.magicterra.worlddriver.game.body.Menus;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.Items;
 
 /**
@@ -28,7 +28,7 @@ final class OffhandShield {
         var menu = p.inventoryMenu;
         for (int slot = AutoTotem.FIRST_BACKPACK; slot <= AutoTotem.LAST_HOTBAR; slot++) {
             if (menu.getSlot(slot).getItem().is(Items.SHIELD)) {
-                menus.containerClick(menu.containerId, slot, AutoTotem.OFFHAND_BUTTON, ClickType.SWAP);
+                menus.containerClick(menu.containerId, slot, AutoTotem.OFFHAND_BUTTON, ContainerInput.SWAP);
                 return held(p);
             }
         }

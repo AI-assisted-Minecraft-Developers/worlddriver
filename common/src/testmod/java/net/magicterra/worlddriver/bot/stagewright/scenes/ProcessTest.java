@@ -27,6 +27,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -34,6 +35,8 @@ import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestReporter;
@@ -806,9 +809,11 @@ class ProcessTest {
     private static int[] spawnZombieAndDrop(ServerLevel level, BlockPos zombieAt, BlockPos dropAt) {
         Zombie zombie = new Zombie(level);
         // Loot that always falls, where a zombie's own is a roll: the sweep has to take it up and still go on.
-        CompoundTag tag = zombie.saveWithoutId(new CompoundTag());
+        TagValueOutput out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+        zombie.saveWithoutId(out);
+        CompoundTag tag = out.buildResult();
         tag.putString("DeathLootTable", "minecraft:entities/cow");
-        zombie.load(tag);
+        zombie.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag));
         zombie.setPos(zombieAt.getX() + 0.5, zombieAt.getY(), zombieAt.getZ() + 0.5);
         zombie.setNoAi(true);
         zombie.setPersistenceRequired();

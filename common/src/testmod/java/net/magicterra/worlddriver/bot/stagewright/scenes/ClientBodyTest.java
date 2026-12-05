@@ -25,8 +25,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.game.ServerboundClientCommandPacket;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.gamerules.GameRules;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestReporter;
 import org.junit.jupiter.api.parallel.ResourceLock;
@@ -136,7 +136,7 @@ class ClientBodyTest {
             Game game, Client client, Player player, @Plot.Centered @Plot.Size(32) Plot plot) {
         plot.fill(-2, 0, -2, 14, 0, 2, Blocks.STONE);
         ClientRig rig = ClientRig.adopt(game, client, player, plot.at(0, 1, 0), 0f);
-        game.override(GameRules.RULE_DO_IMMEDIATE_RESPAWN, true);
+        game.override(GameRules.IMMEDIATE_RESPAWN, true);
         rig.sync(20);
         EventBlockingApi events = client.api(EventBlockingApi::of);
         long cursor = events.cursor(new EventContracts.CursorParams()).cursor();
@@ -145,7 +145,7 @@ class ClientBodyTest {
         game.check(walk instanceof Accepted, "the walk starts: " + walk);
         rig.sync(5);
         game.check(rig.busy(), "the walk was over before the player died");
-        player.runOnServer(p -> p.kill());
+        player.runOnServer(p -> p.kill(p.level()));
         game.await()
                 .within(100)
                 .as("the player respawns by the game rule")
