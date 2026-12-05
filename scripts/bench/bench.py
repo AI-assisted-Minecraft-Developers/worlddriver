@@ -1194,7 +1194,8 @@ def contacts(rows):
         j = i
         while j < len(rows) and rows[j].get("hc"):
             j += 1
-        short = rows[min(j, len(rows) - 1)]["t"] - r["t"] <= GRAZE_S + TIME_SLACK
+        # To a sample period past the last sample in contact: a late next sample must not lengthen the contact.
+        short = rows[j - 1]["t"] + 1 / HZ - r["t"] <= GRAZE_S + TIME_SLACK
         climbed = floor is not None and any(
             q.get("g") and q["y"] >= floor + GRAZE_RISE
             for q in rows[i:] if q["t"] - r["t"] <= GRAZE_CLIMB_S + TIME_SLACK)
