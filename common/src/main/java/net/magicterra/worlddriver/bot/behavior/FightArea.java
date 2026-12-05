@@ -83,11 +83,13 @@ public final class FightArea {
 
     /**
      * The area a setting writes: {@code x,y,z} in the Overworld, {@code x,y,z,dimension}, or an entity's selector. Null
-     * for a position that cannot be read; no selector has a comma.
+     * for a position that cannot be read; no selector has a comma, and none has a space, which is a position written
+     * without its commas. The cell's middle, as an order's leash point.
      */
     public static FightArea parse(String anchor, double radius) {
         if (anchor.indexOf(',') < 0) {
-            return around(anchor.trim(), radius);
+            String selector = anchor.trim();
+            return selector.chars().anyMatch(Character::isWhitespace) ? null : around(selector, radius);
         }
         String[] parts = anchor.split(",", -1);
         if (parts.length < 3 || parts.length > 4) {
@@ -101,7 +103,7 @@ public final class FightArea {
         if (x == null || y == null || z == null || in == null || in.getPath().isEmpty()) {
             return null;
         }
-        FightArea area = new FightArea(null, new Vec3(x, y, z), false, radius);
+        FightArea area = new FightArea(null, Vec3.atBottomCenterOf(BlockPos.containing(x, y, z)), false, radius);
         area.dimension = ResourceKey.create(Registries.DIMENSION, in);
         return area;
     }

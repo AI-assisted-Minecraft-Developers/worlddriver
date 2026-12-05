@@ -89,7 +89,8 @@ public final class SettingsCommand {
                         issues.add(new ApiIssue(
                                 at,
                                 ApiIssue.Code.INVALID_VALUE,
-                                "a position is x,y,z or x,y,z,dimension, not " + u.value()));
+                                "a position is x,y,z or x,y,z,dimension and an entity has no spaces, not "
+                                        + u.value()));
                     }
                 }
                 case "blocksToAvoid", "buildBlockWhitelist" -> {

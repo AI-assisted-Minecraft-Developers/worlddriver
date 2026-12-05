@@ -22,5 +22,6 @@ class FightAreaTest {
         assertNull(FightArea.parse("100,64,x", 12));
         assertNull(FightArea.parse("100,64,-20,", 12));
         assertNull(FightArea.parse("100,64,-20,the nether", 12));
+        assertNull(FightArea.parse("100 64 -20", 12));
     }
 }
