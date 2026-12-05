@@ -174,7 +174,10 @@ public final class FightArea {
      */
     public void leftOnTheWay(LivingEntity self, Entity foe) {
         if (holds(foe, SLACK) && distance(self, centreAtStart) > radius) {
-            givenUp.put(foe.getId(), foe.level().getGameTime());
+            long now = foe.level().getGameTime();
+            // A mob killed or gone is never asked about again, so its entry goes when another is added.
+            givenUp.values().removeIf(since -> Math.abs(now - since) >= GIVEN_UP_TICKS);
+            givenUp.put(foe.getId(), now);
         }
     }
 
